@@ -1920,20 +1920,9 @@ function App() {
                   app: "Požárník AI",
                   formatVersion: 1,
                   createdAt: new Date().toISOString(),
-                  data: {
-                    customers,
-                    objects,
-                    stock,
-                    maintenance,
-                    retired,
-                    octoberObjects,
-                    controlYear,
-                  },
+                  data: { customers, objects, stock, maintenance, retired, octoberObjects, controlYear },
                 };
-                const blob = new Blob(
-                  [JSON.stringify(backup, null, 2)],
-                  { type: "application/json" }
-                );
+                const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement("a");
                 link.href = url;
@@ -1941,7 +1930,57 @@ function App() {
                 document.body.appendChild(link);
                 link.click();
                 link.remove();
-                URL.revokeObjectURL(url);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+              }}
+              onRestore={async (file) => {
+                if (!authSession || !workspaceReady) throw new Error("Nejdřív se přihlas a počkej na načtení evidence.");
+                let backup;
+                try { backup = JSON.parse(await file.text()); }
+                catch { throw new Error("Soubor není platný JSON."); }
+                const d = backup?.data;
+                const arrays = ["customers", "objects", "stock", "maintenance", "retired"];
+                if (backup?.app !== "Požárník AI" || backup?.formatVersion !== 1 || !d || arrays.some((key) => !Array.isArray(d[key]))) {
+                  throw new Error("Soubor není podporovaná záloha Požárník AI.");
+                }
+                const validRows = (items) => items.every((item) => item && typeof item === "object" && !Array.isArray(item) && item.id !== undefined && item.id !== null && String(item.id).trim() !== "");
+                if (!validRows(d.customers) || !validRows(d.objects) || !validRows(d.stock) || !validRows(d.maintenance) || !validRows(d.retired) ||
+                    d.customers.some((x) => typeof x.name !== "string") ||
+                    d.objects.some((x) => typeof x.name !== "string" || !Array.isArray(x.devices) || x.devices.some((v) => !v || typeof v !== "object" || v.id === undefined || v.id === null))) {
+                  throw new Error("Záloha obsahuje neúplné nebo poškozené záznamy.");
+                }
+                if (d.octoberObjects !== undefined && (!Array.isArray(d.octoberObjects) || d.octoberObjects.some((x) => typeof x !== "string" && typeof x !== "number"))) {
+                  throw new Error("Nastavení říjnových kontrol v záloze není platné.");
+                }
+                if (d.controlYear !== undefined && (!Number.isInteger(d.controlYear) || d.controlYear < 2000 || d.controlYear > 2100)) {
+                  throw new Error("Rok kontrol v záloze není platný.");
+                }
+                const deviceCount = d.objects.reduce((sum, item) => sum + item.devices.length, 0);
+                const summary = `Záloha vytvořená: ${backup.createdAt ? new Date(backup.createdAt).toLocaleString("cs-CZ") : "datum neuvedeno"}\n\nZákazníci: ${d.customers.length}\nObjekty: ${d.objects.length}\nZařízení v objektech: ${deviceCount}\nSklad: ${d.stock.length}\nÚdržba: ${d.maintenance.length}\nVyřazená zařízení: ${d.retired.length}\n\nObnovit tuto zálohu? Aktuální evidence bude nahrazena.`;
+                if (!window.confirm(summary)) return;
+                const current = { customers, objects, stock, maintenance, retired, octoberObjects, controlYear };
+                const saveLocalBackup = (data, suffix) => {
+                  const payload = { app: "Požárník AI", formatVersion: 1, createdAt: new Date().toISOString(), data };
+                  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = `pozarnik-ai-zaloha-pred-obnovou-${suffix}-${new Date().toISOString().slice(0, 10)}.json`;
+                  document.body.appendChild(link); link.click(); link.remove();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                };
+                saveLocalBackup(current, "aktualni");
+                const restored = { customers: d.customers, objects: d.objects, stock: d.stock, maintenance: d.maintenance, retired: d.retired };
+                try {
+                  await syncWorkspace(authSession, restored);
+                  setCustomers(restored.customers); setObjects(restored.objects); setStock(restored.stock);
+                  setMaintenance(restored.maintenance); setRetired(restored.retired);
+                  setOctoberObjects(Array.isArray(d.octoberObjects) ? d.octoberObjects : []);
+                  setControlYear(Number.isInteger(d.controlYear) ? d.controlYear : 2027);
+                  setSyncError("");
+                } catch (error) {
+                  try { await syncWorkspace(authSession, { customers: current.customers, objects: current.objects, stock: current.stock, maintenance: current.maintenance, retired: current.retired }); }
+                  catch { setSyncError("Obnova selhala a automatické vrácení původních dat se nepodařilo. Před obnovou stažená záloha je v zařízení."); }
+                  throw new Error(error.message || "Obnovu se nepodařilo dokončit. Původní záloha byla stažena.");
+                }
               }}
             />
           )}
@@ -4929,8 +4968,11 @@ function MoreScreen({
   activeFaults,
   onQrLabels,
   onBackup,
+  onRestore,
 }) {
   const [showStatistics, setShowStatistics] = useState(false);
+  const [restoreError, setRestoreError] = useState("");
+  const [restoreBusy, setRestoreBusy] = useState(false);
 
   const allObjectDevices = objects.flatMap((object) => object.devices || []);
   const allFireExtinguishers = allObjectDevices.filter(
@@ -5003,6 +5045,34 @@ function MoreScreen({
           Uložit zákazníky, objekty, hasičáky, sklad, údržbu a vyřazená zařízení do souboru JSON
         </div>
       </button>
+
+      <div style={{ ...cardStyle, marginTop: 10 }}>
+        <div style={{ fontSize: 24 }}>♻️</div>
+        <b>Obnovit evidenci ze zálohy</b>
+        <div style={smallStyle}>
+          Vyber dříve stažený JSON soubor. Před obnovou se automaticky stáhne záloha současných dat.
+        </div>
+        <label style={{ ...primaryButtonStyle, display: "block", textAlign: "center", marginTop: 10, cursor: restoreBusy ? "wait" : "pointer", opacity: restoreBusy ? 0.6 : 1 }}>
+          {restoreBusy ? "Obnovuji…" : "Vybrat záložní soubor"}
+          <input
+            type="file"
+            accept=".json,application/json"
+            disabled={restoreBusy}
+            style={{ display: "none" }}
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              setRestoreBusy(true);
+              setRestoreError("");
+              try { await onRestore(file); }
+              catch (error) { setRestoreError(error.message || "Obnovu se nepodařilo dokončit."); }
+              finally { setRestoreBusy(false); }
+            }}
+          />
+        </label>
+        {restoreError && <div role="alert" style={{ color: "#dc2626", fontSize: 13, marginTop: 8 }}>{restoreError}</div>}
+      </div>
 
       <button
         onPointerDown={() => setShowStatistics((value) => !value)}
