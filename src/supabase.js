@@ -26,7 +26,8 @@ export async function signIn(email,password) {
   save(s); return s;
 }
 export async function signUp(email,password) {
-  const d=await auth("signup",{email,password}); const s=normalize(d); if(s) save(s);
+  const redirectTo = window.location.origin;
+  const d=await auth(`signup?redirect_to=${encodeURIComponent(redirectTo)}`,{email,password}); const s=normalize(d); if(s) save(s);
   return {session:s,user:d.user||null};
 }
 
