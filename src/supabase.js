@@ -29,6 +29,28 @@ export async function signUp(email,password) {
   const d=await auth("signup",{email,password}); const s=normalize(d); if(s) save(s);
   return {session:s,user:d.user||null};
 }
+
+export async function requestPasswordReset(email) {
+  const redirectTo = window.location.origin;
+  const r = await fetch(`${URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
+    method: "POST",
+    headers: { apikey: KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ email })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.msg || d.message || d.error_description || "E-mail s obnovou hesla se nepodařilo odeslat.");
+}
+export async function updateRecoveredPassword(accessToken, password) {
+  const r = await fetch(`${URL}/auth/v1/user`, {
+    method: "PUT",
+    headers: { apikey: KEY, Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ password })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.msg || d.message || d.error_description || "Nové heslo se nepodařilo uložit.");
+  return d;
+}
+
 export async function signOut() {
   const s=await getSession();
   if(s) await fetch(`${URL}/auth/v1/logout`,{method:"POST",headers:{apikey:KEY,Authorization:`Bearer ${s.access_token}`}}).catch(()=>{});
