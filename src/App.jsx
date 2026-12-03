@@ -6,6 +6,8 @@ import React, {
 } from "react";
 
 import "./styles.css";
+import AuthScreen from "./AuthScreen";
+import { getSession, loadWorkspace, syncWorkspace } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -159,20 +161,53 @@ function App() {
   const [screen, setScreen] =
     useState("dashboard");
 
-  const [customers, setCustomers] =
-    useState(initialCustomers);
+  const [customers, setCustomers] = useState([]);
+  const [objects, setObjects] = useState([]);
+  const [stock, setStock] = useState([]);
+  const [maintenance, setMaintenance] = useState([]);
+  const [retired, setRetired] = useState([]);
+  const [authSession, setAuthSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [workspaceReady, setWorkspaceReady] = useState(false);
+  const [syncError, setSyncError] = useState("");
 
-  const [objects, setObjects] =
-    useState(initialObjects);
+  async function initializeSession(session) {
+    setWorkspaceReady(false);
+    setSyncError("");
+    const workspace = await loadWorkspace(session);
+    if (workspace.isEmpty) {
+      const starter = { customers: initialCustomers, objects: initialObjects, stock: initialStock, maintenance: initialMaintenance, retired: initialRetired };
+      await syncWorkspace(session, starter);
+      setCustomers(starter.customers); setObjects(starter.objects); setStock(starter.stock);
+      setMaintenance(starter.maintenance); setRetired(starter.retired);
+    } else {
+      setCustomers(workspace.customers); setObjects(workspace.objects); setStock(workspace.stock);
+      setMaintenance(workspace.maintenance); setRetired(workspace.retired);
+    }
+    setAuthSession(session); setWorkspaceReady(true); setAuthReady(true);
+  }
 
-  const [stock, setStock] =
-    useState(initialStock);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try { const session = await getSession(); if (!active) return; if (session) await initializeSession(session); else setAuthReady(true); }
+      catch (error) { if (active) { setSyncError(error.message || "Nepodařilo se načíst data."); setAuthReady(true); } }
+    })();
+    if (!authReady) return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", color: "#64748b" }}>Načítám Požárník AI…</div>;
+  if (!authSession) return <AuthScreen onAuthenticated={initializeSession} />;
 
-  const [maintenance, setMaintenance] =
-    useState(initialMaintenance);
+  return () => { active = false; };
+  }, []);
 
-  const [retired, setRetired] =
-    useState(initialRetired);
+  useEffect(() => {
+    if (!authSession || !workspaceReady) return;
+    const timer = setTimeout(() => {
+      syncWorkspace(authSession, { customers, objects, stock, maintenance, retired })
+        .then(() => setSyncError(""))
+        .catch((error) => setSyncError(error.message || "Data se nepodařilo uložit."));
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [authSession, workspaceReady, customers, objects, stock, maintenance, retired]);
 
   const [selectedObjectId, setSelectedObjectId] =
     useState(null);
