@@ -193,9 +193,6 @@ function App() {
       try { const session = await getSession(); if (!active) return; if (session) await initializeSession(session); else setAuthReady(true); }
       catch (error) { if (active) { setSyncError(error.message || "Nepodařilo se načíst data."); setAuthReady(true); } }
     })();
-    if (!authReady) return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", color: "#64748b" }}>Načítám Požárník AI…</div>;
-  if (!authSession) return <AuthScreen onAuthenticated={initializeSession} />;
-
   return () => { active = false; };
   }, []);
 
@@ -1588,6 +1585,9 @@ function App() {
   /* =======================================================
      RENDER
   ======================================================= */
+
+  if (!authReady) return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", color: "#64748b" }}>Načítám Požárník AI…</div>;
+  if (!authSession) return <AuthScreen onAuthenticated={initializeSession} />;
 
   return (
     <div className="pozarnik-app" style={pageStyle}>
