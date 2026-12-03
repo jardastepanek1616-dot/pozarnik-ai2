@@ -1915,6 +1915,34 @@ function App() {
                   true
                 )
               }
+              onBackup={() => {
+                const backup = {
+                  app: "Požárník AI",
+                  formatVersion: 1,
+                  createdAt: new Date().toISOString(),
+                  data: {
+                    customers,
+                    objects,
+                    stock,
+                    maintenance,
+                    retired,
+                    octoberObjects,
+                    controlYear,
+                  },
+                };
+                const blob = new Blob(
+                  [JSON.stringify(backup, null, 2)],
+                  { type: "application/json" }
+                );
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = `pozarnik-ai-zaloha-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+              }}
             />
           )}
       </main>
@@ -4900,6 +4928,7 @@ function MoreScreen({
   totalHydrants,
   activeFaults,
   onQrLabels,
+  onBackup,
 }) {
   const [showStatistics, setShowStatistics] = useState(false);
 
@@ -4955,6 +4984,23 @@ function MoreScreen({
         <b>QR štítky hasičáků</b>
         <div style={smallStyle}>
           Zobrazit a vytisknout QR kódy pro hasičáky
+        </div>
+      </button>
+
+      <button
+        onPointerDown={onBackup}
+        style={{
+          ...cardStyle,
+          width: "100%",
+          textAlign: "left",
+          cursor: "pointer",
+          marginTop: 10,
+        }}
+      >
+        <div style={{ fontSize: 24 }}>💾</div>
+        <b>Stáhnout zálohu evidence</b>
+        <div style={smallStyle}>
+          Uložit zákazníky, objekty, hasičáky, sklad, údržbu a vyřazená zařízení do souboru JSON
         </div>
       </button>
 
