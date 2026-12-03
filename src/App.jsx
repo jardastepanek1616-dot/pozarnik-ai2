@@ -7,7 +7,7 @@ import React, {
 
 import "./styles.css";
 import AuthScreen from "./AuthScreen";
-import { getSession, loadWorkspace, syncWorkspace } from "./supabase";
+import { getSession, loadWorkspace, signOut, syncWorkspace } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -1591,6 +1591,10 @@ function App() {
 
   return (
     <div className="pozarnik-app" style={pageStyle}>
+      <div style={{ position: "fixed", top: 10, right: 12, zIndex: 1000, display: "flex", alignItems: "center", gap: 8 }}>
+        {syncError && <span role="alert" style={{ background: "#fee2e2", color: "#991b1b", borderRadius: 9, padding: "8px 10px", fontSize: 12, maxWidth: 190 }}>{syncError}</span>}
+        <button onClick={async () => { await signOut(); setAuthSession(null); setWorkspaceReady(false); setCustomers([]); setObjects([]); setStock([]); setMaintenance([]); setRetired([]); }} style={{ border: "1px solid #d1d5db", borderRadius: 10, padding: "8px 12px", background: "#fff", color: "#334155", fontWeight: 700 }}>Odhlásit</button>
+      </div>
       <style>{`@media (min-width: 960px) {
         .pozarnik-app { padding-left: 230px; }
         .pozarnik-app .pozarnik-nav { top: 0; bottom: 0; right: auto; width: 230px; height: 100vh; flex-direction: column; justify-content: flex-start; padding: 110px 12px 18px; gap: 7px; background: #14243c; border: 0; box-sizing: border-box; }
