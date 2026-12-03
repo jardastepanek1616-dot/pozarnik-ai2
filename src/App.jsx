@@ -218,6 +218,9 @@ function App() {
   const [showAddDevice, setShowAddDevice] =
     useState(false);
 
+  const [showEditDevice, setShowEditDevice] =
+    useState(false);
+
   const [showInspection, setShowInspection] =
     useState(false);
 
@@ -544,6 +547,16 @@ function App() {
     return newCustomer.id;
   }
 
+  function updateDevice(data) {
+    if (!selectedObject || !selectedDevice) return;
+    setObjects((current) => current.map((object) => object.id === selectedObject.id
+      ? { ...object, devices: object.devices.map((device) => device.id === selectedDevice.id
+          ? { ...device, pressureTestDate: data.pressureTestDate || "", pressureTestValidUntil: data.pressureTestValidUntil || "" }
+          : device) }
+      : object));
+    setShowEditDevice(false);
+  }
+
   /* =======================================================
      PŘIDAT ZAŘÍZENÍ
   ======================================================= */
@@ -584,6 +597,12 @@ function App() {
               data.manufactureYear
             )
           : null,
+
+      pressureTestDate:
+        data.pressureTestDate || "",
+
+      pressureTestValidUntil:
+        data.pressureTestValidUntil || "",
 
       location:
         data.location?.trim() ||
@@ -1784,6 +1803,7 @@ function App() {
                   true
                 )
               }
+              onEditPressureTest={() => setShowEditDevice(true)}
               onMaintenance={
                 sendDeviceToMaintenance
               }
@@ -2134,6 +2154,14 @@ function App() {
           onSave={
             addDevice
           }
+        />
+      )}
+
+      {showEditDevice && selectedDevice && (
+        <EditPressureTestModal
+          device={selectedDevice}
+          onClose={() => setShowEditDevice(false)}
+          onSave={updateDevice}
         />
       )}
 
@@ -2776,6 +2804,7 @@ function DeviceDetail({
   device,
   onBack,
   onInspect,
+  onEditPressureTest,
   onMaintenance,
   onMoveToStock,
   onRetire,
@@ -2903,6 +2932,16 @@ function DeviceDetail({
             </div>
 
             <div>
+              Poslední tlaková zkouška:{" "}
+              <b>{formatDate(device.pressureTestDate)}</b>
+            </div>
+
+            <div>
+              Platnost tlakové zkoušky do:{" "}
+              <b>{formatDate(device.pressureTestValidUntil)}</b>
+            </div>
+
+            <div>
               Periodická zkouška:{" "}
               <b>
                 {
@@ -2933,6 +2972,15 @@ function DeviceDetail({
         <b>
           Akce
         </b>
+
+        {!isHydrant && (
+          <button
+            onPointerDown={() => onEditPressureTest()}
+            style={{ ...secondaryButtonStyle, width: "100%", marginTop: 12 }}
+          >
+            ✏️ Upravit tlakovou zkoušku
+          </button>
+        )}
 
         <button
           onPointerDown={
@@ -5783,6 +5831,9 @@ function AddDeviceModal({
   const [manufactureYear, setManufactureYear] =
     useState("");
 
+  const [pressureTestDate, setPressureTestDate] = useState("");
+  const [pressureTestValidUntil, setPressureTestValidUntil] = useState("");
+
   const [location, setLocation] =
     useState("");
 
@@ -5817,6 +5868,8 @@ function AddDeviceModal({
       number,
       manufacturer,
       manufactureYear,
+      pressureTestDate,
+      pressureTestValidUntil,
       location,
       note,
     });
@@ -5948,6 +6001,18 @@ function AddDeviceModal({
               labelStyle
             }
           >
+            Datum poslední tlakové zkoušky
+          </label>
+          <input type="date" value={pressureTestDate} onChange={(e) => setPressureTestDate(e.target.value)} style={inputStyle} />
+
+          <label style={labelStyle}>Platnost tlakové zkoušky do</label>
+          <input type="date" value={pressureTestValidUntil} onChange={(e) => setPressureTestValidUntil(e.target.value)} style={inputStyle} />
+
+          <label
+            style={
+              labelStyle
+            }
+          >
             Rok výroby
           </label>
 
@@ -6026,6 +6091,24 @@ function AddDeviceModal({
       >
         ✅ Přidat zařízení
       </button>
+    </Modal>
+  );
+}
+
+
+
+function EditPressureTestModal({ device, onClose, onSave }) {
+  const [pressureTestDate, setPressureTestDate] = useState(device.pressureTestDate || "");
+  const [pressureTestValidUntil, setPressureTestValidUntil] = useState(device.pressureTestValidUntil || "");
+
+  return (
+    <Modal>
+      <ModalHeader title="✏️ Tlaková zkouška" subtitle={device.id} onClose={onClose} />
+      <label style={labelStyle}>Datum poslední tlakové zkoušky</label>
+      <input type="date" value={pressureTestDate} onChange={(e) => setPressureTestDate(e.target.value)} style={inputStyle} />
+      <label style={labelStyle}>Platnost tlakové zkoušky do</label>
+      <input type="date" value={pressureTestValidUntil} onChange={(e) => setPressureTestValidUntil(e.target.value)} style={inputStyle} />
+      <button onPointerDown={() => onSave({ pressureTestDate, pressureTestValidUntil })} style={primaryButtonStyle}>💾 Uložit změny</button>
     </Modal>
   );
 }
