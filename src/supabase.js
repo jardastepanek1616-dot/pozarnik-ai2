@@ -81,7 +81,8 @@ async function removeMissing(t,ids,s) {
   const f=ids.length?`&id=not.in.${encodeURIComponent(`(${ids.map(x=>`"${String(x).replaceAll('"',"")}"`).join(",")})`)}`:"";
   await request(`${t}?${u}${f}`,s,{method:"DELETE",headers:{Prefer:"return=minimal"}});
 }
-export async function syncWorkspace(s,w) {
+let syncQueue = Promise.resolve();
+async function syncWorkspaceNow(s,w) {
   const uid=s.user.id;
   const cs=w.customers.map(x=>({user_id:uid,id:String(x.id),name:x.name,data:{}}));
   const os=w.objects.map(x=>{const {id,name,customerId,address,devices,...rest}=x;return {user_id:uid,id:String(id),customer_id:String(customerId),name,address:address||null,data:rest};});
@@ -94,4 +95,12 @@ export async function syncWorkspace(s,w) {
   await removeMissing("devices",ds.map(x=>x.id),s); await removeMissing("objects",os.map(x=>x.id),s);
   await removeMissing("customers",cs.map(x=>x.id),s); await removeMissing("stock_items",ss.map(x=>x.id),s);
   await removeMissing("maintenance_records",ms.map(x=>x.id),s); await removeMissing("retired_devices",rs.map(x=>x.id),s);
+}
+
+export function syncWorkspace(s,w) {
+  // Serialize full-workspace syncs so an older snapshot cannot finish after
+  // a newer one and accidentally delete rows that were just saved.
+  const task = syncQueue.then(() => syncWorkspaceNow(s,w));
+  syncQueue = task.catch(() => {});
+  return task;
 }
