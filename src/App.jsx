@@ -387,6 +387,11 @@ function App() {
   ======================================================= */
 
   useEffect(() => {
+    // Po přímém otevření QR odkazu počkáme, až se načtou data z databáze.
+    if (!workspaceReady) {
+      return;
+    }
+
     const match =
       window.location.pathname.match(
         /^\/device\/([^/]+)\/?$/
@@ -426,7 +431,7 @@ function App() {
     } else {
       setQrDevice(found);
     }
-  }, []);
+  }, [workspaceReady, objects, stock, maintenance, retired]);
 
   /* =======================================================
      NAVIGACE
