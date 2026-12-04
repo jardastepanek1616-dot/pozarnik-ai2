@@ -240,10 +240,11 @@ function App() {
     useState(null);
 
   const [printReportObjectId, setPrintReportObjectId] = useState(null);
+  const [printReportSnapshot, setPrintReportSnapshot] = useState(null);
 
   useEffect(() => {
     if (!printReportObjectId) return;
-    const handleAfterPrint = () => setPrintReportObjectId(null);
+    const handleAfterPrint = () => { setPrintReportObjectId(null); setPrintReportSnapshot(null); };
     window.addEventListener("afterprint", handleAfterPrint);
     const timer = window.setTimeout(() => window.print(), 300);
     return () => {
@@ -590,7 +591,7 @@ function App() {
     });
     setObjects((current) => current.map((item) =>
       item.id === objectId
-        ? { ...item, inspectionSession: null, lastObjectInspection: { completedAt, deviceCount: total, sessionId: session.id, results } }
+        ? (() => { const report = { id: session.id, completedAt, deviceCount: total, sessionId: session.id, results, comment: "", conclusion: "" }; const history = Array.isArray(item.objectInspectionReports) ? item.objectInspectionReports : (item.lastObjectInspection ? [item.lastObjectInspection] : []); return { ...item, inspectionSession: null, lastObjectInspection: report, objectInspectionReports: [...history.filter((entry) => (entry.id || entry.sessionId) !== report.id), report] }; })()
         : item
     ));
     recordActivity("Dokončena kontrola objektu", "object", objectId, object.name, { deviceCount: total });
@@ -2187,9 +2188,15 @@ function App() {
         {screen ===
           "reports" && (
           <ReportsScreen
-            objects={
-              objects
-            }
+            objects={objects}
+            onSaveReport={(objectId, reportId, updates) => setObjects((current) => current.map((item) => {
+              if (item.id !== objectId) return item;
+              const reports = Array.isArray(item.objectInspectionReports) ? item.objectInspectionReports : (item.lastObjectInspection ? [item.lastObjectInspection] : []);
+              const nextReports = reports.map((report) => (report.id || report.sessionId) === reportId ? { ...report, ...updates, editedAt: new Date().toISOString() } : report);
+              const latest = nextReports.find((report) => (report.id || report.sessionId) === reportId);
+              return { ...item, objectInspectionReports: nextReports, ...(item.lastObjectInspection && (item.lastObjectInspection.id || item.lastObjectInspection.sessionId) === reportId ? { lastObjectInspection: latest } : {}) };
+            }))}
+            onPrintReport={(objectId, report) => { setPrintReportSnapshot(report); setPrintReportObjectId(objectId); }}
           />
         )}
 
@@ -2503,7 +2510,7 @@ function App() {
 
       {printReportObjectId && (() => {
         const reportObject = objects.find((item) => item.id === printReportObjectId);
-        const report = reportObject?.lastObjectInspection;
+        const report = printReportSnapshot || reportObject?.lastObjectInspection;
         const reportCustomer = customers.find((item) => item.id === reportObject?.customerId);
         if (!reportObject || !report?.results?.length) return null;
         const okCount = report.results.filter((item) => item.result === "V POŘÁDKU").length;
@@ -6098,8 +6105,15 @@ function ControlsScreen({
    ZPRÁVY
 ========================================================= */
 
-function ReportsScreen({ objects }) {
+function ReportsScreen({ objects, onSaveReport, onPrintReport }) {
+  const [editing, setEditing] = useState(null);
   const reports = [];
+  const objectReports = [];
+  (objects || []).forEach((object) => {
+    const saved = Array.isArray(object.objectInspectionReports) ? object.objectInspectionReports : (object.lastObjectInspection ? [object.lastObjectInspection] : []);
+    saved.forEach((report) => objectReports.push({ ...report, id: report.id || report.sessionId, object }));
+  });
+  objectReports.sort((a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0));
 
   objects.forEach((object) => {
     (object.devices || []).forEach((device) => {
@@ -6124,9 +6138,9 @@ function ReportsScreen({ objects }) {
 
       <div className="pa-report-toolbar">
         <div>
-          <b>📋 Provedené kontroly</b>
+          <b>📋 Protokoly objektů</b>
           <div style={{ color: "#687386", fontSize: 13, marginTop: 5 }}>
-            Celkem záznamů: {reports.length}
+            Celkem protokolů: {objectReports.length} · Záznamy zařízení: {reports.length}
           </div>
         </div>
 
@@ -6139,14 +6153,48 @@ function ReportsScreen({ objects }) {
         </button>
       </div>
 
-      {reports.length === 0 ? (
-        <div className="pa-report-empty">
-          Zatím nebyla provedena žádná kontrola.
-          <p>
-            Po dokončení kontroly se její záznam objeví zde.
-          </p>
-        </div>
+      {objectReports.length === 0 ? (
+        <div className="pa-report-empty">Zatím nebyl dokončen žádný protokol objektu. Po dokončení kontroly se objeví zde.</div>
       ) : (
+        <div className="pa-report-list">
+          {objectReports.map((report) => <article className="pa-report-item" key={`${report.object.id}-${report.id}`}>
+            <div className="pa-report-date">{report.completedAt ? new Date(report.completedAt).toLocaleDateString("cs-CZ") : "Datum neuvedeno"}</div>
+            <h3>📄 {report.object.name}</h3>
+            <div><b>Adresa:</b> {report.object.address || "—"}</div>
+            <div><b>Zařízení:</b> {report.deviceCount ?? report.results?.length ?? 0}</div>
+            {report.comment && <p style={{ whiteSpace: "pre-wrap" }}>{report.comment}</p>}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+              <button type="button" className="pa-report-print" onClick={() => onPrintReport(report.object.id, report)}>📄 Otevřít / tisk PDF</button>
+              <button type="button" className="pa-report-print" onClick={() => setEditing({ objectId: report.object.id, reportId: report.id, draft: { comment: report.comment || "", conclusion: report.conclusion || "", results: (report.results || []).map((item) => ({ ...item, faults: Array.isArray(item.faults) ? item.faults.join(", ") : item.faults || "" })) } })}>✏️ Upravit protokol</button>
+            </div>
+          </article>)}
+        </div>
+      )}
+      {editing && <div className="pa-report-editor-backdrop"><div className="pa-report-editor">
+        <h2>Upravit protokol</h2>
+        <p>Úpravy se ukládají do kopie protokolu. Původní historie jednotlivých zařízení zůstává beze změny.</p>
+        <label>Komentář technika</label>
+        <textarea value={editing.draft.comment} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, comment: e.target.value } }))} placeholder="Popiš průběh kontroly, stav zařízení, zjištění a doporučení…" />
+        <label>Závěr</label>
+        <textarea value={editing.draft.conclusion} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, conclusion: e.target.value } }))} placeholder="Závěrečné vyhodnocení kontroly…" />
+        <h3>Výsledky jednotlivých zařízení</h3>
+        {editing.draft.results.map((item, index) => <div className="pa-report-edit-device" key={item.deviceId || index}>
+          <b>{item.identifier || `Zařízení ${index + 1}`} · {item.type || "Zařízení"}</b>
+          <label>Výsledek</label>
+          <select value={item.result || ""} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, results: current.draft.results.map((row, i) => i === index ? { ...row, result: e.target.value } : row) } }))}>
+            <option value="V POŘÁDKU">V pořádku</option><option value="ZÁVADA">Závada</option><option value="VÝSLEDEK CHYBÍ">Výsledek chybí</option>
+          </select>
+          <label>Zjištěné závady (odděluj čárkou)</label>
+          <input value={item.faults} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, results: current.draft.results.map((row, i) => i === index ? { ...row, faults: e.target.value } : row) } }))} />
+          <label>Poznámka</label>
+          <textarea value={item.note || ""} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, results: current.draft.results.map((row, i) => i === index ? { ...row, note: e.target.value } : row) } }))} />
+        </div>)}
+        <div className="pa-report-editor-actions">
+          <button type="button" onClick={() => setEditing(null)}>Zrušit</button>
+          <button type="button" onClick={() => { const updates = { ...editing.draft, results: editing.draft.results.map((item) => ({ ...item, faults: String(item.faults || "").split(",").map((part) => part.trim()).filter(Boolean) })) }; onSaveReport(editing.objectId, editing.reportId, updates); setEditing(null); }}>Uložit změny</button>
+        </div>
+      </div></div>}
+      {reports.length > 0 && <section style={{ marginTop: 24 }}><h2>Jednotlivé záznamy kontrol</h2>
         <div className="pa-report-list">
           {reports.map((report) => (
             <article className="pa-report-item" key={report.id}>
@@ -6175,6 +6223,7 @@ function ReportsScreen({ objects }) {
           ))}
         </div>
       )}
+      </section>}
     </div>
   );
 }
