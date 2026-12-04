@@ -3395,282 +3395,145 @@ function QRScannerModal({
   onClose,
   onDetected,
 }) {
-  const videoRef =
-    useRef(null);
-
-  const controlsRef =
-    useRef(null);
-
-  const detectedRef =
-    useRef(false);
-
-  const onDetectedRef =
-    useRef(onDetected);
-
-  const [error, setError] =
-    useState("");
-  const [scanStatus, setScanStatus] =
-    useState("Spouštím kameru…");
+  const videoRef = useRef(null);
+  const controlsRef = useRef(null);
+  const detectedRef = useRef(false);
+  const onDetectedRef = useRef(onDetected);
+  const [error, setError] = useState("");
+  const [scanStatus, setScanStatus] = useState("Připravuji kameru…");
+  const [cameraReady, setCameraReady] = useState(false);
 
   useEffect(() => {
-    onDetectedRef.current =
-      onDetected;
+    onDetectedRef.current = onDetected;
   }, [onDetected]);
 
   useEffect(() => {
     let active = true;
-
-    const reader =
-      new BrowserMultiFormatReader();
+    const reader = new BrowserMultiFormatReader();
 
     if (!videoRef.current) {
-      setError("Nepodařilo se připravit obraz z kamery. Zavři skener a zkus ho otevřít znovu.");
+      setError("Obraz z kamery se nepodařilo připravit. Zavři skener a otevři ho znovu.");
       return () => { active = false; };
     }
 
-    reader
-      .decodeFromConstraints(
-        {
-          video: {
-            facingMode: {
-              ideal:
-                "environment",
-            },
-          },
-        },
-        videoRef.current,
-        (
-          result,
-          decodeError,
-          controls
-        ) => {
-          if (controls) {
-            controlsRef.current =
-              controls;
+    reader.decodeFromConstraints(
+      { video: { facingMode: { ideal: "environment" } } },
+      videoRef.current,
+      (result, decodeError, controls) => {
+        if (controls) controlsRef.current = controls;
+        if (result && active && !detectedRef.current) {
+          detectedRef.current = true;
+          controlsRef.current?.stop();
+          setScanStatus("QR kód načten. Otevírám kartu zařízení…");
+          try {
+            if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([70, 35, 100]);
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              const audio = new AudioContextClass();
+              const oscillator = audio.createOscillator();
+              const gain = audio.createGain();
+              oscillator.type = "sine";
+              oscillator.frequency.value = 880;
+              gain.gain.setValueAtTime(0.0001, audio.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.12, audio.currentTime + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.16);
+              oscillator.connect(gain);
+              gain.connect(audio.destination);
+              oscillator.start();
+              oscillator.stop(audio.currentTime + 0.17);
+              oscillator.onended = () => audio.close();
+            }
+          } catch {
+            // Zvuk a vibrace jsou doplňkové; skenování na nich nezávisí.
           }
-
-          if (result && active && !detectedRef.current) {
-            detectedRef.current =
-              true;
-
-            controlsRef.current?.stop();
-
-            setScanStatus("QR kód načten, otevírám zařízení…");
-            onDetectedRef.current(result.getText());
-          } else if (active) {
-            setScanStatus("Kamera běží – namiř ji na QR štítek a chvíli ji podrž.");
-          }
+          onDetectedRef.current(result.getText());
+        } else if (active) {
+          setScanStatus("Namiř kameru na QR štítek a chvíli ji podrž.");
         }
-      )
-      .then((controls) => {
-        if (active && controls) controlsRef.current = controls;
-        else controls?.stop();
-      })
-      .catch((cameraError) => {
-        if (active) {
-          setError(
-            cameraError?.name === "NotAllowedError"
-              ? "Přístup ke kameře je zamítnutý. Povol Požárníkovi kameru v nastavení Safari."
-              : cameraError?.name === "NotFoundError"
-              ? "Telefon nenašel dostupnou kameru."
-              : "Nepodařilo se zapnout kameru. Zkontroluj oprávnění a zkus skener otevřít znovu."
-          );
-        }
-      });
+      }
+    ).then((controls) => {
+      if (active && controls) {
+        controlsRef.current = controls;
+        setCameraReady(true);
+        setScanStatus("Kamera je připravena. Hledám QR kód…");
+      } else {
+        controls?.stop();
+      }
+    }).catch((cameraError) => {
+      if (!active) return;
+      setError(
+        cameraError?.name === "NotAllowedError"
+          ? "Přístup ke kameře je zamítnutý. Povol Požárníkovi kameru v nastavení prohlížeče."
+          : cameraError?.name === "NotFoundError"
+          ? "Telefon nenašel dostupnou kameru."
+          : "Kameru se nepodařilo spustit. Zkontroluj oprávnění a zkus to znovu."
+      );
+    });
 
     return () => {
       active = false;
-
       controlsRef.current?.stop();
-
-      try {
-        reader.reset();
-      } catch {
-        // nic
-      }
+      try { reader.reset(); } catch { /* bez další akce */ }
     };
   }, []);
 
   return (
-    <div
-      style={
-        modalOverlayStyle
-      }
-    >
-      <div
-        style={{
-          ...modalStyle,
-          padding: 0,
-          overflow:
-            "hidden",
-        }}
-      >
-        <div
-          style={{
-            padding:
-              "16px 18px",
-            display:
-              "flex",
-            justifyContent:
-              "space-between",
-            alignItems:
-              "center",
-            background:
-              "#111827",
-            color:
-              "white",
-          }}
-        >
-          <div>
-            <b>
-              📷 Skenovat QR
-            </b>
-
-            <div
-              style={{
-                fontSize: 12,
-                opacity:
-                  0.75,
-                marginTop: 3,
-              }}
-            >
-              Namíř kameru na QR štítek hasičáku
+    <div style={{ ...modalOverlayStyle, alignItems: "center", padding: 12, boxSizing: "border-box" }}>
+      <style>{`
+        @keyframes pozarnikScanLine {
+          0% { transform: translateY(0); opacity: .35; }
+          50% { opacity: 1; }
+          100% { transform: translateY(210px); opacity: .35; }
+        }
+        .pozarnik-scan-corner { position:absolute;width:34px;height:34px;border-color:#ef4444;border-style:solid; }
+        .pozarnik-scan-line { position:absolute;left:8%;right:8%;top:calc(50% - 1px);height:2px;background:linear-gradient(90deg,transparent,#ef4444,transparent);box-shadow:0 0 12px #ef4444;animation:pozarnikScanLine 2.2s ease-in-out infinite alternate;pointer-events:none; }
+      `}</style>
+      <div style={{ width: "100%", maxWidth: 520, maxHeight: "94vh", overflowY: "auto", background: "#fff", borderRadius: 22, boxShadow: "0 24px 70px rgba(0,0,0,.32)" }}>
+        <div style={{ background: "linear-gradient(135deg,#111e32,#1e3555)", color: "white", padding: "18px 20px 20px", borderRadius: "22px 22px 0 0" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+              <div style={{ width: 42, height: 42, borderRadius: 13, background: "rgba(255,255,255,.12)", display: "grid", placeItems: "center", fontSize: 22 }}>⌗</div>
+              <div>
+                <div style={{ fontSize: 18, fontWeight: 850, letterSpacing: ".01em" }}>QR skener</div>
+                <div style={{ color: "#cbd5e1", fontSize: 12, marginTop: 3 }}>POŽÁRNÍK · EVIDENCE ZAŘÍZENÍ</div>
+              </div>
             </div>
+            <button onClick={onClose} aria-label="Zavřít skener" style={{ width: 40, height: 40, border: "1px solid rgba(255,255,255,.18)", borderRadius: 12, background: "rgba(255,255,255,.1)", color: "white", fontSize: 21 }}>×</button>
           </div>
-
-          <button
-            onClick={
-              onClose
-            }
-            style={{
-              border: 0,
-              background:
-                "rgba(255,255,255,.15)",
-              color:
-                "white",
-              borderRadius:
-                10,
-              padding:
-                "9px 12px",
-              fontSize: 18,
-            }}
-          >
-            ✕
-          </button>
-        </div>
-
-        <div
-          style={{
-            position:
-              "relative",
-            background:
-              "#000",
-            width:
-              "100%",
-            aspectRatio:
-              "3 / 4",
-            maxHeight:
-              "70vh",
-            overflow:
-              "hidden",
-          }}
-        >
-          <video
-            ref={
-              videoRef
-            }
-            autoPlay
-            muted
-            playsInline
-            style={{
-              width:
-                "100%",
-              height:
-                "100%",
-              objectFit:
-                "cover",
-            }}
-          />
-
-          <div
-            style={{
-              position:
-                "absolute",
-              left:
-                "12%",
-              right:
-                "12%",
-              top:
-                "22%",
-              bottom:
-                "22%",
-              border:
-                "3px solid white",
-              borderRadius:
-                18,
-              boxShadow:
-                "0 0 0 9999px rgba(0,0,0,.25)",
-              pointerEvents:
-                "none",
-            }}
-          />
-
-          <div
-            style={{
-              position:
-                "absolute",
-              left: 0,
-              right: 0,
-              bottom: 18,
-              textAlign:
-                "center",
-              color:
-                "white",
-              fontWeight:
-                700,
-              textShadow:
-                "0 1px 4px #000",
-            }}
-          >
-            Naskenuj QR na hasičáku
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 18, fontSize: 12, color: "#e2e8f0" }}>
+            <span style={{ width: 8, height: 8, borderRadius: 99, background: error ? "#f87171" : cameraReady ? "#4ade80" : "#fbbf24", boxShadow: "0 0 0 4px rgba(255,255,255,.08)" }} />
+            {error ? "Kamera není dostupná" : cameraReady ? "KAMERA PŘIPRAVENA" : "PŘIPOJOVÁNÍ KE KAMEŘE"}
           </div>
         </div>
 
-        <div
-          style={{
-            padding: 16,
-          }}
-        >
-          {error ? (
-            <div
-              style={{
-                color:
-                  "#b91c1c",
-                background:
-                  "#fef2f2",
-                border:
-                  "1px solid #fecaca",
-                borderRadius:
-                  12,
-                padding: 12,
-              }}
-            >
-              ⚠️{" "}
-              {error}
-            </div>
-          ) : (
-            <div
-              style={{
-                color:
-                  "#6b7280",
-                textAlign:
-                  "center",
-                fontSize: 13,
-              }}
-            >
-              {scanStatus} Kamera se používá pouze pro načtení QR kódu.
-            </div>
-          )}
+        <div style={{ padding: 18 }}>
+          <div style={{ textAlign: "center", marginBottom: 14 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: "#111827" }}>Naskenuj QR štítek zařízení</div>
+            <div style={{ fontSize: 13, color: "#64748b", marginTop: 5 }}>Drž telefon přibližně 10–20 cm od štítku.</div>
+          </div>
+
+          <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 3", maxHeight: "48vh", background: "#0b1220", borderRadius: 18, overflow: "hidden" }}>
+            <video ref={videoRef} autoPlay muted playsInline style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
+            {!error && <>
+              <div style={{ position: "absolute", inset: "13%", borderRadius: 16, boxShadow: "0 0 0 999px rgba(5,12,24,.42)", pointerEvents: "none" }} />
+              <span className="pozarnik-scan-corner" style={{ top: "13%", left: "13%", borderWidth: "3px 0 0 3px", borderRadius: "12px 0 0 0" }} />
+              <span className="pozarnik-scan-corner" style={{ top: "13%", right: "13%", borderWidth: "3px 3px 0 0", borderRadius: "0 12px 0 0" }} />
+              <span className="pozarnik-scan-corner" style={{ bottom: "13%", left: "13%", borderWidth: "0 0 3px 3px", borderRadius: "0 0 0 12px" }} />
+              <span className="pozarnik-scan-corner" style={{ bottom: "13%", right: "13%", borderWidth: "0 3px 3px 0", borderRadius: "0 0 12px 0" }} />
+              {cameraReady && <div className="pozarnik-scan-line" />}
+            </>}
+            {error && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: 24, textAlign: "center", color: "white" }}><div><div style={{ fontSize: 34, marginBottom: 10 }}>📷</div><b>Kameru nelze spustit</b><div style={{ fontSize: 13, lineHeight: 1.5, color: "#cbd5e1", marginTop: 8 }}>{error}</div></div></div>}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 9, padding: "15px 4px 12px", color: error ? "#b91c1c" : "#334155", fontSize: 13, fontWeight: 700, textAlign: "center" }}>
+            <span style={{ fontSize: 17 }}>{error ? "⚠️" : cameraReady ? "◎" : "◌"}</span>
+            {error ? "Zkontroluj oprávnění kamery" : scanStatus}
+          </div>
+          <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 13, padding: "11px 13px", display: "flex", gap: 10, alignItems: "flex-start" }}>
+            <span style={{ fontSize: 17 }}>💡</span>
+            <div style={{ fontSize: 12, color: "#64748b", lineHeight: 1.5 }}>Po načtení se automaticky otevře karta zařízení v evidenci. Při úspěšném skenování telefon krátce zavibruje a pípne (pokud to zařízení podporuje).</div>
+          </div>
+          <button onClick={onClose} style={{ ...secondaryButtonStyle, marginTop: 14, minHeight: 46 }}>Zavřít skener</button>
         </div>
       </div>
     </div>
