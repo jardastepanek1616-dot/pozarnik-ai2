@@ -7,7 +7,7 @@ import React, {
 
 import "./styles.css";
 import AuthScreen from "./AuthScreen";
-import { getSession, loadWorkspace, signOut, syncWorkspace } from "./supabase";
+import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -187,11 +187,13 @@ function App() {
   const [authReady, setAuthReady] = useState(false);
   const [workspaceReady, setWorkspaceReady] = useState(false);
   const [syncError, setSyncError] = useState("");
+  const [workspaceProfile, setWorkspaceProfile] = useState(null);
 
   async function initializeSession(session) {
     setWorkspaceReady(false);
     setSyncError("");
     const workspace = await loadWorkspace(session);
+    setWorkspaceProfile(workspace.profile);
     if (workspace.isEmpty) {
       const starter = { customers: initialCustomers, objects: initialObjects, stock: initialStock, maintenance: initialMaintenance, retired: initialRetired };
       await syncWorkspace(session, starter);
@@ -1723,7 +1725,9 @@ function App() {
     <div className="pozarnik-app" style={pageStyle}>
       <div style={{ position: "fixed", top: 10, right: 12, zIndex: 1000, display: "flex", alignItems: "center", gap: 8 }}>
         {syncError && <span role="alert" style={{ background: "#fee2e2", color: "#991b1b", borderRadius: 9, padding: "8px 10px", fontSize: 12, maxWidth: 190 }}>{syncError}</span>}
-        <button onClick={async () => { await signOut(); setAuthSession(null); setWorkspaceReady(false); setCustomers([]); setObjects([]); setStock([]); setMaintenance([]); setRetired([]); }} style={{ border: "1px solid #d1d5db", borderRadius: 10, padding: "8px 12px", background: "#fff", color: "#334155", fontWeight: 700 }}>Odhlásit</button>
+        <span style={{ background: "#f1f5f9", borderRadius: 9, padding: "8px 10px", fontSize: 12, color: "#334155", fontWeight: 700 }}>{workspaceProfile?.display_name || authSession.user.email}</span>
+        <button onClick={async () => { try { const code=await createWorkspaceInvite(authSession); alert("Pozvánkový kód (platí 14 dní):\n\n"+code+"\n\nPošli ho kolegovi. Ať zvolí „Mám pozvánku do firmy“."); } catch(e) { alert(e.message || "Pozvánku se nepodařilo vytvořit."); } }} style={{ border: "1px solid #bfdbfe", borderRadius: 10, padding: "8px 10px", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700 }}>+ Pozvat</button>
+        <button onClick={async () => { await signOut(); setAuthSession(null); setWorkspaceProfile(null); setWorkspaceReady(false); setCustomers([]); setObjects([]); setStock([]); setMaintenance([]); setRetired([]); }} style={{ border: "1px solid #d1d5db", borderRadius: 10, padding: "8px 12px", background: "#fff", color: "#334155", fontWeight: 700 }}>Odhlásit</button>
       </div>
       <style>{`@media (min-width: 960px) {
         .pozarnik-app { padding-left: 230px; }
