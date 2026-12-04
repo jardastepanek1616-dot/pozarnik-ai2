@@ -2269,7 +2269,22 @@ function WorkPlanScreen({ objects, onOrderStatusChange }) {
       </div>
       <div style={card}>
         <b>Další důležité termíny v roce {year}</b>
-        {objects.flatMap((object) => (object.devices || []).filter((device) => device.type !== "HYDRANT" && ((device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year)) || (device.lifeEndYear && Number(device.lifeEndYear) === Number(year))).map((device) => ({ object, device }))).map(({ object, device }) => <div key={device.id} style={{ ...card, background: "#f9fafb", marginTop: 8 }}><b>{device.id} · {object.name}</b><div style={smallStyle}>{device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year) ? "Periodická zkouška" : ""}{device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year) && device.lifeEndYear && Number(device.lifeEndYear) === Number(year) ? " · " : ""}{device.lifeEndYear && Number(device.lifeEndYear) === Number(year) ? "Konec životnosti – posoudit výměnu" : ""}</div></div>)}
+        {objects.flatMap((object) => (object.devices || [])
+          .filter((device) => device.type !== "HYDRANT" && (
+            (device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year)) ||
+            (device.lifeEndYear && Number(device.lifeEndYear) === Number(year))
+          ))
+          .map((device) => ({ object, device }))
+        ).map(({ object, device }) => (
+          <div key={device.id} style={{ ...card, background: "#f9fafb", marginTop: 8 }}>
+            <b>{device.id} · {object.name}</b>
+            <div style={smallStyle}>
+              {device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year) ? "Periodická zkouška" : ""}
+              {device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year) && device.lifeEndYear && Number(device.lifeEndYear) === Number(year) ? " · " : ""}
+              {device.lifeEndYear && Number(device.lifeEndYear) === Number(year) ? "Konec životnosti – posoudit výměnu" : ""}
+            </div>
+          </div>
+        ))}
       </div>
       <div style={card}>
         <b>📦 Přístroje k objednání / vyřízení</b>
