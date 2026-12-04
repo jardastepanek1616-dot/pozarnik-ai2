@@ -5988,6 +5988,7 @@ function AddDeviceModal({
       "PRASKOVY"
     );
   const [hydrantType, setHydrantType] = useState("Vnitřní – tvarově stálá hadice");
+  const [customHydrantType, setCustomHydrantType] = useState("");
 
   const [serial, setSerial] =
     useState("");
@@ -6032,6 +6033,11 @@ function AddDeviceModal({
       return;
     }
 
+    if (isHydrant && hydrantType === "Jiný typ" && !customHydrantType.trim()) {
+      alert("Doplň vlastní typ hydrantu.");
+      return;
+    }
+
     onSave({
       type,
       serial,
@@ -6040,7 +6046,7 @@ function AddDeviceModal({
       manufactureYear,
       pressureTestDate,
       pressureTestValidUntil,
-      hydrantType,
+      hydrantType: hydrantType === "Jiný typ" ? customHydrantType.trim() : hydrantType,
       location,
       note,
     });
@@ -6096,10 +6102,16 @@ function AddDeviceModal({
 
       {isHydrant ? (
         <>
-          <label style={labelStyle}>Typ hydrantu / hadicového systému</label>
+          <label style={labelStyle}>Typ hydrantu</label>
           <select value={hydrantType} onChange={(e) => setHydrantType(e.target.value)} style={inputStyle}>
-            <option>Vnitřní – tvarově stálá hadice</option><option>Vnitřní – zploštělá hadice</option><option>Vnější – nadzemní</option><option>Vnější – podzemní</option><option>Suchovod</option><option>Jiný / dle dokumentace</option>
+            <option value="D25">D25</option>
+            <option value="C52">C52</option>
+            <option value="Jiný typ">Jiný typ</option>
           </select>
+          {hydrantType === "Jiný typ" && <>
+            <label style={labelStyle}>Vlastní označení typu</label>
+            <input value={customHydrantType} onChange={(e) => setCustomHydrantType(e.target.value)} placeholder="Např. jiné označení hydrantu" style={inputStyle} />
+          </>}
           <label
             style={
               labelStyle
