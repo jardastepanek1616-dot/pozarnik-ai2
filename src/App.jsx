@@ -257,6 +257,9 @@ function App() {
   const [showScanner, setShowScanner] =
     useState(false);
 
+  const [pendingQrDeviceId, setPendingQrDeviceId] =
+    useState(null);
+
   const qrAudioContextRef = useRef(null);
 
   const [qrDevice, setQrDevice] =
@@ -384,6 +387,30 @@ function App() {
       return;
     }
 
+    // Pokud právě přiřazujeme QR, uložíme přesně načtenou hodnotu k zařízení.
+    if (pendingQrDeviceId) {
+      const duplicate = objects.some((object) =>
+        (object.devices || []).some((item) =>
+          item.id !== pendingQrDeviceId &&
+          String(item.assignedQrCode || "").trim() === scannedValue
+        )
+      );
+      if (duplicate) {
+        alert("Tento QR kód už je přiřazený k jinému zařízení.");
+        return;
+      }
+      setObjects((current) => current.map((object) => ({
+        ...object,
+        devices: (object.devices || []).map((item) =>
+          item.id === pendingQrDeviceId ? { ...item, assignedQrCode: scannedValue } : item
+        ),
+      })));
+      recordActivity("Přiřazen vlastní QR kód", "device", pendingQrDeviceId, scannedValue);
+      setPendingQrDeviceId(null);
+      setShowScanner(false);
+      return;
+    }
+
     // Nejdřív hledáme přesnou hodnotu vlastního přiřazeného QR kódu.
     let assignedMatch = null;
     for (const object of objects) {
@@ -413,35 +440,8 @@ function App() {
   }
 
   function assignDeviceQr(deviceId) {
-    const scannedValue = window.prompt(
-      "Zadej obsah vlastního QR kódu nebo vlož jeho text:"
-    );
-    if (scannedValue === null) return;
-
-    const value = scannedValue.trim();
-    if (!value) {
-      alert("Hodnota QR kódu nesmí být prázdná.");
-      return;
-    }
-
-    const duplicate = objects.some((object) =>
-      (object.devices || []).some((item) =>
-        item.id !== deviceId &&
-        String(item.assignedQrCode || "").trim() === value
-      )
-    );
-    if (duplicate) {
-      alert("Tento QR kód už je přiřazený k jinému zařízení.");
-      return;
-    }
-
-    setObjects((current) => current.map((object) => ({
-      ...object,
-      devices: (object.devices || []).map((item) =>
-        item.id === deviceId ? { ...item, assignedQrCode: value } : item
-      ),
-    })));
-    recordActivity("Přiřazen vlastní QR kód", "device", deviceId, value);
+    setPendingQrDeviceId(deviceId);
+    setShowScanner(true);
   }
 
   function removeDeviceQr(deviceId) {
