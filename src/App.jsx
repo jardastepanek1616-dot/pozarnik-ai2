@@ -947,7 +947,7 @@ function App() {
         selectedDevice
           .activeFaults?.length
           ? "Závada"
-          : "Údržba / periodická zkouška",
+          : "Údržba / tlaková zkouška (periodická)",
     };
 
     setMaintenance(
@@ -1013,7 +1013,7 @@ function App() {
           .slice(0, 10),
 
       maintenanceReason:
-        "Údržba / periodická zkouška",
+        "Údržba / tlaková zkouška (periodická)",
 
       status:
         "MUSÍ NA ÚDRŽBU",
@@ -2305,7 +2305,7 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
     const plannedDate = `${year}-${String(plannedMonth + 1).padStart(2, "0")}-01`;
     if (device.type !== "HYDRANT") {
       if (device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year)) {
-        addTask(object, device, "Periodická zkouška / údržba", plannedDate, "Připravit periodickou zkoušku");
+        addTask(object, device, "Tlaková zkouška (periodická) / údržba", plannedDate, "Připravit tlakovou zkoušku");
       }
       if (device.lifeEndYear && Number(device.lifeEndYear) === Number(year)) {
         addTask(object, device, "Konec životnosti – výměna", plannedDate, "Naplánovat vyřazení a objednat náhradu");
@@ -2362,7 +2362,7 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
         {maintenanceItems.length === 0 ? <div style={mutedStyle}>Žádné přístroje nejsou aktuálně na údržbě.</div> : maintenanceItems.map((device) => <div key={device.id} style={{ ...card, background: "#f9fafb", marginTop: 8 }}>
           <b>{getDeviceIcon(device)} {device.id}</b>
           <div style={smallStyle}>{device.originalObjectName} · {device.originalLocation || device.location || "Bez umístění"}</div>
-          <div style={smallStyle}>{device.maintenanceReason || "Údržba / periodická zkouška"}</div>
+          <div style={smallStyle}>{device.maintenanceReason || "Údržba / tlaková zkouška (periodická)"}</div>
         </div>)}
       </div>
       <div style={card}>
@@ -2424,7 +2424,7 @@ function Dashboard({
           object,
           device,
           kind: "PERIODICKÁ ZKOUŠKA",
-          label: "🧪 Musí na periodickou zkoušku",
+          label: "🧪 Musí na tlakovou zkoušku",
         });
       }
 
@@ -2476,7 +2476,7 @@ function Dashboard({
       <div style={cardStyle}>
         <b>⚠️ Co potřebuje pozornost</b>
         <div style={{ ...mutedStyle, marginTop: 5 }}>
-          Jen hasičáky se závadou, po životnosti nebo s periodickou zkouškou.
+          Jen hasičáky se závadou, po životnosti nebo s tlakovou zkouškou.
         </div>
 
         {uniqueAttention.length === 0 ? (
@@ -2508,7 +2508,7 @@ function Dashboard({
               )}
               {kind === "PERIODICKÁ ZKOUŠKA" && (
                 <div style={smallStyle}>
-                  Periodická zkouška: {device.nextPeriodicYear}
+                  Příští tlaková zkouška: {device.nextPeriodicYear}
                 </div>
               )}
               {kind === "ÚDRŽBA" && device.activeFaults?.length > 0 && (
@@ -3176,7 +3176,7 @@ function DeviceDetail({
             </div>
 
             <div>
-              Periodická zkouška:{" "}
+              Tlaková zkouška (periodická):{" "}
               <b>
                 {
                   device.nextPeriodicYear ||
@@ -6773,7 +6773,7 @@ function InspectionModal({
           }
         >
           <b>
-            🔧 Periodická zkouška
+            🔧 Tlaková zkouška (periodická)
           </b>
 
           <div
@@ -6781,7 +6781,7 @@ function InspectionModal({
               smallStyle
             }
           >
-            Pokud byla provedena, zadej rok poslední periodické zkoušky.
+            Pokud byla provedena, zadej rok poslední tlakové zkoušky (periodické).
           </div>
 
           <input
