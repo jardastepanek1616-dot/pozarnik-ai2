@@ -7,7 +7,7 @@ import React, {
 
 import "./styles.css";
 import AuthScreen from "./AuthScreen";
-import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite } from "./supabase";
+import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -188,12 +188,24 @@ function App() {
   const [workspaceReady, setWorkspaceReady] = useState(false);
   const [syncError, setSyncError] = useState("");
   const [workspaceProfile, setWorkspaceProfile] = useState(null);
+  const [activityLogs, setActivityLogs] = useState([]);
+
+  async function recordActivity(action, entityType, entityId, entityLabel, details = {}) {
+    if (!authSession || !workspaceProfile) return;
+    try {
+      const entry = await logWorkspaceActivity(authSession, workspaceProfile, { action, entityType, entityId, entityLabel, details });
+      setActivityLogs((current) => [entry, ...current].slice(0, 100));
+    } catch (error) {
+      console.error("Historii činnosti se nepodařilo uložit:", error);
+    }
+  }
 
   async function initializeSession(session) {
     setWorkspaceReady(false);
     setSyncError("");
     const workspace = await loadWorkspace(session);
     setWorkspaceProfile(workspace.profile);
+    setActivityLogs(workspace.activityLogs || []);
     if (workspace.isEmpty) {
       const starter = { customers: initialCustomers, objects: initialObjects, stock: initialStock, maintenance: initialMaintenance, retired: initialRetired };
       await syncWorkspace(session, starter);
@@ -866,6 +878,7 @@ function App() {
         )
     );
 
+    recordActivity(hasFault ? "Provedena kontrola – závada" : "Provedena kontrola – bez závad", isHydrant ? "hydrant" : "device", selectedDevice.id, getDeviceIdentifier(selectedDevice), { object: selectedObject.name, faults: faults.map((fault) => fault.label || fault.name || fault.code || String(fault)), note: result.note?.trim() || "", hoseTestDate: result.hoseTestDate || "" });
     setShowInspection(false);
   }
 
@@ -5255,6 +5268,29 @@ function MoreScreen({
   return (
     <>
       <h1>••• Více</h1>
+
+      <div style={{ ...cardStyle, marginBottom: 14 }}>
+        <div style={{ fontSize: 24 }}>🕘</div>
+        <b>Historie činnosti</b>
+        <div style={smallStyle}>Kdo a kdy provedl kontrolu nebo změnu v evidenci</div>
+        {activityLogs.length === 0 ? (
+          <div style={{ ...smallStyle, marginTop: 10 }}>Zatím tu nejsou žádné zaznamenané události. Nové kontroly a změny se budou ukládat sem.</div>
+        ) : (
+          <div style={{ marginTop: 10 }}>
+            {activityLogs.slice(0, 30).map((entry) => (
+              <div key={entry.id} style={{ padding: "10px 0", borderTop: "1px solid #e5e7eb" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                  <b>{entry.action}</b>
+                  <span style={{ ...smallStyle, whiteSpace: "nowrap" }}>{new Date(entry.created_at).toLocaleString("cs-CZ")}</span>
+                </div>
+                <div style={{ fontSize: 14, marginTop: 3 }}>{entry.entity_label}</div>
+                <div style={smallStyle}>{entry.actor_name}{entry.details?.object ? " • " + entry.details.object : ""}</div>
+                {entry.details?.faults?.length > 0 && <div style={{ ...smallStyle, marginTop: 3 }}>Závady: {entry.details.faults.join(", ")}</div>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <button
         onClick={onQrLabels}
