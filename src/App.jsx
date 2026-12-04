@@ -3067,12 +3067,10 @@ function DeviceDetail({
       )}
 
       <h1>
-        {
-          getDeviceIcon(
-            device
-          )
-        }{" "}
-        {device.id}
+        {getDeviceIcon(device)}{" "}
+        {device.serial && device.manufactureYear
+          ? `${device.serial}/${device.manufactureYear}`
+          : device.serial || device.id}
       </h1>
 
       <div
@@ -3197,6 +3195,18 @@ function DeviceDetail({
             </div>
           </>
         )}
+      </div>
+
+      <div style={{ ...cardStyle, padding: 18, marginTop: 12 }}>
+        <b style={{ fontSize: 18 }}>QR identifikace</b>
+        <div style={{ display: "grid", justifyItems: "center", gap: 8, paddingTop: 14 }}>
+          <QRCodeSVG value={getQrUrl(device.id)} size={176} includeMargin />
+          <b style={{ fontSize: 14 }}>QR kód přístroje</b>
+          <span style={{ ...smallStyle, textAlign: "center" }}>
+            Naskenováním otevřeš přímo evidenční kartu tohoto přístroje.
+          </span>
+          <span style={{ ...smallStyle, textAlign: "center" }}>Interní ID: {device.id}</span>
+        </div>
       </div>
 
       <div style={{ ...cardStyle, padding: 16 }}>
