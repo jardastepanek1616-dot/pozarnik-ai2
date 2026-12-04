@@ -416,3 +416,44 @@
 
 
 
+
+
+/* === Editor uložených protokolů === */
+.pozarnik-app .pa-report-editor-backdrop {
+  position: fixed; inset: 0; z-index: 300;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 14px; background: rgba(15,23,42,.58);
+}
+.pozarnik-app .pa-report-editor {
+  width: 100%; max-width: 760px; max-height: 92vh; overflow-y: auto;
+  box-sizing: border-box; padding: 22px; background: #fff;
+  border-radius: 20px; box-shadow: 0 20px 70px rgba(0,0,0,.24);
+}
+.pozarnik-app .pa-report-editor h2 { margin: 0 0 8px; }
+.pozarnik-app .pa-report-editor p { color: #64748b; line-height: 1.5; }
+.pozarnik-app .pa-report-editor label { display: block; margin: 14px 0 6px; font-weight: 750; }
+.pozarnik-app .pa-report-editor textarea,
+.pozarnik-app .pa-report-editor input,
+.pozarnik-app .pa-report-editor select {
+  display: block; width: 100%; box-sizing: border-box; padding: 11px 12px;
+  border: 1px solid #cbd5e1; border-radius: 10px; background: #fff;
+  color: #172033; font: inherit;
+}
+.pozarnik-app .pa-report-editor textarea { min-height: 105px; resize: vertical; }
+.pozarnik-app .pa-report-edit-device {
+  padding: 14px; margin: 12px 0; border: 1px solid #e2e8f0;
+  border-radius: 12px; background: #f8fafc;
+}
+.pozarnik-app .pa-report-editor-actions {
+  position: sticky; bottom: -22px; display: flex; justify-content: flex-end;
+  gap: 10px; margin: 18px -22px -22px; padding: 14px 22px;
+  background: #fff; border-top: 1px solid #e2e8f0;
+}
+.pozarnik-app .pa-report-editor-actions button {
+  min-height: 42px; padding: 10px 16px; border: 0; border-radius: 10px;
+  background: #e2e8f0; color: #172033; font-weight: 750;
+}
+.pozarnik-app .pa-report-editor-actions button:last-child { background: #dc2626; color: #fff; }
+@media (min-width: 768px) {
+  .pozarnik-app .pa-report-editor-backdrop { align-items: center; }
+}
