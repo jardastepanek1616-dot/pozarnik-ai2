@@ -539,6 +539,7 @@ function App() {
       ]
     );
 
+    recordActivity("Přidán objekt", "object", newObject.id, newObject.name, { address: newObject.address });
     setShowAddObject(false);
   }
 
@@ -572,6 +573,7 @@ function App() {
         newCustomer,
       ]
     );
+    recordActivity("Přidán zákazník", "customer", newCustomer.id, newCustomer.name);
 
     return newCustomer.id;
   }
@@ -592,6 +594,7 @@ function App() {
           ? { ...device, hydrantType: data.hydrantType ?? device.hydrantType ?? "", pressureTestDate: data.pressureTestDate || "", pressureTestValidUntil: data.pressureTestValidUntil || "" }
           : device) }
       : object));
+    recordActivity("Upraveny údaje zařízení", selectedDevice.type === "HYDRANT" ? "hydrant" : "device", selectedDevice.id, getDeviceIdentifier(selectedDevice), { object: selectedObject.name });
     setShowEditDevice(false);
   }
 
@@ -698,6 +701,7 @@ function App() {
           }
         )
     );
+    recordActivity("Přidáno zařízení do objektu", isHydrant ? "hydrant" : "device", newDevice.id, getDeviceIdentifier(newDevice), { object: selectedObject.name, type: newDevice.type, location: newDevice.location });
 
     setShowAddDevice(false);
   }
@@ -928,6 +932,8 @@ function App() {
       installedAt: today,
       history: [...(replacementDevice.history || []), replacementHistory],
     };
+    recordActivity("Výměna zařízení – původní předáno na údržbu", "device", selectedDevice.id, getDeviceIdentifier(selectedDevice), { object: selectedObject.name, replacement: getDeviceIdentifier(replacementDevice) });
+    recordActivity("Náhradní zařízení instalováno", "device", replacementDevice.id, getDeviceIdentifier(replacementDevice), { object: selectedObject.name, replaced: getDeviceIdentifier(selectedDevice) });
     setMaintenance(current => [...current, maintenanceItem]);
     setStock(current => current.filter(item => item.id !== replacementDevice.id));
     setObjects(current => current.map(object =>
@@ -937,6 +943,7 @@ function App() {
           ) }
         : object
     ));
+    recordActivity("Zařízení odesláno na údržbu", "device", selectedDevice.id, getDeviceIdentifier(selectedDevice), { object: selectedObject.name, reason: selectedDevice.activeFaults?.length ? "Závada" : "Periodická údržba" });
     setSelectedDeviceId(null);
     clearDevicePath();
   }
@@ -1019,6 +1026,7 @@ function App() {
         )
     );
 
+    recordActivity("Zařízení přesunuto na sklad", "device", selectedDevice.id, getDeviceIdentifier(selectedDevice), { object: selectedObject.name });
     setSelectedDeviceId(
       null
     );
@@ -1067,6 +1075,7 @@ function App() {
         maintenanceItem,
       ]
     );
+    recordActivity("Zařízení ze skladu odesláno na údržbu", "device", item.id, getDeviceIdentifier(item), { reason: maintenanceItem.maintenanceReason });
 
     setStock(
       (current) =>
@@ -1246,6 +1255,7 @@ function App() {
             item.id
         )
     );
+    recordActivity("Zařízení vráceno z údržby do objektu", "device", item.id, getDeviceIdentifier(item), { object: objects.find((object) => object.id === objectId)?.name || "Objekt", location: restoredDevice.location });
   }
 
   /* =======================================================
@@ -1288,6 +1298,7 @@ function App() {
             item.id
         )
     );
+    recordActivity("Zařízení po údržbě vráceno na sklad", "device", item.id, getDeviceIdentifier(item));
   }
 
   /* =======================================================
@@ -1349,6 +1360,7 @@ function App() {
             item.id
         )
     );
+    recordActivity("Zařízení ze skladu instalováno do objektu", "device", item.id, getDeviceIdentifier(item), { object: objects.find((object) => object.id === objectId)?.name || "Objekt", location: restoredDevice.location });
   }
 
   /* =======================================================
@@ -1383,6 +1395,7 @@ function App() {
             item.id
         )
     );
+    recordActivity("Zařízení vyřazeno ze skladu", "device", item.id, getDeviceIdentifier(item), { source: "SKLAD" });
   }
 
   /* =======================================================
@@ -1417,6 +1430,7 @@ function App() {
             item.id
         )
     );
+    recordActivity("Zařízení vyřazeno z údržby", "device", item.id, getDeviceIdentifier(item), { source: "ÚDRŽBA" });
   }
 
   /* =======================================================
@@ -1478,6 +1492,7 @@ function App() {
         )
     );
 
+    recordActivity("Zařízení vyřazeno z objektu", "device", selectedDevice.id, getDeviceIdentifier(selectedDevice), { object: selectedObject.name });
     setSelectedDeviceId(
       null
     );
@@ -1518,6 +1533,7 @@ function App() {
             item.id
         )
     );
+    recordActivity("Vyřazené zařízení vráceno na sklad", "device", item.id, getDeviceIdentifier(item));
   }
 
   /* =======================================================
@@ -1575,6 +1591,7 @@ function App() {
             item.id
         )
     );
+    recordActivity("Vyřazené zařízení vráceno do objektu", "device", item.id, getDeviceIdentifier(item), { object: item.originalObjectName || "Původní objekt" });
   }
 
   /* =======================================================
@@ -1601,6 +1618,7 @@ function App() {
             item.id
         )
     );
+    recordActivity("Zařízení trvale smazáno z evidence", "device", item.id, getDeviceIdentifier(item));
   }
 
   /* =======================================================
@@ -1667,6 +1685,7 @@ function App() {
         item,
       ]
     );
+    recordActivity("Přidáno zařízení na sklad", "device", item.id, getDeviceIdentifier(item), { type: item.type });
 
     setShowAddStock(false);
   }
