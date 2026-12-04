@@ -457,3 +457,33 @@
 @media (min-width: 768px) {
   .pozarnik-app .pa-report-editor-backdrop { align-items: center; }
 }
+
+
+/* === Tisková zpráva – vícestránková sazba podle revizního vzoru === */
+.pozarnik-app .pa-print-cover {
+  min-height: 255mm; box-sizing: border-box; padding: 24mm 18mm 18mm;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  color: #172033; page-break-after: always; break-after: page;
+}
+.pozarnik-app .pa-print-cover-brand { align-self: flex-start; font-size: 15px; font-weight: 900; letter-spacing: 3px; }
+.pozarnik-app .pa-print-cover-brand span { color: #dc2626; }
+.pozarnik-app .pa-print-cover-rule { width: 100%; height: 4px; margin: 18mm 0 22mm; background: #dc2626; }
+.pozarnik-app .pa-print-cover-kicker { color: #dc2626; font-size: 25px; font-weight: 900; letter-spacing: 5px; }
+.pozarnik-app .pa-print-cover h1 { max-width: 145mm; margin: 10mm auto 0; font-size: 23px; line-height: 1.45; }
+.pozarnik-app .pa-print-cover-object { display: grid; gap: 8px; margin-top: 30mm; font-size: 13px; color: #64748b; }
+.pozarnik-app .pa-print-cover-object strong { display: block; color: #172033; font-size: 21px; }
+.pozarnik-app .pa-print-cover-date { margin-top: 22mm; font-weight: 800; font-size: 15px; }
+.pozarnik-app .pa-print-cover-footer { margin-top: auto; padding-top: 15mm; color: #64748b; font-size: 9px; }
+.pozarnik-app .pa-print-page { min-height: 255mm; box-sizing: border-box; page-break-after: always; break-after: page; padding-top: 10mm; }
+.pozarnik-app .pa-print-title-large { font-size: 22px; letter-spacing: 1px; margin: 0 0 18mm; }
+.pozarnik-app .pa-print-toc { list-style: none; padding: 0; margin: 0; }
+.pozarnik-app .pa-print-toc li { display: flex; justify-content: space-between; gap: 20px; padding: 12px 4px; border-bottom: 1px dotted #94a3b8; font-size: 13px; }
+.pozarnik-app .pa-print-appendix { page-break-before: always; break-before: page; }
+.pozarnik-app .pa-print-meta { table-layout: auto; }
+.pozarnik-app .pa-print-meta th, .pozarnik-app .pa-print-meta td { overflow-wrap: anywhere; }
+@media print {
+  .pozarnik-app .pa-print-cover,
+  .pozarnik-app .pa-print-page { page-break-after: always !important; break-after: page !important; }
+  .pozarnik-app .pa-print-appendix { page-break-before: always !important; break-before: page !important; }
+  .pozarnik-app .pa-print-device { page-break-inside: avoid; break-inside: avoid; }
+}
