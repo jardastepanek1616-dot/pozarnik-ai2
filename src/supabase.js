@@ -62,6 +62,7 @@ async function request(path,s,options={}) {
   if(!r.ok) { const d=await r.json().catch(()=>({})); throw new Error(d.message||d.details||"Práce s databází se nezdařila."); }
   if(r.status===204) return null; const t=await r.text(); return t?JSON.parse(t):null;
 }
+function data(row) { return row?.data && typeof row.data === "object" ? row.data : {}; }
 const rows=async(t,s,orgId)=>(await request(t+"?select=*&organization_id=eq."+encodeURIComponent(orgId),s))||[];
 export async function getWorkspaceProfile(s) {
   const rows = await request("organization_members?select=organization_id,display_name&limit=1", s);
