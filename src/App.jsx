@@ -2500,42 +2500,101 @@ function App() {
         if (!reportObject || !report?.results?.length) return null;
         const okCount = report.results.filter((item) => item.result === "V POŘÁDKU").length;
         const faultCount = report.results.filter((item) => item.result === "ZÁVADA").length;
+        const missingCount = report.results.length - okCount - faultCount;
+        const completedDate = report.completedAt ? new Date(report.completedAt) : new Date();
+        const dateLabel = Number.isNaN(completedDate.getTime()) ? "—" : completedDate.toLocaleDateString("cs-CZ");
+        const timeLabel = Number.isNaN(completedDate.getTime()) ? "" : completedDate.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+        const technician = workspaceProfile?.display_name || authSession?.user?.email || "—";
         return (
-          <section className="print-report" style={{ display: "none", background: "#fff", color: "#111827", fontFamily: "Arial, Helvetica, sans-serif" }}>
-            <div style={{ borderBottom: "3px solid #dc2626", paddingBottom: 14, marginBottom: 22 }}>
-              <div style={{ color: "#dc2626", fontSize: 13, fontWeight: 800, letterSpacing: 2 }}>POŽÁRNÍK</div>
-              <h1 style={{ margin: "8px 0 4px", fontSize: 25 }}>Protokol o kontrole objektu</h1>
-              <div style={{ color: "#64748b", fontSize: 12 }}>Číslo protokolu: {report.sessionId || "—"}</div>
-            </div>
-            <h2 style={{ fontSize: 17, marginBottom: 8 }}>Identifikace objektu</h2>
-            <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 20, fontSize: 13 }}>
-              <tbody>
-                <tr><td style={{ padding: 7, border: "1px solid #d1d5db", width: "30%" }}>Zákazník</td><td style={{ padding: 7, border: "1px solid #d1d5db" }}>{reportCustomer?.name || "—"}</td></tr>
-                <tr><td style={{ padding: 7, border: "1px solid #d1d5db" }}>Objekt</td><td style={{ padding: 7, border: "1px solid #d1d5db" }}>{reportObject.name || "—"}</td></tr>
-                <tr><td style={{ padding: 7, border: "1px solid #d1d5db" }}>Adresa</td><td style={{ padding: 7, border: "1px solid #d1d5db" }}>{reportObject.address || "—"}</td></tr>
-                <tr><td style={{ padding: 7, border: "1px solid #d1d5db" }}>Dokončeno</td><td style={{ padding: 7, border: "1px solid #d1d5db" }}>{new Date(report.completedAt).toLocaleString("cs-CZ")}</td></tr>
-                <tr><td style={{ padding: 7, border: "1px solid #d1d5db" }}>Počet zařízení</td><td style={{ padding: 7, border: "1px solid #d1d5db" }}>{report.deviceCount}</td></tr>
-              </tbody>
-            </table>
-            <h2 style={{ fontSize: 17, marginBottom: 8 }}>Souhrn kontroly</h2>
-            <p style={{ fontSize: 13, margin: "0 0 16px" }}>Celkem: <b>{report.deviceCount}</b> · V pořádku: <b>{okCount}</b> · Se závadou: <b>{faultCount}</b></p>
-            <h2 style={{ fontSize: 17, marginBottom: 8 }}>Výsledky jednotlivých zařízení</h2>
-            {report.results.map((item, index) => (
-              <div key={item.deviceId} style={{ border: "1px solid #d1d5db", borderRadius: 6, padding: 10, marginBottom: 9, breakInside: "avoid" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
-                  <b>{index + 1}. {item.identifier} — {item.type}</b>
-                  <b style={{ color: item.result === "ZÁVADA" ? "#b91c1c" : item.result === "V POŘÁDKU" ? "#15803d" : "#92400e" }}>{item.result}</b>
+          <section className="print-report" style={{ display: "none", background: "#fff", color: "#172033", fontFamily: "Arial, Helvetica, sans-serif", fontSize: 11 }}>
+            <style>{`
+              .pa-print-report { color:#172033; font-family:Arial,Helvetica,sans-serif; }
+              .pa-print-top { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:0 0 17px; border-bottom:4px solid #dc2626; }
+              .pa-print-brand { display:flex; align-items:center; gap:11px; }
+              .pa-print-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:11px; background:#dc2626; color:#fff; font-size:25px; }
+              .pa-print-eyebrow { color:#dc2626; font-size:9px; font-weight:800; letter-spacing:2px; }
+              .pa-print-title { margin:4px 0 0; font-size:23px; line-height:1.15; }
+              .pa-print-number { text-align:right; color:#64748b; font-size:10px; }
+              .pa-print-number strong { display:block; color:#172033; font-size:13px; margin-top:4px; }
+              .pa-print-section { margin-top:19px; }
+              .pa-print-section h2 { margin:0 0 8px; color:#172033; font-size:13px; letter-spacing:.2px; }
+              .pa-print-meta { width:100%; border-collapse:collapse; font-size:10px; }
+              .pa-print-meta td { padding:7px 9px; border:1px solid #dbe1e9; }
+              .pa-print-meta td:first-child { width:25%; color:#64748b; background:#f7f8fa; font-weight:700; }
+              .pa-print-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+              .pa-print-stat { padding:10px; border:1px solid #dbe1e9; border-radius:7px; background:#fafbfc; }
+              .pa-print-stat span { display:block; color:#64748b; font-size:9px; }
+              .pa-print-stat strong { display:block; margin-top:3px; font-size:19px; }
+              .pa-print-device { border:1px solid #dbe1e9; border-radius:7px; padding:10px 11px; margin:0 0 8px; break-inside:avoid; }
+              .pa-print-device-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+              .pa-print-device-title { font-size:11px; font-weight:800; }
+              .pa-print-pill { display:inline-block; padding:4px 7px; border-radius:99px; font-size:9px; font-weight:800; white-space:nowrap; background:#f1f5f9; }
+              .pa-print-device-meta { color:#64748b; font-size:9px; margin-top:5px; line-height:1.5; }
+              .pa-print-detail { margin-top:6px; font-size:10px; line-height:1.45; }
+              .pa-print-signatures { display:grid; grid-template-columns:1fr 1fr; gap:35px; margin-top:48px; break-inside:avoid; }
+              .pa-print-signature { border-top:1px solid #64748b; padding-top:7px; color:#475569; font-size:9px; }
+              .pa-print-foot { margin-top:22px; padding-top:8px; border-top:1px solid #e2e8f0; color:#94a3b8; font-size:8px; display:flex; justify-content:space-between; }
+              @media print { .pa-print-device, .pa-print-stat, .pa-print-meta td { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
+            `}</style>
+            <div className="pa-print-report">
+              <div className="pa-print-top">
+                <div className="pa-print-brand">
+                  <div className="pa-print-mark">🧯</div>
+                  <div>
+                    <div className="pa-print-eyebrow">POŽÁRNÍK · EVIDENCE A KONTROLY</div>
+                    <h1 className="pa-print-title">Protokol o kontrole objektu</h1>
+                  </div>
                 </div>
-                <div style={{ color: "#475569", fontSize: 12, marginTop: 4 }}>Umístění: {item.location || "neuvedeno"}{item.serial ? " · Výrobní číslo: " + item.serial : ""} · Datum: {item.checkedAt}</div>
-                {item.faults?.length > 0 && <div style={{ fontSize: 12, marginTop: 6 }}>Závady: {item.faults.join(", ")}</div>}
-                {item.note && <div style={{ fontSize: 12, marginTop: 4 }}>Poznámka: {item.note}</div>}
+                <div className="pa-print-number">ČÍSLO PROTOKOLU<strong>{report.sessionId || "—"}</strong></div>
               </div>
-            ))}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 36, marginTop: 52, fontSize: 12 }}>
-              <div style={{ borderTop: "1px solid #111827", paddingTop: 8 }}>Podpis technika</div>
-              <div style={{ borderTop: "1px solid #111827", paddingTop: 8 }}>Podpis zástupce objektu</div>
+
+              <div className="pa-print-section">
+                <h2>Identifikace objektu</h2>
+                <table className="pa-print-meta"><tbody>
+                  <tr><td>Zákazník / správce</td><td>{reportCustomer?.name || "—"}</td></tr>
+                  <tr><td>Kontrolovaný objekt</td><td><strong>{reportObject.name || "—"}</strong></td></tr>
+                  <tr><td>Adresa objektu</td><td>{reportObject.address || "—"}</td></tr>
+                  <tr><td>Datum a čas kontroly</td><td>{dateLabel}{timeLabel ? " · " + timeLabel : ""}</td></tr>
+                  <tr><td>Kontrolu provedl</td><td>{technician}</td></tr>
+                </tbody></table>
+              </div>
+
+              <div className="pa-print-section">
+                <h2>Souhrn výsledků</h2>
+                <div className="pa-print-stats">
+                  <div className="pa-print-stat"><span>Celkem zařízení</span><strong>{report.deviceCount ?? report.results.length}</strong></div>
+                  <div className="pa-print-stat"><span>V pořádku</span><strong style={{color:"#15803d"}}>{okCount}</strong></div>
+                  <div className="pa-print-stat"><span>Se závadou</span><strong style={{color:"#b91c1c"}}>{faultCount}</strong></div>
+                  <div className="pa-print-stat"><span>Bez výsledku</span><strong style={{color:"#b45309"}}>{missingCount}</strong></div>
+                </div>
+              </div>
+
+              <div className="pa-print-section">
+                <h2>Detailní výsledky kontroly</h2>
+                {report.results.map((item, index) => {
+                  const isFault = item.result === "ZÁVADA";
+                  const isOk = item.result === "V POŘÁDKU";
+                  return (
+                    <div className="pa-print-device" key={item.deviceId || index}>
+                      <div className="pa-print-device-head">
+                        <div className="pa-print-device-title">{index + 1}. {item.identifier || "Bez označení"} · {item.type || "Zařízení"}</div>
+                        <span className="pa-print-pill" style={{color:isFault?"#b91c1c":isOk?"#15803d":"#92400e",background:isFault?"#fef2f2":isOk?"#f0fdf4":"#fffbeb"}}>{item.result || "VÝSLEDEK CHYBÍ"}</span>
+                      </div>
+                      <div className="pa-print-device-meta">Umístění: {item.location || "neuvedeno"}{item.serial ? " · Výrobní číslo: " + item.serial : ""} · Datum: {item.checkedAt || "—"}</div>
+                      {item.faults?.length > 0 && <div className="pa-print-detail"><strong>Zjištěné závady:</strong> {item.faults.join(", ")}</div>}
+                      {item.note && <div className="pa-print-detail"><strong>Poznámka technika:</strong> {item.note}</div>}
+                      {!item.faults?.length && !item.note && <div className="pa-print-device-meta">Bez zapsané závady nebo poznámky.</div>}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="pa-print-signatures">
+                <div className="pa-print-signature">Podpis a jméno technika<br/><br/>{technician}</div>
+                <div className="pa-print-signature">Podpis zástupce zákazníka / správce</div>
+              </div>
+              <div className="pa-print-foot"><span>Vytvořeno aplikací Požárník</span><span>Protokol {report.sessionId || "—"}</span></div>
             </div>
-            <div style={{ marginTop: 28, color: "#64748b", fontSize: 10 }}>Protokol vytvořený aplikací Požárník.</div>
           </section>
         );
       })()}
