@@ -257,6 +257,8 @@ function App() {
   const [showScanner, setShowScanner] =
     useState(false);
 
+  const qrAudioContextRef = useRef(null);
+
   const [qrDevice, setQrDevice] =
     useState(null);
 
@@ -1777,10 +1779,19 @@ function App() {
           </div>
 
           <button
-            onClick={() =>
-              setShowScanner(
-                true
-              )
+            onClick={() => {
+              try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                  if (!qrAudioContextRef.current || qrAudioContextRef.current.state === "closed") {
+                    qrAudioContextRef.current = new AudioContextClass();
+                  }
+                  qrAudioContextRef.current.resume();
+                }
+              } catch (error) {
+                console.warn("Zvuk skeneru není dostupný:", error);
+              }
+              setShowScanner(true);
             }
             style={
               qrScanButtonStyle
@@ -2178,6 +2189,7 @@ function App() {
 
       {showScanner && (
         <QRScannerModal
+          audioContext={qrAudioContextRef.current}
           onClose={() =>
             setShowScanner(
               false
@@ -3394,6 +3406,7 @@ function DeviceDetail({
 function QRScannerModal({
   onClose,
   onDetected,
+  audioContext,
 }) {
   const videoRef = useRef(null);
   const controlsRef = useRef(null);
@@ -3427,21 +3440,24 @@ function QRScannerModal({
           setScanStatus("QR kód načten. Otevírám kartu zařízení…");
           try {
             if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([70, 35, 100]);
-            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-            if (AudioContextClass) {
-              const audio = new AudioContextClass();
-              const oscillator = audio.createOscillator();
-              const gain = audio.createGain();
-              oscillator.type = "sine";
-              oscillator.frequency.value = 880;
-              gain.gain.setValueAtTime(0.0001, audio.currentTime);
-              gain.gain.exponentialRampToValueAtTime(0.12, audio.currentTime + 0.015);
-              gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.16);
-              oscillator.connect(gain);
-              gain.connect(audio.destination);
-              oscillator.start();
-              oscillator.stop(audio.currentTime + 0.17);
-              oscillator.onended = () => audio.close();
+            if (audioContext && audioContext.state !== "closed") {
+              const playBeep = (frequency, startAt, duration) => {
+                const oscillator = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                oscillator.type = "sine";
+                oscillator.frequency.value = frequency;
+                gain.gain.setValueAtTime(0.0001, startAt);
+                gain.gain.exponentialRampToValueAtTime(0.16, startAt + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+                oscillator.connect(gain);
+                gain.connect(audioContext.destination);
+                oscillator.start(startAt);
+                oscillator.stop(startAt + duration + 0.02);
+              };
+              if (audioContext.state === "suspended") audioContext.resume();
+              const now = audioContext.currentTime;
+              playBeep(880, now, 0.12);
+              playBeep(1175, now + 0.14, 0.16);
             }
           } catch {
             // Zvuk a vibrace jsou doplňkové; skenování na nich nezávisí.
