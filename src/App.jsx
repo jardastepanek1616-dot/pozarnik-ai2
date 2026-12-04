@@ -136,6 +136,11 @@ function UiIcon({ name, size = 22 }) {
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3"/></>,
     more: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
     extinguisher: <><path d="M10 5h5M12 5V3h5l2 2M10 8h6l2 3v9a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-9zM8 12H6v5M11 8V5M11 14h4M13 12v5"/></>,
+    inspection: <><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 11h6M9 15h3m2 2 1.5 1.5L19 15"/></>,
+    pressure: <><circle cx="12" cy="13" r="8"/><path d="M12 13 16 9M8 3h8M12 5v2"/></>,
+    wrench: <><path d="M14.5 6.5a5 5 0 0 0-6.8 6.8L3 18l3 3 4.7-4.7a5 5 0 0 0 6.8-6.8L14 13l-3-3z"/></>,
+    replace: <><path d="M20 7h-5l2-2M4 17h5l-2 2"/><path d="M5 8a7 7 0 0 1 12-2l1 1M19 16a7 7 0 0 1-12 2l-1-1"/></>,
+    retire: <><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.extinguisher}</svg>;
 }
@@ -3195,128 +3200,43 @@ function DeviceDetail({
           padding: 16,
         }}
       >
+        <div style={{ ...cardStyle, padding: 16 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 14 }}>
           <b style={{ fontSize: 20 }}>Akce</b>
-          <span style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>SPRÁVA PŘÍSTROJE</span>
+          <span style={{ fontSize: 11, letterSpacing: ".06em", color: "#64748b", fontWeight: 800 }}>SPRÁVA PŘÍSTROJE</span>
         </div>
-
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-          <button
-            onPointerDown={onInspect}
-            style={{
-              ...primaryButtonStyle,
-              gridColumn: "1 / -1",
-              width: "100%",
-              minHeight: 58,
-              margin: 0,
-              borderRadius: 14,
-              fontSize: 17,
-              fontWeight: 700,
-              boxShadow: "0 3px 8px rgba(15, 23, 42, 0.12)",
-            }}
-          >
-            📋 Provést kontrolu
+          <button onPointerDown={onInspect} style={{ ...primaryButtonStyle, gridColumn: "1 / -1", width: "100%", minHeight: 62, margin: 0, borderRadius: 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, fontSize: 17, fontWeight: 750 }}>
+            <UiIcon name="inspection" size={23} /> Provést kontrolu
           </button>
-
-          {!isHydrant && (
-            <>
-              <button
-                onPointerDown={() => onEditPressureTest()}
-                style={{ ...secondaryButtonStyle, width: "100%", minHeight: 54, margin: 0, borderRadius: 13, fontSize: 14, padding: "10px 8px" }}
-              >
-                ✏️ Tlaková zkouška
-              </button>
-
-              <button
-                onPointerDown={() => onOrderStatusChange(device.id, device.orderStatus === "TO_ORDER" ? "NONE" : "TO_ORDER")}
-                style={{
-                  ...secondaryButtonStyle,
-                  width: "100%",
-                  minHeight: 54,
-                  margin: 0,
-                  borderRadius: 13,
-                  fontSize: 14,
-                  padding: "10px 8px",
-                  color: device.orderStatus === "TO_ORDER" ? "#15803d" : "#2563eb",
-                  background: device.orderStatus === "TO_ORDER" ? "#f0fdf4" : "#eff6ff",
-                  border: device.orderStatus === "TO_ORDER" ? "1px solid #bbf7d0" : "1px solid #bfdbfe",
-                }}
-              >
-                {device.orderStatus === "TO_ORDER" ? "✓ Odebrat z objednávek" : "📦 Přidat do objednávek"}
-              </button>
-
-              <button
-                onPointerDown={onMoveToStock}
-                style={{ ...secondaryButtonStyle, width: "100%", minHeight: 54, margin: 0, borderRadius: 13, fontSize: 14, padding: "10px 8px" }}
-              >
-                📦 Dát na sklad
-              </button>
-
-              <button
-                onPointerDown={onMaintenance}
-                style={{ ...secondaryButtonStyle, width: "100%", minHeight: 54, margin: 0, borderRadius: 13, fontSize: 14, padding: "10px 8px" }}
-              >
-                🔧 Poslat na údržbu
-              </button>
-
-              <button
-                onPointerDown={() => {
-                  if (!compatibleStock.length) {
-                    alert("Na skladě není žádný náhradní přístroj stejného typu.");
-                    return;
-                  }
-                  setReplacementId(compatibleStock[0].id);
-                  setShowReplacementPicker(true);
-                }}
-                style={{
-                  ...primaryButtonStyle,
-                  gridColumn: "1 / -1",
-                  width: "100%",
-                  minHeight: 58,
-                  margin: 0,
-                  borderRadius: 14,
-                  fontSize: 16,
-                  fontWeight: 700,
-                  background: "#166534",
-                  boxShadow: "0 3px 8px rgba(22, 101, 52, 0.16)",
-                }}
-              >
-                🔁 Vyměnit za kus ze skladu
-              </button>
-            </>
-          )}
-
-          <button
-            onPointerDown={onRetire}
-            style={{
-              ...secondaryButtonStyle,
-              width: "100%",
-              minHeight: 54,
-              margin: 0,
-              borderRadius: 13,
-              fontSize: 14,
-              padding: "10px 8px",
-              color: "#b91c1c",
-              background: "#fef2f2",
-              border: "1px solid #fecaca",
-            }}
-          >
-            🗄️ Vyřadit
+          {!isHydrant && <>
+            <button onPointerDown={() => onEditPressureTest()} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 62, margin: 0, borderRadius: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, padding: 8 }}>
+              <UiIcon name="pressure" size={23} /><span style={{ fontSize: 13, fontWeight: 650 }}>Tlaková zkouška</span>
+            </button>
+            <button onPointerDown={() => onOrderStatusChange(device.id, device.orderStatus === "TO_ORDER" ? "NONE" : "TO_ORDER")} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 62, margin: 0, borderRadius: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, padding: 8, color: device.orderStatus === "TO_ORDER" ? "#15803d" : "#2563eb", background: device.orderStatus === "TO_ORDER" ? "#f0fdf4" : "#eff6ff", border: device.orderStatus === "TO_ORDER" ? "1px solid #bbf7d0" : "1px solid #bfdbfe" }}>
+              <UiIcon name="package" size={23} /><span style={{ fontSize: 13, fontWeight: 650 }}>{device.orderStatus === "TO_ORDER" ? "Odebrat z objednávek" : "Přidat do objednávek"}</span>
+            </button>
+            <button onPointerDown={onMoveToStock} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 62, margin: 0, borderRadius: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, padding: 8 }}>
+              <UiIcon name="package" size={23} /><span style={{ fontSize: 13, fontWeight: 650 }}>Dát na sklad</span>
+            </button>
+            <button onPointerDown={onMaintenance} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 62, margin: 0, borderRadius: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, padding: 8 }}>
+              <UiIcon name="wrench" size={23} /><span style={{ fontSize: 13, fontWeight: 650 }}>Poslat na údržbu</span>
+            </button>
+            <button onPointerDown={() => {
+              if (!compatibleStock.length) { alert("Na skladě není žádný náhradní přístroj stejného typu."); return; }
+              setReplacementId(compatibleStock[0].id);
+              setShowReplacementPicker(true);
+            }} style={{ ...primaryButtonStyle, gridColumn: "1 / -1", width: "100%", minHeight: 62, margin: 0, borderRadius: 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, background: "#166534", fontSize: 16, fontWeight: 750 }}>
+              <UiIcon name="replace" size={23} /> Vyměnit za kus ze skladu
+            </button>
+          </>}
+          <button onPointerDown={onRetire} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 62, margin: 0, borderRadius: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, padding: 8, color: "#b91c1c", background: "#fef2f2", border: "1px solid #fecaca" }}>
+            <UiIcon name="retire" size={23} /><span style={{ fontSize: 13, fontWeight: 650 }}>Vyřadit</span>
           </button>
         </div>
       </div>
 
       <div
-        style={
-          cardStyle
-        }
-      >
-        <b>
-          📜 Historie
-        </b>
-
-        {!device.history?.length ? (
-          <div
             style={
               mutedStyle
             }
