@@ -2236,7 +2236,6 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
   };
 
   (objects || []).forEach((object) => (object.devices || []).forEach((device) => {
-    if (device.nextCheck) addTask(object, device, "Roční kontrola", device.nextCheck, "Pravidelná roční kontrola");
     if (device.type !== "HYDRANT") {
       if (device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year)) {
         addTask(object, device, "Periodická zkouška / údržba", `${year}-01-01`, "Připravit periodickou zkoušku");
@@ -2261,12 +2260,11 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
   );
   const card = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 14, padding: 14, marginTop: 10 };
   const selectStyle = { ...inputStyle, marginTop: 8, width: "100%" };
-  const taskPriority = (kind) => kind.includes("objednat") || kind.includes("výměna") ? "REPLACE" : "MAINTENANCE";
-
+  
   return (
     <>
       <h1 style={{ marginTop: 0 }}>📅 Plán práce</h1>
-      <p style={mutedStyle}>Automatický přehled kontrol, údržby a výměn. Přístroje se zařazují podle výsledku kontroly, termínu periodické zkoušky a konce životnosti.</p>
+      <p style={mutedStyle}>Přehled údržby, oprav, periodických zkoušek a výměn. Pravidelné roční kontroly najdeš v sekci Kontroly.</p>
       <div style={card}>
         <b>Plánovaný rok</b>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
