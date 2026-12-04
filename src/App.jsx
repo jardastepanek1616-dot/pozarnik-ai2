@@ -3194,13 +3194,7 @@ function DeviceDetail({
         )}
       </div>
 
-      <div
-        style={{
-          ...cardStyle,
-          padding: 16,
-        }}
-      >
-        <div style={{ ...cardStyle, padding: 16 }}>
+      <div style={{ ...cardStyle, padding: 16 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 14 }}>
           <b style={{ fontSize: 20 }}>Akce</b>
           <span style={{ fontSize: 11, letterSpacing: ".06em", color: "#64748b", fontWeight: 800 }}>SPRÁVA PŘÍSTROJE</span>
@@ -3236,7 +3230,11 @@ function DeviceDetail({
         </div>
       </div>
 
-      <div
+      <div style={cardStyle}>
+        <b>📜 Historie</b>
+
+        {!device.history?.length ? (
+          <div
             style={
               mutedStyle
             }
