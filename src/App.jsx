@@ -2617,7 +2617,7 @@ function App() {
               </div>
               <div className="pa-print-section"><h2>1.1 OSAZENÍ POŽÁRNÍCH HYDRANTŮ</h2>
                 <table className="pa-print-meta"><thead><tr><td><b>Typ hydrantu</b></td><td><b>Množství</b></td></tr></thead><tbody>
-                  {["D25","C52"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant") && String(item.identifier || "").toUpperCase().includes(kind)).length}</td></tr>)}
+                  {["D25","C52"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant") && String(item.hydrantType || "").toUpperCase().includes(kind)).length}</td></tr>)}
                   <tr><td><b>Celkem hydrantů</b></td><td><b>{report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant")).length}</b></td></tr>
                 </tbody></table>
               </div>
@@ -6213,6 +6213,14 @@ function ReportsScreen({ objects, onSaveReport, onPrintReport }) {
         <h3>Výsledky jednotlivých zařízení</h3>
         {editing.draft.results.map((item, index) => <div className="pa-report-edit-device" key={item.deviceId || index}>
           <b>{item.identifier || `Zařízení ${index + 1}`} · {item.type || "Zařízení"}</b>
+          <label>Označení zařízení</label>
+          <input value={item.identifier || ""} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, results: current.draft.results.map((row, i) => i === index ? { ...row, identifier: e.target.value } : row) } }))} />
+          <label>Typ zařízení</label>
+          <input value={item.type || ""} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, results: current.draft.results.map((row, i) => i === index ? { ...row, type: e.target.value } : row) } }))} />
+          <label>Umístění</label>
+          <input value={item.location || ""} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, results: current.draft.results.map((row, i) => i === index ? { ...row, location: e.target.value } : row) } }))} />
+          <label>Výrobní číslo</label>
+          <input value={item.serial || ""} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, results: current.draft.results.map((row, i) => i === index ? { ...row, serial: e.target.value } : row) } }))} />
           <label>Výsledek</label>
           <select value={item.result || ""} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, results: current.draft.results.map((row, i) => i === index ? { ...row, result: e.target.value } : row) } }))}>
             <option value="V POŘÁDKU">V pořádku</option><option value="ZÁVADA">Závada</option><option value="VÝSLEDEK CHYBÍ">Výsledek chybí</option>
