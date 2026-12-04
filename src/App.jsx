@@ -2553,6 +2553,18 @@ function App() {
               @media print { .pa-print-device, .pa-print-stat, .pa-print-meta td { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
             `}</style>
             <div className="pa-print-report">
+              <section className="pa-print-cover">
+                <div className="pa-print-cover-brand">POŽÁRNÍK <span>AI</span></div>
+                <div className="pa-print-cover-rule"></div>
+                <div className="pa-print-cover-kicker">ZPRÁVA</div>
+                <h1>O kontrole provozuschopnosti zařízení pro zásobování požární vodou a hasicích přístrojů</h1>
+                <div className="pa-print-cover-object">Objekt {reportObject.objectNumber || reportObject.code || "—"}<strong>{reportObject.name || "—"}</strong>{reportObject.address || ""}</div>
+                <div className="pa-print-cover-date">{dateLabel}</div>
+                <div className="pa-print-cover-footer">{company.companyName || "Požárník AI"} · Protokol {report.sessionId || "—"}</div>
+              </section>
+              <section className="pa-print-page"><h1 className="pa-print-title-large">OBSAH</h1>
+                <ol className="pa-print-toc"><li><span>1. Základní údaje</span><b>3</b></li><li><span>1.1 Osazení požárních hydrantů</span><b>3</b></li><li><span>1.2 Osazení hasicích přístrojů</span><b>3</b></li><li><span>2. Komentář</span><b>4</b></li><li><span>3. Závěr</span><b>4</b></li><li><span>4. Doklad o kontrole hasicích přístrojů</span><b>5</b></li></ol>
+              </section>
               <div className="pa-print-top">
                 <div className="pa-print-brand">
                   <div className="pa-print-mark">🧯</div>
@@ -2588,6 +2600,30 @@ function App() {
                 </tbody></table>
               </div>
 
+              <div className="pa-print-section"><h2>1. ZÁKLADNÍ ÚDAJE</h2>
+                <table className="pa-print-meta"><tbody>
+                  <tr><td>Dodavatel</td><td>{company.companyName || "—"}{company.address ? ", " + company.address : ""}{company.ico ? " · IČO: " + company.ico : ""}{company.dic ? " · DIČ: " + company.dic : ""}</td></tr>
+                  <tr><td>Technik</td><td>{technician}</td></tr>
+                  <tr><td>Předložené podklady</td><td>{report.documentsPresented || "Neuvedeno"}</td></tr>
+                  <tr><td>Zdroj zásobování vodou</td><td>{report.waterSupplySource || "Neuvedeno"}</td></tr>
+                  <tr><td>Suchovod</td><td>{report.dryRiser || "Neuvedeno"}</td></tr>
+                  <tr><td>Vnější odběrné místo</td><td>{report.externalWaterPoint || "Neuvedeno"}</td></tr>
+                  <tr><td>Termín provedení kontroly</td><td>{report.inspectionPeriod || dateLabel}</td></tr>
+                  <tr><td>Termín příští kontroly</td><td>{report.nextInspection || "Doplnit"}</td></tr>
+                </tbody></table>
+              </div>
+              <div className="pa-print-section"><h2>1.1 OSAZENÍ POŽÁRNÍCH HYDRANTŮ</h2>
+                <table className="pa-print-meta"><thead><tr><td><b>Typ hydrantu</b></td><td><b>Množství</b></td></tr></thead><tbody>
+                  {["D25","C52"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => item.type === "HYDRANT" && String(item.identifier || "").toUpperCase().includes(kind)).length}</td></tr>)}
+                  <tr><td><b>Celkem hydrantů</b></td><td><b>{report.results.filter((item) => item.type === "HYDRANT").length}</b></td></tr>
+                </tbody></table>
+              </div>
+              <div className="pa-print-section"><h2>1.2 OSAZENÍ HASICÍCH PŘÍSTROJŮ</h2>
+                <table className="pa-print-meta"><thead><tr><td><b>Typ hasicího přístroje</b></td><td><b>Množství</b></td></tr></thead><tbody>
+                  {["PRÁŠKOVÝ","VODNÍ","SNĚHOVÝ"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => item.type !== "HYDRANT" && String(item.type || "").toUpperCase().includes(kind)).length}</td></tr>)}
+                  <tr><td><b>Celkem hasicích přístrojů</b></td><td><b>{report.results.filter((item) => item.type !== "HYDRANT").length}</b></td></tr>
+                </tbody></table>
+              </div>
               <div className="pa-print-section">
                 <h2>Souhrn výsledků</h2>
                 <div className="pa-print-stats">
@@ -2598,8 +2634,16 @@ function App() {
                 </div>
               </div>
 
-              {report.comment && <div className="pa-print-section"><h2>2. KOMENTÁŘ</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.comment}</div></div>}
-              {report.conclusion && <div className="pa-print-section"><h2>3. ZÁVĚR</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.conclusion}</div></div>}
+              <section className="pa-print-page pa-print-comment-page">
+                <div className="pa-print-section"><h2>2. KOMENTÁŘ</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.comment || "Komentář nebyl doplněn."}</div></div>
+                <div className="pa-print-section"><h2>3. ZÁVĚR</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.conclusion || "Závěr nebyl doplněn."}</div></div>
+              </section>
+              <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
+                <table className="pa-print-meta"><thead><tr><td><b>Označení</b></td><td><b>Typ</b></td><td><b>Výrobní číslo</b></td><td><b>Umístění</b></td><td><b>Výsledek</b></td></tr></thead><tbody>
+                  {report.results.filter((item) => item.type !== "HYDRANT").map((item, index) => <tr key={item.deviceId || index}><td>{item.identifier || "—"}</td><td>{item.type || "—"}</td><td>{item.serial || "—"}</td><td>{item.location || "—"}</td><td>{item.result || "—"}</td></tr>)}
+                </tbody></table>
+                <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
+              </div>
 
               <div className="pa-print-section">
                 <h2>Detailní výsledky kontroly</h2>
