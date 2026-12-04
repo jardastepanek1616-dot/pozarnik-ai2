@@ -2236,23 +2236,18 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
   };
 
   (objects || []).forEach((object) => (object.devices || []).forEach((device) => {
-    // Roční návštěvy plánujeme pouze v dubnu; říjen je vyhrazený pro dva panelové domy.
-    if (device.nextCheck) {
-      const checkDate = new Date(`${device.nextCheck}T12:00:00`);
-      const checkMonth = checkDate.getMonth();
-      if (!Number.isNaN(checkDate.getTime()) && (checkMonth === 3 || checkMonth === 9)) {
-        addTask(object, device, "Roční kontrola", device.nextCheck, checkMonth === 3 ? "Pravidelná dubnová kontrola" : "Říjnová kontrola panelového domu");
-      }
-    }
+    // Roční návštěvy jsou v samostatné sekci Kontroly; zde plánujeme jen související úkony.
+    const plannedMonth = Number(object.workMonth ?? 3);
+    const plannedDate = `${year}-${String(plannedMonth + 1).padStart(2, "0")}-01`;
     if (device.type !== "HYDRANT") {
       if (device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year)) {
-        addTask(object, device, "Periodická zkouška / údržba", `${year}-01-01`, "Připravit periodickou zkoušku");
+        addTask(object, device, "Periodická zkouška / údržba", plannedDate, "Připravit periodickou zkoušku");
       }
       if (device.lifeEndYear && Number(device.lifeEndYear) === Number(year)) {
-        addTask(object, device, "Konec životnosti – výměna", `${year}-01-01`, "Naplánovat vyřazení a objednat náhradu");
+        addTask(object, device, "Konec životnosti – výměna", plannedDate, "Naplánovat vyřazení a objednat náhradu");
       }
       if (device.planningAction === "MAINTENANCE" && (device.activeFaults || []).length) {
-        addTask(object, device, "Závada – údržba / oprava", device.nextCheck || `${year}-01-01`, (device.activeFaults || []).map((fault) => fault.label).join(", "));
+        addTask(object, device, "Závada – údržba / oprava", plannedDate, (device.activeFaults || []).map((fault) => fault.label).join(", "));
       }
       if (device.planningAction === "REPLACE" && (device.activeFaults || []).length) {
         addTask(object, device, "Závada – objednat výměnu", device.nextCheck || `${year}-01-01`, (device.activeFaults || []).map((fault) => fault.label).join(", "));
@@ -5761,6 +5756,9 @@ function AddObjectModal({
   const [address, setAddress] =
     useState("");
 
+  const [workMonth, setWorkMonth] =
+    useState("3");
+
   const [customerId, setCustomerId] =
     useState(
       customers[0]?.id ||
@@ -5837,6 +5835,12 @@ function AddObjectModal({
           inputStyle
         }
       />
+
+      <label style={labelStyle}>Měsíc plánované návštěvy</label>
+      <select value={workMonth} onChange={(e) => setWorkMonth(e.target.value)} style={inputStyle}>
+        <option value="3">Duben</option>
+        <option value="9">Říjen – panelové domy</option>
+      </select>
 
       <label
         style={
