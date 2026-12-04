@@ -3201,7 +3201,7 @@ function DeviceDetail({
         </div>
 
         <div style={{ display: "grid", gap: 9 }}>
-          <button onPointerDown={onInspect} style={{ ...primaryButtonStyle, width: "100%", minHeight: 66, margin: 0, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "11px 15px", textAlign: "left" }}>
+          <button onClick={onInspect} style={{ ...primaryButtonStyle, width: "100%", minHeight: 66, margin: 0, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "11px 15px", textAlign: "left" }}>
             <span style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: 12, display: "grid", placeItems: "center", background: "rgba(255,255,255,.13)" }}><UiIcon name="inspection" size={23} /></span>
             <span style={{ display: "grid", gap: 3, flex: 1 }}><span style={{ fontSize: 16, fontWeight: 750 }}>Provést kontrolu</span><span style={{ fontSize: 12, opacity: .78, fontWeight: 450 }}>Zapsat výsledek a stav přístroje</span></span>
             <span style={{ fontSize: 20, opacity: .7 }}>›</span>
@@ -3209,25 +3209,25 @@ function DeviceDetail({
 
           {!isHydrant && <>
             <div style={{ margin: "8px 2px 1px", color: "#64748b", fontSize: 11, fontWeight: 800, letterSpacing: ".07em" }}>EVIDENCE A SERVIS</div>
-            <button onPointerDown={() => onEditPressureTest()} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left" }}>
+            <button onClick={() => onEditPressureTest()} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left" }}>
               <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 11, background: "#eff6ff", color: "#2563eb", display: "grid", placeItems: "center" }}><UiIcon name="pressure" size={22} /></span>
               <span style={{ flex: 1, display: "grid", gap: 2 }}><span style={{ fontSize: 15, fontWeight: 700 }}>Tlaková zkouška</span><span style={{ fontSize: 12, color: "#64748b", fontWeight: 450 }}>Upravit datum a platnost zkoušky</span></span><span style={{ color: "#94a3b8", fontSize: 20 }}>›</span>
             </button>
-            <button onPointerDown={() => onOrderStatusChange(device.id, device.orderStatus === "TO_ORDER" ? "NONE" : "TO_ORDER")} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left", color: device.orderStatus === "TO_ORDER" ? "#15803d" : "#2563eb", background: device.orderStatus === "TO_ORDER" ? "#f0fdf4" : "#eff6ff", border: device.orderStatus === "TO_ORDER" ? "1px solid #bbf7d0" : "1px solid #bfdbfe" }}>
+            <button onClick={() => onOrderStatusChange(device.id, device.orderStatus === "TO_ORDER" ? "NONE" : "TO_ORDER")} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left", color: device.orderStatus === "TO_ORDER" ? "#15803d" : "#2563eb", background: device.orderStatus === "TO_ORDER" ? "#f0fdf4" : "#eff6ff", border: device.orderStatus === "TO_ORDER" ? "1px solid #bbf7d0" : "1px solid #bfdbfe" }}>
               <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 11, background: device.orderStatus === "TO_ORDER" ? "#dcfce7" : "#dbeafe", display: "grid", placeItems: "center" }}><UiIcon name="package" size={22} /></span>
               <span style={{ flex: 1, display: "grid", gap: 2 }}><span style={{ fontSize: 15, fontWeight: 700 }}>{device.orderStatus === "TO_ORDER" ? "Odebrat z objednávek" : "Přidat do objednávek"}</span><span style={{ fontSize: 12, opacity: .78, fontWeight: 450 }}>{device.orderStatus === "TO_ORDER" ? "Přístroj je označený k objednání" : "Zařadit přístroj do seznamu objednávek"}</span></span><span style={{ fontSize: 20, opacity: .65 }}>›</span>
             </button>
 
             <div style={{ margin: "8px 2px 1px", color: "#64748b", fontSize: 11, fontWeight: 800, letterSpacing: ".07em" }}>PŘESUN A VÝMĚNA</div>
-            <button onPointerDown={onMoveToStock} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left" }}>
+            <button onClick={onMoveToStock} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left" }}>
               <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 11, background: "#f1f5f9", color: "#475569", display: "grid", placeItems: "center" }}><UiIcon name="package" size={22} /></span>
               <span style={{ flex: 1, display: "grid", gap: 2 }}><span style={{ fontSize: 15, fontWeight: 700 }}>Dát na sklad</span><span style={{ fontSize: 12, color: "#64748b", fontWeight: 450 }}>Přesunout přístroj z objektu do skladu</span></span><span style={{ color: "#94a3b8", fontSize: 20 }}>›</span>
             </button>
-            <button onPointerDown={onMaintenance} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left" }}>
+            <button onClick={onMaintenance} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left" }}>
               <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 11, background: "#fff7ed", color: "#c2410c", display: "grid", placeItems: "center" }}><UiIcon name="wrench" size={22} /></span>
               <span style={{ flex: 1, display: "grid", gap: 2 }}><span style={{ fontSize: 15, fontWeight: 700 }}>Poslat na údržbu</span><span style={{ fontSize: 12, color: "#64748b", fontWeight: 450 }}>Evidovat opravu a původní umístění</span></span><span style={{ color: "#94a3b8", fontSize: 20 }}>›</span>
             </button>
-            <button onPointerDown={() => {
+            <button onClick={() => {
               if (!compatibleStock.length) { alert("Na skladě není žádný náhradní přístroj stejného typu."); return; }
               setReplacementId(compatibleStock[0].id);
               setShowReplacementPicker(true);
@@ -3238,7 +3238,7 @@ function DeviceDetail({
           </>}
 
           <div style={{ margin: "8px 2px 1px", color: "#64748b", fontSize: 11, fontWeight: 800, letterSpacing: ".07em" }}>OSTATNÍ</div>
-          <button onPointerDown={onRetire} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 58, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left", color: "#b91c1c", background: "#fff7f7", border: "1px solid #fecaca" }}>
+          <button onClick={onRetire} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 58, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left", color: "#b91c1c", background: "#fff7f7", border: "1px solid #fecaca" }}>
             <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 11, background: "#fee2e2", display: "grid", placeItems: "center" }}><UiIcon name="retire" size={22} /></span>
             <span style={{ flex: 1, display: "grid", gap: 2 }}><span style={{ fontSize: 15, fontWeight: 700 }}>Vyřadit přístroj</span><span style={{ fontSize: 12, color: "#991b1b", fontWeight: 450 }}>Trvalé vyřazení z evidence</span></span><span style={{ color: "#b91c1c", fontSize: 20 }}>›</span>
           </button>
