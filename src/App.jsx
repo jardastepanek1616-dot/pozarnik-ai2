@@ -817,6 +817,11 @@ function App() {
                         faults.length > 0
                           ? faults
                           : device.activeFaults || [],
+
+                      planningAction:
+                        faults.length > 0
+                          ? result.planningAction || "MAINTENANCE"
+                          : device.planningAction || "NONE",
                     };
                   }
                 ),
@@ -1829,7 +1834,7 @@ function App() {
 
         {/* PLÁN PRÁCE */}
         {screen === "plan" && (
-          <WorkPlanScreen objects={objects} onOrderStatusChange={updateDeviceOrder} />
+          <WorkPlanScreen objects={objects} maintenance={maintenance} onOrderStatusChange={updateDeviceOrder} />
         )}
 
         {/* SKLAD */}
@@ -2217,33 +2222,51 @@ function App() {
 /* =========================================================
    PLÁN PRÁCE – BUDOUCÍ KONTROLY A OBJEDNÁVKY
 ========================================================= */
-function WorkPlanScreen({ objects, onOrderStatusChange }) {
+function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
   const [year, setYear] = useState(new Date().getFullYear());
   const monthNames = ["Leden", "Únor", "Březen", "Duben", "Květen", "Červen", "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"];
-  const scheduled = [];
+  const tasks = [];
   const orderItems = [];
 
-  (objects || []).forEach((object) => (object.devices || []).forEach((device) => {
-    if (device.type === "HYDRANT") return;
-    if (device.nextCheck) {
-      const date = new Date(`${device.nextCheck}T12:00:00`);
-      if (!Number.isNaN(date.getTime()) && date.getFullYear() === Number(year)) {
-        scheduled.push({ object, device, month: date.getMonth(), kind: "Roční kontrola", date: device.nextCheck });
-      }
-    }
+  const addTask = (object, device, kind, date, detail) => {
+    if (!date) return;
+    const parsed = new Date(`${date}T12:00:00`);
+    if (Number.isNaN(parsed.getTime()) || parsed.getFullYear() !== Number(year)) return;
+    tasks.push({ object, device, kind, date, month: parsed.getMonth(), detail });
+  };
 
-    if (device.orderStatus && device.orderStatus !== "NONE" && device.orderStatus !== "REPLACED") {
-      orderItems.push({ object, device });
+  (objects || []).forEach((object) => (object.devices || []).forEach((device) => {
+    if (device.nextCheck) addTask(object, device, "Roční kontrola", device.nextCheck, "Pravidelná roční kontrola");
+    if (device.type !== "HYDRANT") {
+      if (device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year)) {
+        addTask(object, device, "Periodická zkouška / údržba", `${year}-01-01`, "Připravit periodickou zkoušku");
+      }
+      if (device.lifeEndYear && Number(device.lifeEndYear) === Number(year)) {
+        addTask(object, device, "Konec životnosti – výměna", `${year}-01-01`, "Naplánovat vyřazení a objednat náhradu");
+      }
+      if (device.planningAction === "MAINTENANCE" && (device.activeFaults || []).length) {
+        addTask(object, device, "Závada – údržba / oprava", device.nextCheck || `${year}-01-01`, (device.activeFaults || []).map((fault) => fault.label).join(", "));
+      }
+      if (device.planningAction === "REPLACE" && (device.activeFaults || []).length) {
+        addTask(object, device, "Závada – objednat výměnu", device.nextCheck || `${year}-01-01`, (device.activeFaults || []).map((fault) => fault.label).join(", "));
+      }
+      if (device.orderStatus && device.orderStatus !== "NONE" && device.orderStatus !== "REPLACED") {
+        orderItems.push({ object, device });
+      }
     }
   }));
 
+  const maintenanceItems = (maintenance || []).filter((device) =>
+    device.type !== "HYDRANT" && device.originalObjectName
+  );
   const card = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 14, padding: 14, marginTop: 10 };
   const selectStyle = { ...inputStyle, marginTop: 8, width: "100%" };
-  const statusLabels = { TO_ORDER: "Čeká na objednání", ORDERED: "Objednáno" };
+  const taskPriority = (kind) => kind.includes("objednat") || kind.includes("výměna") ? "REPLACE" : "MAINTENANCE";
+
   return (
     <>
       <h1 style={{ marginTop: 0 }}>📅 Plán práce</h1>
-      <p style={mutedStyle}>Budoucí kontroly se řadí podle skutečného data poslední kontroly. Objednávky sleduješ samostatně u každého přístroje.</p>
+      <p style={mutedStyle}>Automatický přehled kontrol, údržby a výměn. Přístroje se zařazují podle výsledku kontroly, termínu periodické zkoušky a konce životnosti.</p>
       <div style={card}>
         <b>Plánovaný rok</b>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
@@ -2253,42 +2276,33 @@ function WorkPlanScreen({ objects, onOrderStatusChange }) {
         </div>
       </div>
       <div style={card}>
-        <b>Kontroly a úkony v roce {year}</b>
-        {scheduled.length === 0 ? <div style={mutedStyle}>Pro tento rok zatím nejsou evidované žádné budoucí termíny. Termín se vytvoří po zapsání kontroly.</div> : monthNames.map((month, index) => {
-          const rows = scheduled.filter((item) => item.month === index);
+        <b>🗓️ Co tě čeká v roce {year}</b>
+        {tasks.length === 0 ? <div style={mutedStyle}>Pro tento rok zatím nejsou evidované žádné úkony.</div> : monthNames.map((month, index) => {
+          const rows = tasks.filter((item) => item.month === index);
           if (!rows.length) return null;
           return <div key={month} style={{ marginTop: 14 }}>
             <b>{month}</b>
-            {rows.map((item) => <div key={item.device.id + item.kind} style={{ ...card, background: "#f9fafb", marginTop: 7 }}>
+            {rows.map((item, rowIndex) => <div key={item.device.id + item.kind + rowIndex} style={{ ...card, background: "#f9fafb", marginTop: 7 }}>
               <div style={{ fontWeight: 700 }}>{getDeviceIcon(item.device)} {item.device.id} · {item.kind}</div>
               <div style={smallStyle}>{item.object.name}{item.object.address ? ` · ${item.object.address}` : ""}</div>
-              <div style={smallStyle}>Umístění: {item.device.location || "—"} · Termín: {item.date}</div>
+              <div style={smallStyle}>Umístění: {item.device.location || "—"} · {item.date}</div>
+              {item.detail && <div style={smallStyle}>{item.detail}</div>}
+              {item.kind.includes("objednat") || item.kind.includes("výměna") ? <b style={{ color: "#b91c1c" }}>Zařazeno k výměně / objednání</b> : null}
             </div>)}
           </div>;
         })}
       </div>
       <div style={card}>
-        <b>Další důležité termíny v roce {year}</b>
-        {objects.flatMap((object) => (object.devices || [])
-          .filter((device) => device.type !== "HYDRANT" && (
-            (device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year)) ||
-            (device.lifeEndYear && Number(device.lifeEndYear) === Number(year))
-          ))
-          .map((device) => ({ object, device }))
-        ).map(({ object, device }) => (
-          <div key={device.id} style={{ ...card, background: "#f9fafb", marginTop: 8 }}>
-            <b>{device.id} · {object.name}</b>
-            <div style={smallStyle}>
-              {device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year) ? "Periodická zkouška" : ""}
-              {device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year) && device.lifeEndYear && Number(device.lifeEndYear) === Number(year) ? " · " : ""}
-              {device.lifeEndYear && Number(device.lifeEndYear) === Number(year) ? "Konec životnosti – posoudit výměnu" : ""}
-            </div>
-          </div>
-        ))}
+        <b>🔧 Přístroje aktuálně na údržbě</b>
+        {maintenanceItems.length === 0 ? <div style={mutedStyle}>Žádné přístroje nejsou aktuálně na údržbě.</div> : maintenanceItems.map((device) => <div key={device.id} style={{ ...card, background: "#f9fafb", marginTop: 8 }}>
+          <b>{getDeviceIcon(device)} {device.id}</b>
+          <div style={smallStyle}>{device.originalObjectName} · {device.originalLocation || device.location || "Bez umístění"}</div>
+          <div style={smallStyle}>{device.maintenanceReason || "Údržba / periodická zkouška"}</div>
+        </div>)}
       </div>
       <div style={card}>
         <b>📦 Přístroje k objednání / vyřízení</b>
-        {orderItems.length === 0 ? <div style={mutedStyle}>Zatím nemáš označený žádný přístroj k objednání.</div> : orderItems.map(({ object, device }) => <div key={device.id} style={{ ...card, background: "#f9fafb", marginTop: 8 }}>
+        {orderItems.length === 0 ? <div style={mutedStyle}>Zatím nejsou žádné ručně sledované objednávky. Automatické návrhy výměn jsou uvedené výše v plánu.</div> : orderItems.map(({ object, device }) => <div key={device.id} style={{ ...card, background: "#f9fafb", marginTop: 8 }}>
           <b>{getDeviceIcon(device)} {device.id}</b>
           <div style={smallStyle}>{object.name} · {device.location || "Bez umístění"}</div>
           <select value={device.orderStatus} onChange={(e) => onOrderStatusChange(device.id, e.target.value)} style={selectStyle}>
@@ -2297,10 +2311,6 @@ function WorkPlanScreen({ objects, onOrderStatusChange }) {
             <option value="REPLACED">Vyměněno / vyřízeno</option>
           </select>
         </div>)}
-      </div>
-      <div style={card}>
-        <b>Jak přidat přístroj do objednávek?</b>
-        <div style={mutedStyle}>Otevři objekt → vyber konkrétní hasicí přístroj → v detailu bude možné označit, že ho potřebuješ objednat. Tuto akci doplníme v dalším kroku, aby se objednávky daly zadávat přímo při kontrole.</div>
       </div>
     </>
   );
@@ -6477,6 +6487,9 @@ function InspectionModal({
         ""
     );
 
+  const [planningAction, setPlanningAction] =
+    useState("MAINTENANCE");
+
   function toggleFault(
     code
   ) {
@@ -6551,6 +6564,7 @@ function InspectionModal({
       note,
       photo,
       periodicYear,
+      planningAction,
     });
   }
 
@@ -6640,6 +6654,21 @@ function InspectionModal({
           )}
         </div>
       </div>
+
+      {!isHydrant && (
+        <div style={cardInnerStyle}>
+          <b>📌 Co se má s přístrojem řešit při zjištěné závadě?</b>
+          <div style={smallStyle}>Aplikace podle toho připraví údržbu, nebo výměnu v plánu práce.</div>
+          <select
+            value={planningAction}
+            onChange={(e) => setPlanningAction(e.target.value)}
+            style={{ ...inputStyle, marginTop: 9, width: "100%" }}
+          >
+            <option value="MAINTENANCE">Údržba / oprava – zachovat přístroj</option>
+            <option value="REPLACE">Výměna – objednat nový přístroj</option>
+          </select>
+        </div>
+      )}
 
       {!isHydrant && (
         <div
