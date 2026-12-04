@@ -378,40 +378,83 @@ function App() {
   }
 
   function handleQrDetected(value) {
-    const id =
-      getIdFromQrValue(value);
-
-    if (!id) {
-      alert(
-        "QR kód neobsahuje platné ID."
-      );
+    const scannedValue = String(value || "").trim();
+    if (!scannedValue) {
+      alert("QR kód je prázdný.");
       return;
     }
 
-    const found =
-      findDeviceByQrId(id);
+    // Nejdřív hledáme přesnou hodnotu vlastního přiřazeného QR kódu.
+    let assignedMatch = null;
+    for (const object of objects) {
+      const device = (object.devices || []).find(
+        (item) => String(item.assignedQrCode || "").trim() === scannedValue
+      );
+      if (device) {
+        assignedMatch = { source: "object", device, object };
+        break;
+      }
+    }
+
+    const id = getIdFromQrValue(scannedValue);
+    const found = assignedMatch || (id ? findDeviceByQrId(id) : null);
 
     if (!found) {
-      alert(
-        `Hasicí přístroj ${id} nebyl v evidenci nalezen.`
-      );
+      alert("Tento QR kód zatím není přiřazený k žádnému zařízení.");
       return;
     }
 
     setShowScanner(false);
+    if (found.source === "object") {
+      openDevice(found.object.id, found.device.id);
+      return;
+    }
+    openQrResult(found);
+  }
 
-    if (
-      found.source ===
-      "object"
-    ) {
-      openDevice(
-        found.object.id,
-        found.device.id
-      );
+  function assignDeviceQr(deviceId) {
+    const scannedValue = window.prompt(
+      "Zadej obsah vlastního QR kódu nebo vlož jeho text:"
+    );
+    if (scannedValue === null) return;
+
+    const value = scannedValue.trim();
+    if (!value) {
+      alert("Hodnota QR kódu nesmí být prázdná.");
       return;
     }
 
-    openQrResult(found);
+    const duplicate = objects.some((object) =>
+      (object.devices || []).some((item) =>
+        item.id !== deviceId &&
+        String(item.assignedQrCode || "").trim() === value
+      )
+    );
+    if (duplicate) {
+      alert("Tento QR kód už je přiřazený k jinému zařízení.");
+      return;
+    }
+
+    setObjects((current) => current.map((object) => ({
+      ...object,
+      devices: (object.devices || []).map((item) =>
+        item.id === deviceId ? { ...item, assignedQrCode: value } : item
+      ),
+    })));
+    recordActivity("Přiřazen vlastní QR kód", "device", deviceId, value);
+  }
+
+  function removeDeviceQr(deviceId) {
+    if (!window.confirm("Opravdu odebrat vlastní QR kód?")) return;
+    setObjects((current) => current.map((object) => ({
+      ...object,
+      devices: (object.devices || []).map((item) => {
+        if (item.id !== deviceId) return item;
+        const { assignedQrCode, ...deviceWithoutQr } = item;
+        return deviceWithoutQr;
+      }),
+    })));
+    recordActivity("Odebrán vlastní QR kód", "device", deviceId);
   }
 
   /* =======================================================
@@ -1965,6 +2008,8 @@ function App() {
                 retireObjectDevice
               }
               onOrderStatusChange={updateDeviceOrder}
+              onAssignQr={assignDeviceQr}
+              onRemoveQr={removeDeviceQr}
             />
           )}
 
@@ -3074,6 +3119,8 @@ function DeviceDetail({
   onMoveToStock,
   onRetire,
   onOrderStatusChange,
+  onAssignQr,
+  onRemoveQr,
 }) {
   const [replacementId, setReplacementId] = useState("");
   const [showReplacementPicker, setShowReplacementPicker] = useState(false);
@@ -3254,6 +3301,20 @@ function DeviceDetail({
             Naskenováním otevřeš přímo evidenční kartu tohoto přístroje.
           </span>
           <span style={{ ...smallStyle, textAlign: "center" }}>Interní ID: {device.id}</span>
+          <div style={{ width: "100%", borderTop: "1px solid #e5e7eb", paddingTop: 12, marginTop: 6 }}>
+            <b style={{ fontSize: 14 }}>Vlastní QR kód</b>
+            {device.assignedQrCode ? (
+              <>
+                <div style={{ ...smallStyle, overflowWrap: "anywhere", textAlign: "center", marginTop: 6 }}>{device.assignedQrCode}</div>
+                <div style={{ display: "flex", gap: 8, width: "100%", marginTop: 8 }}>
+                  <button onClick={() => onAssignQr(device.id)} style={{ ...secondaryButtonStyle, flex: 1, margin: 0 }}>Změnit QR</button>
+                  <button onClick={() => onRemoveQr(device.id)} style={{ ...secondaryButtonStyle, flex: 1, margin: 0, color: "#b91c1c" }}>Odebrat</button>
+                </div>
+              </>
+            ) : (
+              <button onClick={() => onAssignQr(device.id)} style={{ ...secondaryButtonStyle, width: "100%", margin: "8px 0 0" }}>＋ Přiřadit vlastní QR kód</button>
+            )}
+          </div>
         </div>
       </div>}
 
