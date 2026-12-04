@@ -3190,101 +3190,120 @@ function DeviceDetail({
       </div>
 
       <div
-        style={
-          cardStyle
-        }
+        style={{
+          ...cardStyle,
+          padding: 16,
+        }}
       >
-        <b>
-          Akce
-        </b>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 14 }}>
+          <b style={{ fontSize: 20 }}>Akce</b>
+          <span style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>SPRÁVA PŘÍSTROJE</span>
+        </div>
 
-        {!isHydrant && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
           <button
-            onPointerDown={() => onEditPressureTest()}
-            style={{ ...secondaryButtonStyle, width: "100%", marginTop: 12 }}
+            onPointerDown={onInspect}
+            style={{
+              ...primaryButtonStyle,
+              gridColumn: "1 / -1",
+              width: "100%",
+              minHeight: 58,
+              margin: 0,
+              borderRadius: 14,
+              fontSize: 17,
+              fontWeight: 700,
+              boxShadow: "0 3px 8px rgba(15, 23, 42, 0.12)",
+            }}
           >
-            ✏️ Upravit tlakovou zkoušku
+            📋 Provést kontrolu
           </button>
-        )}
 
-        {!isHydrant && (
+          {!isHydrant && (
+            <>
+              <button
+                onPointerDown={() => onEditPressureTest()}
+                style={{ ...secondaryButtonStyle, width: "100%", minHeight: 54, margin: 0, borderRadius: 13, fontSize: 14, padding: "10px 8px" }}
+              >
+                ✏️ Tlaková zkouška
+              </button>
+
+              <button
+                onPointerDown={() => onOrderStatusChange(device.id, device.orderStatus === "TO_ORDER" ? "NONE" : "TO_ORDER")}
+                style={{
+                  ...secondaryButtonStyle,
+                  width: "100%",
+                  minHeight: 54,
+                  margin: 0,
+                  borderRadius: 13,
+                  fontSize: 14,
+                  padding: "10px 8px",
+                  color: device.orderStatus === "TO_ORDER" ? "#15803d" : "#2563eb",
+                  background: device.orderStatus === "TO_ORDER" ? "#f0fdf4" : "#eff6ff",
+                  border: device.orderStatus === "TO_ORDER" ? "1px solid #bbf7d0" : "1px solid #bfdbfe",
+                }}
+              >
+                {device.orderStatus === "TO_ORDER" ? "✓ Odebrat z objednávek" : "📦 Přidat do objednávek"}
+              </button>
+
+              <button
+                onPointerDown={onMoveToStock}
+                style={{ ...secondaryButtonStyle, width: "100%", minHeight: 54, margin: 0, borderRadius: 13, fontSize: 14, padding: "10px 8px" }}
+              >
+                📦 Dát na sklad
+              </button>
+
+              <button
+                onPointerDown={onMaintenance}
+                style={{ ...secondaryButtonStyle, width: "100%", minHeight: 54, margin: 0, borderRadius: 13, fontSize: 14, padding: "10px 8px" }}
+              >
+                🔧 Poslat na údržbu
+              </button>
+
+              <button
+                onPointerDown={() => {
+                  if (!compatibleStock.length) {
+                    alert("Na skladě není žádný náhradní přístroj stejného typu.");
+                    return;
+                  }
+                  setReplacementId(compatibleStock[0].id);
+                  setShowReplacementPicker(true);
+                }}
+                style={{
+                  ...primaryButtonStyle,
+                  gridColumn: "1 / -1",
+                  width: "100%",
+                  minHeight: 58,
+                  margin: 0,
+                  borderRadius: 14,
+                  fontSize: 16,
+                  fontWeight: 700,
+                  background: "#166534",
+                  boxShadow: "0 3px 8px rgba(22, 101, 52, 0.16)",
+                }}
+              >
+                🔁 Vyměnit za kus ze skladu
+              </button>
+            </>
+          )}
+
           <button
-            onPointerDown={() => onOrderStatusChange(device.id, device.orderStatus === "TO_ORDER" ? "NONE" : "TO_ORDER")}
-            style={{ ...secondaryButtonStyle, width: "100%", marginTop: 10 }}
+            onPointerDown={onRetire}
+            style={{
+              ...secondaryButtonStyle,
+              width: "100%",
+              minHeight: 54,
+              margin: 0,
+              borderRadius: 13,
+              fontSize: 14,
+              padding: "10px 8px",
+              color: "#b91c1c",
+              background: "#fef2f2",
+              border: "1px solid #fecaca",
+            }}
           >
-            {device.orderStatus === "TO_ORDER" ? "✓ Odebrat z objednávek" : "📦 Přidat do objednávek"}
+            🗄️ Vyřadit
           </button>
-        )}
-
-        <button
-          onPointerDown={
-            onInspect
-          }
-          style={{
-            ...primaryButtonStyle,
-            width:
-              "100%",
-            marginTop: 12,
-          }}
-        >
-          📋 Provést kontrolu
-        </button>
-
-        {!isHydrant && (
-          <>
-            <button
-              onPointerDown={
-                onMoveToStock
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 10,
-              }}
-            >
-              📦 Dát na sklad
-            </button>
-
-            <button
-              onPointerDown={
-                onMaintenance
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 10,
-              }}
-            >
-              🔧 Poslat na údržbu
-            </button>
-
-            <button
-              onPointerDown={() => {
-                if (!compatibleStock.length) {
-                  alert("Na skladě není žádný náhradní přístroj stejného typu.");
-                  return;
-                }
-                setReplacementId(compatibleStock[0].id);
-                setShowReplacementPicker(true);
-              }}
-              style={{ ...primaryButtonStyle, width: "100%", marginTop: 10, background: "#166534" }}
-            >
-              🔁 Vyměnit za kus ze skladu
-            </button>
-          </>
-        )}
-
-        <button
-          onPointerDown={
-            onRetire
-          }
-          style={{
-            ...secondaryButtonStyle,
-            marginTop: 10,
-            color:
-              "#b91c1c",
-          }}
-        >
-          🗄️ Vyřadit
-        </button>
+        </div>
       </div>
 
       <div
