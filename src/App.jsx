@@ -1892,7 +1892,15 @@ function App() {
 
   return (
     <div className="pozarnik-app" style={pageStyle}>
-      <style>{`@media (min-width: 960px) {
+      <style>{`@media print {
+        @page { size: A4; margin: 14mm; }
+        body { background: #fff !important; }
+        .pozarnik-app { padding: 0 !important; min-height: 0 !important; background: #fff !important; }
+        .pozarnik-app > *:not(.print-report) { display: none !important; }
+        .pozarnik-app .print-report { display: block !important; position: absolute !important; inset: 0 !important; width: auto !important; padding: 0 !important; }
+        .print-report table, .print-report div { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      }
+      @media (min-width: 960px) {
         .pozarnik-app { padding-left: 230px; }
         .pozarnik-app .pozarnik-nav { top: 0; bottom: 0; right: auto; width: 230px; height: 100vh; flex-direction: column; justify-content: flex-start; padding: 110px 12px 18px; gap: 7px; background: #14243c; border: 0; box-sizing: border-box; }
         .pozarnik-app .pozarnik-nav button { width: 100%; flex-direction: row; justify-content: flex-start; gap: 14px; padding: 14px 15px; font-size: 15px; }
@@ -2484,6 +2492,53 @@ function App() {
           }
         />
       )}
+
+      {printReportObjectId && (() => {
+        const reportObject = objects.find((item) => item.id === printReportObjectId);
+        const report = reportObject?.lastObjectInspection;
+        const reportCustomer = customers.find((item) => item.id === reportObject?.customerId);
+        if (!reportObject || !report?.results?.length) return null;
+        const okCount = report.results.filter((item) => item.result === "V POŘÁDKU").length;
+        const faultCount = report.results.filter((item) => item.result === "ZÁVADA").length;
+        return (
+          <section className="print-report" style={{ display: "none", background: "#fff", color: "#111827", fontFamily: "Arial, Helvetica, sans-serif" }}>
+            <div style={{ borderBottom: "3px solid #dc2626", paddingBottom: 14, marginBottom: 22 }}>
+              <div style={{ color: "#dc2626", fontSize: 13, fontWeight: 800, letterSpacing: 2 }}>POŽÁRNÍK</div>
+              <h1 style={{ margin: "8px 0 4px", fontSize: 25 }}>Protokol o kontrole objektu</h1>
+              <div style={{ color: "#64748b", fontSize: 12 }}>Číslo protokolu: {report.sessionId || "—"}</div>
+            </div>
+            <h2 style={{ fontSize: 17, marginBottom: 8 }}>Identifikace objektu</h2>
+            <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 20, fontSize: 13 }}>
+              <tbody>
+                <tr><td style={{ padding: 7, border: "1px solid #d1d5db", width: "30%" }}>Zákazník</td><td style={{ padding: 7, border: "1px solid #d1d5db" }}>{reportCustomer?.name || "—"}</td></tr>
+                <tr><td style={{ padding: 7, border: "1px solid #d1d5db" }}>Objekt</td><td style={{ padding: 7, border: "1px solid #d1d5db" }}>{reportObject.name || "—"}</td></tr>
+                <tr><td style={{ padding: 7, border: "1px solid #d1d5db" }}>Adresa</td><td style={{ padding: 7, border: "1px solid #d1d5db" }}>{reportObject.address || "—"}</td></tr>
+                <tr><td style={{ padding: 7, border: "1px solid #d1d5db" }}>Dokončeno</td><td style={{ padding: 7, border: "1px solid #d1d5db" }}>{new Date(report.completedAt).toLocaleString("cs-CZ")}</td></tr>
+                <tr><td style={{ padding: 7, border: "1px solid #d1d5db" }}>Počet zařízení</td><td style={{ padding: 7, border: "1px solid #d1d5db" }}>{report.deviceCount}</td></tr>
+              </tbody>
+            </table>
+            <h2 style={{ fontSize: 17, marginBottom: 8 }}>Souhrn kontroly</h2>
+            <p style={{ fontSize: 13, margin: "0 0 16px" }}>Celkem: <b>{report.deviceCount}</b> · V pořádku: <b>{okCount}</b> · Se závadou: <b>{faultCount}</b></p>
+            <h2 style={{ fontSize: 17, marginBottom: 8 }}>Výsledky jednotlivých zařízení</h2>
+            {report.results.map((item, index) => (
+              <div key={item.deviceId} style={{ border: "1px solid #d1d5db", borderRadius: 6, padding: 10, marginBottom: 9, breakInside: "avoid" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
+                  <b>{index + 1}. {item.identifier} — {item.type}</b>
+                  <b style={{ color: item.result === "ZÁVADA" ? "#b91c1c" : item.result === "V POŘÁDKU" ? "#15803d" : "#92400e" }}>{item.result}</b>
+                </div>
+                <div style={{ color: "#475569", fontSize: 12, marginTop: 4 }}>Umístění: {item.location || "neuvedeno"}{item.serial ? " · Výrobní číslo: " + item.serial : ""} · Datum: {item.checkedAt}</div>
+                {item.faults?.length > 0 && <div style={{ fontSize: 12, marginTop: 6 }}>Závady: {item.faults.join(", ")}</div>}
+                {item.note && <div style={{ fontSize: 12, marginTop: 4 }}>Poznámka: {item.note}</div>}
+              </div>
+            ))}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 36, marginTop: 52, fontSize: 12 }}>
+              <div style={{ borderTop: "1px solid #111827", paddingTop: 8 }}>Podpis technika</div>
+              <div style={{ borderTop: "1px solid #111827", paddingTop: 8 }}>Podpis zástupce objektu</div>
+            </div>
+            <div style={{ marginTop: 28, color: "#64748b", fontSize: 10 }}>Protokol vytvořený aplikací Požárník.</div>
+          </section>
+        );
+      })()}
 
       {showAddStock && (
         <AddStockModal
