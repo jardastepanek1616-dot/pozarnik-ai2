@@ -5135,6 +5135,12 @@ function MoreScreen({
   onRestore,
 }) {
   const [showStatistics, setShowStatistics] = useState(false);
+  const [historyWorker, setHistoryWorker] = useState("Všichni pracovníci");
+  const [historyObject, setHistoryObject] = useState("Všechny objekty");
+  const [historyType, setHistoryType] = useState("Všechny události");
+  const [historyFrom, setHistoryFrom] = useState("");
+  const [historyTo, setHistoryTo] = useState("");
+  const [expandedActivity, setExpandedActivity] = useState(null);
   const [restoreError, setRestoreError] = useState("");
   const [restoreBusy, setRestoreBusy] = useState(false);
 
@@ -5143,6 +5149,30 @@ function MoreScreen({
     (device) => device.type !== "HYDRANT"
   );
 
+  const historyWorkers = [...new Set(activityLogs.map((entry) => entry.actor_name).filter(Boolean))].sort((a, b) => a.localeCompare(b, "cs"));
+  const historyObjects = [...new Set(activityLogs.map((entry) => entry.details?.object).filter(Boolean))].sort((a, b) => a.localeCompare(b, "cs"));
+  const historyCategories = [
+    { value: "Všechny události", label: "Všechny události" },
+    { value: "kontroly", label: "Kontroly" },
+    { value: "údržba", label: "Údržba a výměny" },
+    { value: "sklad", label: "Sklad a přesuny" },
+    { value: "vyřazení", label: "Vyřazení a obnova" },
+    { value: "evidence", label: "Změny evidence" },
+  ];
+  const filteredActivity = activityLogs.filter((entry) => {
+    const date = new Date(entry.created_at);
+    const day = Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+    const action = (entry.action || "").toLocaleLowerCase("cs");
+    const category = historyType === "Všechny události" ||
+      (historyType === "kontroly" && action.includes("kontrol")) ||
+      (historyType === "údržba" && (action.includes("údržb") || action.includes("výměn"))) ||
+      (historyType === "sklad" && (action.includes("sklad") || action.includes("přesun"))) ||
+      (historyType === "vyřazení" && (action.includes("vyřaz") || action.includes("vráceno") || action.includes("obnov"))) ||
+      (historyType === "evidence" && (action.includes("přidán") || action.includes("přidáno") || action.includes("upraven")));
+    return (!historyWorker || historyWorker === "Všichni pracovníci" || entry.actor_name === historyWorker) &&
+      (!historyObject || historyObject === "Všechny objekty" || entry.details?.object === historyObject) &&
+      category && (!historyFrom || day >= historyFrom) && (!historyTo || day <= historyTo);
+  });
   const countType = (items, type) =>
     items.filter((item) => item.type === type).length;
 
@@ -5184,19 +5214,64 @@ function MoreScreen({
         {activityLogs.length === 0 ? (
           <div style={{ ...smallStyle, marginTop: 10 }}>Zatím tu nejsou žádné zaznamenané události. Nové kontroly a změny se budou ukládat sem.</div>
         ) : (
-          <div style={{ marginTop: 10 }}>
-            {activityLogs.slice(0, 30).map((entry) => (
-              <div key={entry.id} style={{ padding: "10px 0", borderTop: "1px solid #e5e7eb" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                  <b>{entry.action}</b>
-                  <span style={{ ...smallStyle, whiteSpace: "nowrap" }}>{new Date(entry.created_at).toLocaleString("cs-CZ")}</span>
-                </div>
-                <div style={{ fontSize: 14, marginTop: 3 }}>{entry.entity_label}</div>
-                <div style={smallStyle}>{entry.actor_name}{entry.details?.object ? " • " + entry.details.object : ""}</div>
-                {entry.details?.faults?.length > 0 && <div style={{ ...smallStyle, marginTop: 3 }}>Závady: {entry.details.faults.join(", ")}</div>}
+          <>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
+              <label style={{ ...smallStyle, display: "grid", gap: 4 }}>Pracovník
+                <select value={historyWorker} onChange={(event) => setHistoryWorker(event.target.value)} style={{ ...inputStyle, width: "100%", minWidth: 0 }}>
+                  <option>Všichni pracovníci</option>
+                  {historyWorkers.map((worker) => <option key={worker}>{worker}</option>)}
+                </select>
+              </label>
+              <label style={{ ...smallStyle, display: "grid", gap: 4 }}>Objekt
+                <select value={historyObject} onChange={(event) => setHistoryObject(event.target.value)} style={{ ...inputStyle, width: "100%", minWidth: 0 }}>
+                  <option>Všechny objekty</option>
+                  {historyObjects.map((object) => <option key={object}>{object}</option>)}
+                </select>
+              </label>
+              <label style={{ ...smallStyle, display: "grid", gap: 4 }}>Typ události
+                <select value={historyType} onChange={(event) => setHistoryType(event.target.value)} style={{ ...inputStyle, width: "100%", minWidth: 0 }}>
+                  {historyCategories.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+              </label>
+              <div style={{ display: "flex", gap: 6, alignItems: "end" }}>
+                <label style={{ ...smallStyle, display: "grid", gap: 4, minWidth: 0, flex: 1 }}>Od
+                  <input type="date" value={historyFrom} onChange={(event) => setHistoryFrom(event.target.value)} style={{ ...inputStyle, width: "100%", minWidth: 0, boxSizing: "border-box" }} />
+                </label>
+                <label style={{ ...smallStyle, display: "grid", gap: 4, minWidth: 0, flex: 1 }}>Do
+                  <input type="date" value={historyTo} onChange={(event) => setHistoryTo(event.target.value)} style={{ ...inputStyle, width: "100%", minWidth: 0, boxSizing: "border-box" }} />
+                </label>
               </div>
-            ))}
-          </div>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 12 }}>
+              <span style={smallStyle}>Zobrazeno {filteredActivity.length} z {activityLogs.length} událostí</span>
+              <button type="button" onClick={() => { setHistoryWorker("Všichni pracovníci"); setHistoryObject("Všechny objekty"); setHistoryType("Všechny události"); setHistoryFrom(""); setHistoryTo(""); }} style={{ ...secondaryButtonStyle, padding: "6px 10px", fontSize: 12 }}>Vymazat filtry</button>
+            </div>
+            <div style={{ marginTop: 6 }}>
+              {filteredActivity.length === 0 ? <div style={{ ...smallStyle, padding: "14px 0" }}>Žádné události neodpovídají vybraným filtrům.</div> :
+                filteredActivity.slice(0, 100).map((entry) => (
+                  <div key={entry.id} style={{ padding: "11px 0", borderTop: "1px solid #e5e7eb" }}>
+                    <button type="button" onClick={() => setExpandedActivity((current) => current === entry.id ? null : entry.id)} aria-expanded={expandedActivity === entry.id} style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 8, textAlign: "left", border: 0, padding: 0, background: "transparent", color: "inherit", cursor: "pointer" }}>
+                      <span style={{ minWidth: 0 }}>
+                        <b style={{ display: "block" }}>{entry.action}</b>
+                        <span style={{ fontSize: 14, display: "block", marginTop: 3 }}>{entry.entity_label || "—"}</span>
+                        <span style={smallStyle}>{entry.actor_name || "Neznámý pracovník"}{entry.details?.object ? " • " + entry.details.object : ""}</span>
+                      </span>
+                      <span style={{ ...smallStyle, whiteSpace: "nowrap", textAlign: "right" }}>{new Date(entry.created_at).toLocaleString("cs-CZ")}<br/>{expandedActivity === entry.id ? "▲" : "▼"}</span>
+                    </button>
+                    {expandedActivity === entry.id && (
+                      <div style={{ marginTop: 9, padding: 10, borderRadius: 10, background: "#f8fafc", fontSize: 13 }}>
+                        <div><b>Pracovník:</b> {entry.actor_name || "Neznámý"}</div>
+                        <div><b>Typ záznamu:</b> {entry.entity_type || "—"}</div>
+                        <div><b>Označení:</b> {entry.entity_label || "—"}</div>
+                        {Object.entries(entry.details || {}).map(([key, value]) => (
+                          <div key={key} style={{ marginTop: 4 }}><b>{{ object: "Objekt", faults: "Závady", note: "Poznámka", reason: "Důvod", source: "Původ", replacement: "Náhradní zařízení", replaced: "Nahrazené zařízení", location: "Umístění", type: "Typ", hoseTestDate: "Datum tlakové zkoušky", address: "Adresa" }[key] || key}:</b> {Array.isArray(value) ? value.join(", ") : typeof value === "object" && value !== null ? JSON.stringify(value) : String(value ?? "—")}</div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+            </div>
+          </>
         )}
       </div>
 
