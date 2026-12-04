@@ -64,6 +64,36 @@ async function request(path,s,options={}) {
 }
 function data(row) { return row?.data && typeof row.data === "object" ? row.data : {}; }
 const rows=async(t,s,orgId)=>(await request(t+"?select=*&organization_id=eq."+encodeURIComponent(orgId),s))||[];
+export async function getOrganizationSettings(s, organizationId) {
+  const rows = await request("organizations?select=id,name,company_name,company_ico,company_dic,company_address,company_phone,company_email,company_website&id=eq." + encodeURIComponent(organizationId) + "&limit=1", s);
+  const row = rows?.[0] || {};
+  return {
+    companyName: row.company_name || row.name || "",
+    ico: row.company_ico || "",
+    dic: row.company_dic || "",
+    address: row.company_address || "",
+    phone: row.company_phone || "",
+    email: row.company_email || "",
+    website: row.company_website || ""
+  };
+}
+export async function updateOrganizationSettings(s, organizationId, settings) {
+  const payload = {
+    company_name: settings.companyName || "",
+    company_ico: settings.ico || "",
+    company_dic: settings.dic || "",
+    company_address: settings.address || "",
+    company_phone: settings.phone || "",
+    company_email: settings.email || "",
+    company_website: settings.website || ""
+  };
+  await request("organizations?id=eq." + encodeURIComponent(organizationId), s, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify(payload)
+  });
+  return settings;
+}
 export async function getWorkspaceProfile(s) {
   const rows = await request("organization_members?select=organization_id,display_name&limit=1", s);
   if (!rows?.length) throw new Error("Účet zatím není připojený ke společné firmě.");
