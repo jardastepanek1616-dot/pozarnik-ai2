@@ -433,6 +433,16 @@ function App() {
 
     setShowScanner(false);
     if (found.source === "object") {
+      if (found.object.inspectionSession && found.object.id === selectedObjectId) {
+        const alreadyDone = (found.object.inspectionSession.completedDeviceIds || []).includes(found.device.id);
+        if (alreadyDone) {
+          alert("Toto zařízení už je v této kontrole označené jako hotové.");
+          return;
+        }
+        openDevice(found.object.id, found.device.id);
+        setShowInspection(true);
+        return;
+      }
       openDevice(found.object.id, found.device.id);
       return;
     }
@@ -507,6 +517,52 @@ function App() {
       setQrDevice(found);
     }
   }, [workspaceReady, objects, stock, maintenance, retired]);
+
+  function startObjectInspection(objectId) {
+    const object = objects.find((item) => item.id === objectId);
+    if (!object || !(object.devices || []).length) {
+      alert("V tomto objektu zatím nejsou žádná zařízení ke kontrole.");
+      return;
+    }
+    const session = {
+      id: `CTRL-${Date.now()}`,
+      startedAt: new Date().toISOString(),
+      completedDeviceIds: [],
+    };
+    setObjects((current) => current.map((item) =>
+      item.id === objectId ? { ...item, inspectionSession: session } : item
+    ));
+    recordActivity("Zahájena kontrola objektu", "object", objectId, object.name, { deviceCount: object.devices.length });
+  }
+
+  function cancelObjectInspection(objectId) {
+    const object = objects.find((item) => item.id === objectId);
+    if (!object?.inspectionSession) return;
+    if (!window.confirm("Opravdu ukončit rozpracovanou kontrolu objektu? Její průběh se smaže.")) return;
+    setObjects((current) => current.map((item) =>
+      item.id === objectId ? { ...item, inspectionSession: null } : item
+    ));
+    recordActivity("Zrušena kontrola objektu", "object", objectId, object.name);
+  }
+
+  function finishObjectInspection(objectId) {
+    const object = objects.find((item) => item.id === objectId);
+    const session = object?.inspectionSession;
+    if (!object || !session) return;
+    const total = (object.devices || []).length;
+    const completed = (session.completedDeviceIds || []).length;
+    if (completed !== total) {
+      alert(`Ještě zbývá zkontrolovat ${total - completed} zařízení.`);
+      return;
+    }
+    setObjects((current) => current.map((item) =>
+      item.id === objectId
+        ? { ...item, inspectionSession: null, lastObjectInspection: { completedAt: new Date().toISOString(), deviceCount: total, sessionId: session.id } }
+        : item
+    ));
+    recordActivity("Dokončena kontrola objektu", "object", objectId, object.name, { deviceCount: total });
+    alert("Kontrola objektu byla dokončena.");
+  }
 
   /* =======================================================
      NAVIGACE
@@ -918,6 +974,15 @@ function App() {
                     };
                   }
                 ),
+              inspectionSession: object.inspectionSession
+                ? {
+                    ...object.inspectionSession,
+                    completedDeviceIds: Array.from(new Set([
+                      ...(object.inspectionSession.completedDeviceIds || []),
+                      selectedDevice.id,
+                    ])),
+                  }
+                : object.inspectionSession,
             };
           }
         )
@@ -1971,6 +2036,10 @@ function App() {
                   true
                 )
               }
+              onStartInspection={() => startObjectInspection(selectedObject.id)}
+              onCancelInspection={() => cancelObjectInspection(selectedObject.id)}
+              onFinishInspection={() => finishObjectInspection(selectedObject.id)}
+              onScanInspectionQr={() => setShowScanner(true)}
             />
           )}
 
@@ -2254,11 +2323,10 @@ function App() {
       {showScanner && (
         <QRScannerModal
           audioContext={qrAudioContextRef.current}
-          onClose={() =>
-            setShowScanner(
-              false
-            )
-          }
+          onClose={() => {
+            setShowScanner(false);
+            setPendingQrDeviceId(null);
+          }}
           onDetected={
             handleQrDetected
           }
@@ -2936,6 +3004,10 @@ function ObjectDetail({
   onBack,
   onOpenDevice,
   onAddDevice,
+  onStartInspection,
+  onCancelInspection,
+  onFinishInspection,
+  onScanInspectionQr,
 }) {
   const extinguishers =
     object.devices.filter(
@@ -3017,6 +3089,37 @@ function ObjectDetail({
           text="hydrantů"
         />
       </div>
+
+      {object.inspectionSession ? (
+        <div style={{ ...cardStyle, marginBottom: 18, border: "2px solid #2563eb" }}>
+          <div style={cardInnerStyle}>
+            <h2 style={{ margin: "0 0 6px" }}>📋 Probíhá kontrola objektu</h2>
+            <div style={smallStyle}>Zahájeno {new Date(object.inspectionSession.startedAt).toLocaleString("cs-CZ")}</div>
+            <div style={{ margin: "12px 0", height: 10, background: "#e5e7eb", borderRadius: 20, overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${Math.round(((object.inspectionSession.completedDeviceIds || []).length / Math.max(object.devices.length, 1)) * 100)}%`, background: "#16a34a", transition: "width .2s" }} />
+            </div>
+            <b>{(object.inspectionSession.completedDeviceIds || []).length} / {object.devices.length} zařízení zkontrolováno</b>
+            <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
+              {object.devices.map((device) => {
+                const done = (object.inspectionSession.completedDeviceIds || []).includes(device.id);
+                return (
+                  <button key={device.id} onClick={() => onOpenDevice(device.id)} style={{ ...secondaryButtonStyle, display: "flex", justifyContent: "space-between", alignItems: "center", textAlign: "left" }}>
+                    <span>{getDeviceIcon(device)} {getDeviceIdentifier(device)}<small style={{ display: "block", color: "#64748b" }}>{device.location || "Umístění neuvedeno"}</small></span>
+                    <b style={{ color: done ? "#15803d" : "#b45309" }}>{done ? "✓ Hotovo" : "Čeká"}</b>
+                  </button>
+                );
+              })}
+            </div>
+            <button onClick={onScanInspectionQr} style={{ ...primaryButtonStyle, width: "100%", marginTop: 12 }}>▦ Skenovat QR dalšího zařízení</button>
+            <button onClick={onFinishInspection} style={{ ...primaryButtonStyle, width: "100%", marginTop: 8, background: "#15803d" }}>Dokončit kontrolu objektu</button>
+            <button onClick={onCancelInspection} style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8 }}>Zrušit rozpracovanou kontrolu</button>
+          </div>
+        </div>
+      ) : (
+        <button onClick={onStartInspection} disabled={!object.devices.length} style={{ ...primaryButtonStyle, width: "100%", marginBottom: 12, opacity: object.devices.length ? 1 : 0.55 }}>
+          ▶ Zahájit kontrolu objektu
+        </button>
+      )}
 
       <button
         onClick={
