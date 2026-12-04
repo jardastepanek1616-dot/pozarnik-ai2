@@ -2498,9 +2498,12 @@ function Dashboard({
                 marginTop: 10,
               }}
             >
-              <b>{getDeviceIcon(device)} {device.id}</b>
+              <b>{getDeviceIcon(device)} {device.serial || device.number || "Výrobní číslo neuvedeno"}</b>
               <div style={smallStyle}>{object.name}</div>
               <div style={{ marginTop: 5, fontWeight: 700 }}>{label}</div>
+              {device.manufactureYear && (
+                <div style={smallStyle}>Rok výroby: {device.manufactureYear}</div>
+              )}
               {kind === "KONEC ŽIVOTNOSTI" && (
                 <div style={smallStyle}>
                   Konec životnosti: {device.lifeEndYear}
@@ -2514,7 +2517,12 @@ function Dashboard({
               {kind === "ÚDRŽBA" && device.activeFaults?.length > 0 && (
                 <div style={smallStyle}>
                   {device.activeFaults
-                    .map((fault) => (Array.isArray(fault) ? fault[2] : fault))
+                    .map((fault) => {
+                      if (typeof fault === "string") return fault;
+                      if (Array.isArray(fault)) return fault[2] || fault[1] || fault[0] || "Zjištěná závada";
+                      return fault?.label || fault?.name || fault?.title || fault?.description || "Zjištěná závada";
+                    })
+                    .filter(Boolean)
                     .join(" • ")}
                 </div>
               )}
