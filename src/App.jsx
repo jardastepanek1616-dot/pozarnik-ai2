@@ -2236,6 +2236,14 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
   };
 
   (objects || []).forEach((object) => (object.devices || []).forEach((device) => {
+    // Roční návštěvy plánujeme pouze v dubnu; říjen je vyhrazený pro dva panelové domy.
+    if (device.nextCheck) {
+      const checkDate = new Date(`${device.nextCheck}T12:00:00`);
+      const checkMonth = checkDate.getMonth();
+      if (!Number.isNaN(checkDate.getTime()) && (checkMonth === 3 || checkMonth === 9)) {
+        addTask(object, device, "Roční kontrola", device.nextCheck, checkMonth === 3 ? "Pravidelná dubnová kontrola" : "Říjnová kontrola panelového domu");
+      }
+    }
     if (device.type !== "HYDRANT") {
       if (device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year)) {
         addTask(object, device, "Periodická zkouška / údržba", `${year}-01-01`, "Připravit periodickou zkoušku");
@@ -2264,7 +2272,7 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
   return (
     <>
       <h1 style={{ marginTop: 0 }}>📅 Plán práce</h1>
-      <p style={mutedStyle}>Přehled údržby, oprav, periodických zkoušek a výměn. Pravidelné roční kontroly najdeš v sekci Kontroly.</p>
+      <p style={mutedStyle}>Plán návštěv je soustředěný na duben; v říjnu jsou zařazené dva panelové domy. Ostatní měsíce se zobrazí jen tehdy, pokud je potřeba řešit údržbu, zkoušku nebo výměnu.</p>
       <div style={card}>
         <b>Plánovaný rok</b>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
