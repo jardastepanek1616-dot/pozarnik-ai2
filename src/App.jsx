@@ -2498,12 +2498,9 @@ function Dashboard({
                 marginTop: 10,
               }}
             >
-              <b>{getDeviceIcon(device)} {device.serial || device.number || "Výrobní číslo neuvedeno"}</b>
+              <b>{getDeviceIcon(device)} {device.serial && device.manufactureYear ? `${device.serial}/${device.manufactureYear}` : device.serial || "Výrobní číslo neuvedeno"}</b>
               <div style={smallStyle}>{object.name}</div>
               <div style={{ marginTop: 5, fontWeight: 700 }}>{label}</div>
-              {device.manufactureYear && (
-                <div style={smallStyle}>Rok výroby: {device.manufactureYear}</div>
-              )}
               {kind === "KONEC ŽIVOTNOSTI" && (
                 <div style={smallStyle}>
                   Konec životnosti: {device.lifeEndYear}
