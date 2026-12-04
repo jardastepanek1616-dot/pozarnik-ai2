@@ -108,6 +108,7 @@ const menu = [
   ["stock", navSklad, "Sklad"],
   ["reports", navZpravy, "Zprávy"],
   ["controls", navKontroly, "Kontroly"],
+  ["plan", navKontroly, "Plán práce"],
   ["more", navVice, "Více"],
 ];
 
@@ -545,6 +546,15 @@ function App() {
     );
 
     return newCustomer.id;
+  }
+
+  function updateDeviceOrder(deviceId, orderStatus) {
+    setObjects((current) => current.map((object) => ({
+      ...object,
+      devices: (object.devices || []).map((device) => device.id === deviceId
+        ? { ...device, orderStatus, orderUpdatedAt: new Date().toISOString() }
+        : device),
+    })));
   }
 
   function updateDevice(data) {
@@ -1816,6 +1826,11 @@ function App() {
             />
           )}
 
+        {/* PLÁN PRÁCE */}
+        {screen === "plan" && (
+          <WorkPlanScreen objects={objects} onOrderStatusChange={updateDeviceOrder} />
+        )}
+
         {/* SKLAD */}
 
         {screen ===
@@ -2194,6 +2209,85 @@ function App() {
         />
       )}
     </div>
+  );
+}
+
+
+/* =========================================================
+   PLÁN PRÁCE – BUDOUCÍ KONTROLY A OBJEDNÁVKY
+========================================================= */
+function WorkPlanScreen({ objects, onOrderStatusChange }) {
+  const [year, setYear] = useState(new Date().getFullYear());
+  const monthNames = ["Leden", "Únor", "Březen", "Duben", "Květen", "Červen", "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"];
+  const scheduled = [];
+  const orderItems = [];
+
+  (objects || []).forEach((object) => (object.devices || []).forEach((device) => {
+    if (device.type === "HYDRANT") return;
+    if (device.nextCheck) {
+      const date = new Date(`${device.nextCheck}T12:00:00`);
+      if (!Number.isNaN(date.getTime()) && date.getFullYear() === Number(year)) {
+        scheduled.push({ object, device, month: date.getMonth(), kind: "Roční kontrola", date: device.nextCheck });
+      }
+    }
+    if (device.nextPeriodicYear && Number(device.nextPeriodicYear) === Number(year)) {
+      scheduled.push({ object, device, month: 0, kind: "Periodická zkouška", date: String(year) });
+    }
+    if (device.lifeEndYear && Number(device.lifeEndYear) === Number(year)) {
+      scheduled.push({ object, device, month: 0, kind: "Konec životnosti – posoudit výměnu", date: String(year) });
+    }
+    if (device.orderStatus && device.orderStatus !== "NONE" && device.orderStatus !== "REPLACED") {
+      orderItems.push({ object, device });
+    }
+  }));
+
+  const card = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 14, padding: 14, marginTop: 10 };
+  const selectStyle = { ...inputStyle, marginTop: 8, width: "100%" };
+  const statusLabels = { TO_ORDER: "Čeká na objednání", ORDERED: "Objednáno" };
+  return (
+    <>
+      <h1 style={{ marginTop: 0 }}>📅 Plán práce</h1>
+      <p style={mutedStyle}>Budoucí kontroly se řadí podle skutečného data poslední kontroly. Objednávky sleduješ samostatně u každého přístroje.</p>
+      <div style={card}>
+        <b>Plánovaný rok</b>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+          <button style={secondaryButtonStyle} onPointerDown={() => setYear((v) => v - 1)}>−</button>
+          <strong style={{ fontSize: 22 }}>{year}</strong>
+          <button style={secondaryButtonStyle} onPointerDown={() => setYear((v) => v + 1)}>+</button>
+        </div>
+      </div>
+      <div style={card}>
+        <b>Kontroly a úkony v roce {year}</b>
+        {scheduled.length === 0 ? <div style={mutedStyle}>Pro tento rok zatím nejsou evidované žádné budoucí termíny. Termín se vytvoří po zapsání kontroly.</div> : monthNames.map((month, index) => {
+          const rows = scheduled.filter((item) => item.month === index);
+          if (!rows.length) return null;
+          return <div key={month} style={{ marginTop: 14 }}>
+            <b>{month}</b>
+            {rows.map((item) => <div key={item.device.id + item.kind} style={{ ...card, background: "#f9fafb", marginTop: 7 }}>
+              <div style={{ fontWeight: 700 }}>{getDeviceIcon(item.device)} {item.device.id} · {item.kind}</div>
+              <div style={smallStyle}>{item.object.name}{item.object.address ? ` · ${item.object.address}` : ""}</div>
+              <div style={smallStyle}>Umístění: {item.device.location || "—"} · Termín: {item.date}</div>
+            </div>)}
+          </div>;
+        })}
+      </div>
+      <div style={card}>
+        <b>📦 Přístroje k objednání / vyřízení</b>
+        {orderItems.length === 0 ? <div style={mutedStyle}>Zatím nemáš označený žádný přístroj k objednání.</div> : orderItems.map(({ object, device }) => <div key={device.id} style={{ ...card, background: "#f9fafb", marginTop: 8 }}>
+          <b>{getDeviceIcon(device)} {device.id}</b>
+          <div style={smallStyle}>{object.name} · {device.location || "Bez umístění"}</div>
+          <select value={device.orderStatus} onChange={(e) => onOrderStatusChange(device.id, e.target.value)} style={selectStyle}>
+            <option value="TO_ORDER">Čeká na objednání</option>
+            <option value="ORDERED">Objednáno</option>
+            <option value="REPLACED">Vyměněno / vyřízeno</option>
+          </select>
+        </div>)}
+      </div>
+      <div style={card}>
+        <b>Jak přidat přístroj do objednávek?</b>
+        <div style={mutedStyle}>Otevři objekt → vyber konkrétní hasicí přístroj → v detailu bude možné označit, že ho potřebuješ objednat. Tuto akci doplníme v dalším kroku, aby se objednávky daly zadávat přímo při kontrole.</div>
+      </div>
+    </>
   );
 }
 
