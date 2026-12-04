@@ -3195,7 +3195,6 @@ function DeviceDetail({
       </div>
 
       <div style={{ ...cardStyle, padding: 16 }}>
-        <div style={{ ...cardStyle, padding: 16 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
           <b style={{ fontSize: 20 }}>Akce</b>
           <span style={{ fontSize: 10, letterSpacing: ".07em", color: "#64748b", fontWeight: 800 }}>ÚKONY S PŘÍSTROJEM</span>
