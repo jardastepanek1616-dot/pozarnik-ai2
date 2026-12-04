@@ -236,6 +236,19 @@ function App() {
   const [selectedObjectId, setSelectedObjectId] =
     useState(null);
 
+  const [printReportObjectId, setPrintReportObjectId] = useState(null);
+
+  useEffect(() => {
+    if (!printReportObjectId) return;
+    const handleAfterPrint = () => setPrintReportObjectId(null);
+    window.addEventListener("afterprint", handleAfterPrint);
+    const timer = window.setTimeout(() => window.print(), 300);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, [printReportObjectId]);
+
   const [selectedDeviceId, setSelectedDeviceId] =
     useState(null);
 
@@ -555,9 +568,26 @@ function App() {
       alert(`Ještě zbývá zkontrolovat ${total - completed} zařízení.`);
       return;
     }
+    const completedAt = new Date().toISOString();
+    const results = (object.devices || []).map((device) => {
+      const historyItem = [...(device.history || [])].reverse().find(
+        (entry) => entry.objectInspectionSessionId === session.id
+      );
+      return {
+        deviceId: device.id,
+        identifier: getDeviceIdentifier(device),
+        type: device.type === "HYDRANT" ? "Hydrant" : getTypeName(device.type),
+        location: device.location || "",
+        serial: device.serial || "",
+        result: historyItem?.result || "VÝSLEDEK CHYBÍ",
+        faults: historyItem?.faults || [],
+        note: historyItem?.note || "",
+        checkedAt: historyItem?.date || completedAt.slice(0, 10),
+      };
+    });
     setObjects((current) => current.map((item) =>
       item.id === objectId
-        ? { ...item, inspectionSession: null, lastObjectInspection: { completedAt: new Date().toISOString(), deviceCount: total, sessionId: session.id } }
+        ? { ...item, inspectionSession: null, lastObjectInspection: { completedAt, deviceCount: total, sessionId: session.id, results } }
         : item
     ));
     recordActivity("Dokončena kontrola objektu", "object", objectId, object.name, { deviceCount: total });
@@ -897,6 +927,7 @@ function App() {
       type: isHydrant
         ? "KONTROLA HYDRANTU"
         : "KONTROLA HASICÍHO PŘÍSTROJE",
+      objectInspectionSessionId: selectedObject.inspectionSession?.id || null,
     };
 
     if (isHydrant && result.hoseTestDate) {
