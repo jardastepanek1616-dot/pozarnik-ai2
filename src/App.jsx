@@ -7,7 +7,7 @@ import React, {
 
 import "./styles.css";
 import AuthScreen from "./AuthScreen";
-import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity } from "./supabase";
+import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -184,6 +184,7 @@ function App() {
   const [workspaceReady, setWorkspaceReady] = useState(false);
   const [syncError, setSyncError] = useState("");
   const [workspaceProfile, setWorkspaceProfile] = useState(null);
+  const [organizationInfo, setOrganizationInfo] = useState({ companyName: "", ico: "", dic: "", address: "", phone: "", email: "", website: "" });
   const [activityLogs, setActivityLogs] = useState([]);
 
   async function recordActivity(action, entityType, entityId, entityLabel, details = {}) {
@@ -201,6 +202,8 @@ function App() {
     setSyncError("");
     const workspace = await loadWorkspace(session);
     setWorkspaceProfile(workspace.profile);
+    const companySettings = await getOrganizationSettings(session, workspace.profile.organization_id);
+    setOrganizationInfo(companySettings);
     setActivityLogs(workspace.activityLogs || []);
     if (workspace.isEmpty) {
       const starter = { customers: initialCustomers, objects: initialObjects, stock: initialStock, maintenance: initialMaintenance, retired: initialRetired };
@@ -2242,6 +2245,11 @@ function App() {
               totalHydrants={totalHydrants}
               activeFaults={activeFaults}
               activityLogs={activityLogs}
+              organizationInfo={organizationInfo}
+              onSaveOrganizationInfo={async (settings) => {
+                const saved = await updateOrganizationSettings(authSession, workspaceProfile.organization_id, settings);
+                setOrganizationInfo(saved);
+              }}
               onQrLabels={() =>
                 setShowQrLabels(
                   true
@@ -2505,6 +2513,7 @@ function App() {
         const dateLabel = Number.isNaN(completedDate.getTime()) ? "—" : completedDate.toLocaleDateString("cs-CZ");
         const timeLabel = Number.isNaN(completedDate.getTime()) ? "" : completedDate.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
         const technician = workspaceProfile?.display_name || authSession?.user?.email || "—";
+        const company = organizationInfo || {};
         return (
           <section className="print-report" style={{ display: "none", background: "#fff", color: "#172033", fontFamily: "Arial, Helvetica, sans-serif", fontSize: 11 }}>
             <style>{`
@@ -2547,6 +2556,19 @@ function App() {
                 </div>
                 <div className="pa-print-number">ČÍSLO PROTOKOLU<strong>{report.sessionId || "—"}</strong></div>
               </div>
+
+              {(company.companyName || company.ico || company.dic || company.address || company.phone || company.email || company.website) && <div className="pa-print-section">
+                <h2>Dodavatel / servisní organizace</h2>
+                <table className="pa-print-meta"><tbody>
+                  {company.companyName && <tr><td>Firma</td><td><strong>{company.companyName}</strong></td></tr>}
+                  {company.ico && <tr><td>IČO</td><td>{company.ico}</td></tr>}
+                  {company.dic && <tr><td>DIČ</td><td>{company.dic}</td></tr>}
+                  {company.address && <tr><td>Sídlo</td><td>{company.address}</td></tr>}
+                  {company.phone && <tr><td>Telefon</td><td>{company.phone}</td></tr>}
+                  {company.email && <tr><td>E-mail</td><td>{company.email}</td></tr>}
+                  {company.website && <tr><td>Web</td><td>{company.website}</td></tr>}
+                </tbody></table>
+              </div>}
 
               <div className="pa-print-section">
                 <h2>Identifikace objektu</h2>
@@ -5447,6 +5469,8 @@ function MoreScreen({
   totalHydrants,
   activeFaults,
   activityLogs = [],
+  organizationInfo = {},
+  onSaveOrganizationInfo,
   onQrLabels,
   onBackup,
   onRestore,
@@ -5460,6 +5484,10 @@ function MoreScreen({
   const [expandedActivity, setExpandedActivity] = useState(null);
   const [restoreError, setRestoreError] = useState("");
   const [restoreBusy, setRestoreBusy] = useState(false);
+  const [companyForm, setCompanyForm] = useState({ companyName: "", ico: "", dic: "", address: "", phone: "", email: "", website: "" });
+  const [companySaving, setCompanySaving] = useState(false);
+  const [companyMessage, setCompanyMessage] = useState("");
+  useEffect(() => { setCompanyForm({ companyName: "", ico: "", dic: "", address: "", phone: "", email: "", website: "", ...organizationInfo }); }, [organizationInfo]);
 
   const allObjectDevices = objects.flatMap((object) => object.devices || []);
   const allFireExtinguishers = allObjectDevices.filter(
@@ -5523,6 +5551,17 @@ function MoreScreen({
   return (
     <>
       <h1>••• Více</h1>
+
+      <div style={{ ...cardStyle, marginBottom: 14 }}>
+        <div style={{ fontSize: 24 }}>🏢</div>
+        <b>Údaje servisní firmy</b>
+        <div style={smallStyle}>Tyto údaje se budou automaticky tisknout v hlavičce protokolu. Jsou společné pro celý pracovní prostor.</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 9, marginTop: 12 }}>
+          {[["companyName", "Název firmy"], ["ico", "IČO"], ["dic", "DIČ"], ["phone", "Telefon"], ["email", "E-mail"], ["website", "Webové stránky"], ["address", "Adresa sídla"]].map(([key, label]) => <label key={key} style={{ ...smallStyle, display: "grid", gap: 4, gridColumn: key === "address" ? "1 / -1" : undefined }}>{label}<input value={companyForm[key] || ""} onChange={(event) => setCompanyForm((current) => ({ ...current, [key]: event.target.value }))} placeholder={label} style={{ ...inputStyle, width: "100%", minWidth: 0 }} /></label>)}
+        </div>
+        <button disabled={companySaving} onClick={async () => { setCompanySaving(true); setCompanyMessage(""); try { await onSaveOrganizationInfo(companyForm); setCompanyMessage("Údaje firmy byly uloženy."); } catch (error) { setCompanyMessage(error.message || "Údaje se nepodařilo uložit."); } finally { setCompanySaving(false); } }} style={{ ...primaryButtonStyle, width: "100%", marginTop: 12, opacity: companySaving ? 0.65 : 1 }}>{companySaving ? "Ukládám…" : "Uložit údaje firmy"}</button>
+        {companyMessage && <div role="status" style={{ ...smallStyle, marginTop: 8, color: companyMessage.includes("uloženy") ? "#15803d" : "#b91c1c" }}>{companyMessage}</div>}
+      </div>
 
       <div style={{ ...cardStyle, marginBottom: 14 }}>
         <div style={{ fontSize: 24 }}>🕘</div>
