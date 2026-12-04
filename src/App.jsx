@@ -566,7 +566,7 @@ function App() {
     if (!selectedObject || !selectedDevice) return;
     setObjects((current) => current.map((object) => object.id === selectedObject.id
       ? { ...object, devices: object.devices.map((device) => device.id === selectedDevice.id
-          ? { ...device, pressureTestDate: data.pressureTestDate || "", pressureTestValidUntil: data.pressureTestValidUntil || "" }
+          ? { ...device, hydrantType: data.hydrantType ?? device.hydrantType ?? "", pressureTestDate: data.pressureTestDate || "", pressureTestValidUntil: data.pressureTestValidUntil || "" }
           : device) }
       : object));
     setShowEditDevice(false);
@@ -593,6 +593,7 @@ function App() {
       ),
 
       type: data.type,
+      hydrantType: data.hydrantType || "",
 
       serial:
         data.serial?.trim() ||
@@ -2348,7 +2349,7 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
           return <div key={month} style={{ marginTop: 14 }}>
             <b>{month}</b>
             {rows.map((item, rowIndex) => <div key={item.device.id + item.kind + rowIndex} style={{ ...card, background: "#f9fafb", marginTop: 7 }}>
-              <div style={{ fontWeight: 700 }}>{getDeviceIcon(item.device)} {item.device.id} · {item.kind}</div>
+              <div style={{ fontWeight: 700 }}>{getDeviceIcon(item.device)} {getDeviceIdentifier(item.device)} · {item.kind}</div>
               <div style={smallStyle}>{item.object.name}{item.object.address ? ` · ${item.object.address}` : ""}</div>
               <div style={smallStyle}>Umístění: {item.device.location || "—"} · {item.date}</div>
               {item.detail && <div style={smallStyle}>{item.detail}</div>}
@@ -2360,7 +2361,7 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
       <div style={card}>
         <b>🔧 Přístroje aktuálně na údržbě</b>
         {maintenanceItems.length === 0 ? <div style={mutedStyle}>Žádné přístroje nejsou aktuálně na údržbě.</div> : maintenanceItems.map((device) => <div key={device.id} style={{ ...card, background: "#f9fafb", marginTop: 8 }}>
-          <b>{getDeviceIcon(device)} {device.id}</b>
+          <b>{getDeviceIcon(device)} {getDeviceIdentifier(device)}</b>
           <div style={smallStyle}>{device.originalObjectName} · {device.originalLocation || device.location || "Bez umístění"}</div>
           <div style={smallStyle}>{device.maintenanceReason || "Údržba / tlaková zkouška (periodická)"}</div>
         </div>)}
@@ -2498,7 +2499,7 @@ function Dashboard({
                 marginTop: 10,
               }}
             >
-              <b>{getDeviceIcon(device)} {device.serial && device.manufactureYear ? `${device.serial}/${device.manufactureYear}` : device.serial || "Výrobní číslo neuvedeno"}</b>
+              <b>{getDeviceIcon(device)} {getDeviceIdentifier(device)}</b>
               <div style={smallStyle}>{object.name}</div>
               <div style={{ marginTop: 5, fontWeight: 700 }}>{label}</div>
               {kind === "KONEC ŽIVOTNOSTI" && (
@@ -3165,25 +3166,8 @@ function DeviceDetail({
               <b>{formatDate(device.nextCheck)}</b>
             </div>
 
-            <div>
-              Poslední tlaková zkouška:{" "}
-              <b>{formatDate(device.pressureTestDate)}</b>
-            </div>
-
-            <div>
-              Platnost tlakové zkoušky do:{" "}
-              <b>{formatDate(device.pressureTestValidUntil)}</b>
-            </div>
-
-            <div>
-              Tlaková zkouška (periodická):{" "}
-              <b>
-                {
-                  device.nextPeriodicYear ||
-                  "—"
-                }
-              </b>
-            </div>
+            <div>Poslední tlaková zkouška: <b>{formatDate(device.pressureTestDate || (device.lastPeriodicYear ? `${device.lastPeriodicYear}-01-01` : ""))}</b></div>
+            <div>Příští tlaková zkouška: <b>{formatDate(device.pressureTestValidUntil || (device.nextPeriodicYear ? `${device.nextPeriodicYear}-01-01` : ""))}</b></div>
 
             <div>
               Konec životnosti:{" "}
@@ -3196,9 +3180,14 @@ function DeviceDetail({
             </div>
           </>
         )}
+        {isHydrant && <>
+          <div>Typ hydrantu: <b>{device.hydrantType || "Neuveden"}</b></div>
+          <div>Poslední tlaková zkouška hadice: <b>{formatDate(device.pressureTestDate)}</b></div>
+          <div>Příští tlaková zkouška hadice: <b>{formatDate(device.pressureTestValidUntil)}</b></div>
+        </>}
       </div>
 
-      <div style={{ ...cardStyle, padding: 18, marginTop: 12 }}>
+      {!isHydrant && <div style={{ ...cardStyle, padding: 18, marginTop: 12 }}>
         <b style={{ fontSize: 18 }}>QR identifikace</b>
         <div style={{ display: "grid", justifyItems: "center", gap: 8, paddingTop: 14 }}>
           <QRCodeSVG value={getQrUrl(device.id)} size={176} includeMargin />
@@ -3208,7 +3197,7 @@ function DeviceDetail({
           </span>
           <span style={{ ...smallStyle, textAlign: "center" }}>Interní ID: {device.id}</span>
         </div>
-      </div>
+      </div>}
 
       <div style={{ ...cardStyle, padding: 16 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
@@ -3223,7 +3212,7 @@ function DeviceDetail({
             <span style={{ fontSize: 20, opacity: .7 }}>›</span>
           </button>
 
-          {!isHydrant && <>
+          <>
             <div style={{ margin: "8px 2px 1px", color: "#64748b", fontSize: 11, fontWeight: 800, letterSpacing: ".07em" }}>EVIDENCE A SERVIS</div>
             <button onClick={() => onEditPressureTest()} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left" }}>
               <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 11, background: "#eff6ff", color: "#2563eb", display: "grid", placeItems: "center" }}><UiIcon name="pressure" size={22} /></span>
@@ -3251,7 +3240,7 @@ function DeviceDetail({
               <span style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: 12, background: "#dcfce7", display: "grid", placeItems: "center" }}><UiIcon name="replace" size={23} /></span>
               <span style={{ flex: 1, display: "grid", gap: 2 }}><span style={{ fontSize: 15, fontWeight: 750 }}>Vyměnit za kus ze skladu</span><span style={{ fontSize: 12, color: "#3f7654", fontWeight: 450 }}>Vybrat konkrétní náhradní přístroj</span></span><span style={{ fontSize: 20, opacity: .65 }}>›</span>
             </button>
-          </>}
+          </>
 
           <div style={{ margin: "8px 2px 1px", color: "#64748b", fontSize: 11, fontWeight: 800, letterSpacing: ".07em" }}>OSTATNÍ</div>
           <button onClick={onRetire} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 58, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left", color: "#b91c1c", background: "#fff7f7", border: "1px solid #fecaca" }}>
@@ -4094,24 +4083,10 @@ function QrDeviceResultModal({
             "center",
         }}
       >
-        <QRCodeSVG
-          value={getQrUrl(
-            device.id
-          )}
-          size={150}
-          includeMargin
-        />
-
-        <div
-          style={
-            smallStyle
-          }
-        >
-          QR ID:{" "}
-          {
-            device.id
-          }
-        </div>
+        {device.type !== "HYDRANT" && <>
+          <QRCodeSVG value={getQrUrl(device.id)} size={150} includeMargin />
+          <div style={smallStyle}>QR ID: {device.id}</div>
+        </>}
       </div>
 
       {source ===
@@ -4526,11 +4501,7 @@ function StockScreen({
                     smallStyle
                   }
                 >
-                  Výrobní číslo:{" "}
-                  {
-                    item.serial ||
-                    "—"
-                  }
+                  {getDeviceIdentifier(item)}
                 </div>
 
                 <div
@@ -4538,11 +4509,7 @@ function StockScreen({
                     smallStyle
                   }
                 >
-                  Rok výroby:{" "}
-                  {
-                    item.manufactureYear ||
-                    "—"
-                  }
+
                 </div>
 
                 <button
@@ -6043,6 +6010,7 @@ function AddDeviceModal({
     useState(
       "PRASKOVY"
     );
+  const [hydrantType, setHydrantType] = useState("Vnitřní – tvarově stálá hadice");
 
   const [serial, setSerial] =
     useState("");
@@ -6095,6 +6063,7 @@ function AddDeviceModal({
       manufactureYear,
       pressureTestDate,
       pressureTestValidUntil,
+      hydrantType,
       location,
       note,
     });
@@ -6150,6 +6119,10 @@ function AddDeviceModal({
 
       {isHydrant ? (
         <>
+          <label style={labelStyle}>Typ hydrantu / hadicového systému</label>
+          <select value={hydrantType} onChange={(e) => setHydrantType(e.target.value)} style={inputStyle}>
+            <option>Vnitřní – tvarově stálá hadice</option><option>Vnitřní – zploštělá hadice</option><option>Vnější – nadzemní</option><option>Vnější – podzemní</option><option>Suchovod</option><option>Jiný / dle dokumentace</option>
+          </select>
           <label
             style={
               labelStyle
@@ -6168,10 +6141,12 @@ function AddDeviceModal({
               )
             }
             placeholder="Např. 1"
-            style={
-              inputStyle
-            }
+            style={inputStyle}
           />
+          <label style={labelStyle}>Poslední tlaková zkouška hadice</label>
+          <input type="date" value={pressureTestDate} onChange={(e) => setPressureTestDate(e.target.value)} style={inputStyle} />
+          <label style={labelStyle}>Příští tlaková zkouška hadice</label>
+          <input type="date" value={pressureTestValidUntil} onChange={(e) => setPressureTestValidUntil(e.target.value)} style={inputStyle} />
         </>
       ) : (
         <>
@@ -6230,7 +6205,7 @@ function AddDeviceModal({
           </label>
           <input type="date" value={pressureTestDate} onChange={(e) => setPressureTestDate(e.target.value)} style={inputStyle} />
 
-          <label style={labelStyle}>Platnost tlakové zkoušky do</label>
+          <label style={labelStyle}>{device.type === "HYDRANT" ? "Příští tlaková zkouška hadice" : "Příští tlaková zkouška"}</label>
           <input type="date" value={pressureTestValidUntil} onChange={(e) => setPressureTestValidUntil(e.target.value)} style={inputStyle} />
 
           <label
@@ -6323,13 +6298,13 @@ function AddDeviceModal({
 
 
 function EditPressureTestModal({ device, onClose, onSave }) {
-  const [pressureTestDate, setPressureTestDate] = useState(device.pressureTestDate || "");
-  const [pressureTestValidUntil, setPressureTestValidUntil] = useState(device.pressureTestValidUntil || "");
+  const [pressureTestDate, setPressureTestDate] = useState(device.pressureTestDate || (device.lastPeriodicYear ? `${device.lastPeriodicYear}-01-01` : ""));
+  const [pressureTestValidUntil, setPressureTestValidUntil] = useState(device.pressureTestValidUntil || (device.nextPeriodicYear ? `${device.nextPeriodicYear}-01-01` : ""));
 
   return (
     <Modal>
       <ModalHeader title="✏️ Tlaková zkouška" subtitle={device.id} onClose={onClose} />
-      <label style={labelStyle}>Datum poslední tlakové zkoušky</label>
+      <label style={labelStyle}>{device.type === "HYDRANT" ? "Poslední tlaková zkouška hadice" : "Poslední tlaková zkouška"}</label>
       <input type="date" value={pressureTestDate} onChange={(e) => setPressureTestDate(e.target.value)} style={inputStyle} />
       <label style={labelStyle}>Platnost tlakové zkoušky do</label>
       <input type="date" value={pressureTestValidUntil} onChange={(e) => setPressureTestValidUntil(e.target.value)} style={inputStyle} />
@@ -6946,7 +6921,7 @@ function DeviceRow({
         }}
       >
         <div style={{ fontSize: 16, lineHeight: 1.3, overflowWrap: "anywhere" }}>
-          <b>{device.id}</b>
+          <b>{getDeviceIdentifier(device)}</b>
         </div>
 
         <div style={{ ...smallStyle, marginTop: 5 }}>
@@ -7251,6 +7226,12 @@ function EmptyBox({
 /* =========================================================
    POMOCNÉ FUNKCE
 ========================================================= */
+
+function getDeviceIdentifier(device) {
+  if (!device) return "—";
+  if (device.serial && device.manufactureYear) return `${device.serial}/${device.manufactureYear}`;
+  return device.serial || (device.manufactureYear ? String(device.manufactureYear) : device.id || "—");
+}
 
 function getDeviceIcon(
   device
