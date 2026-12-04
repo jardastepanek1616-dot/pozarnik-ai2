@@ -6225,7 +6225,7 @@ function AddDeviceModal({
           </label>
           <input type="date" value={pressureTestDate} onChange={(e) => setPressureTestDate(e.target.value)} style={inputStyle} />
 
-          <label style={labelStyle}>{device.type === "HYDRANT" ? "Příští tlaková zkouška hadice" : "Příští tlaková zkouška"}</label>
+          <label style={labelStyle}>Příští tlaková zkouška</label>
           <input type="date" value={pressureTestValidUntil} onChange={(e) => setPressureTestValidUntil(e.target.value)} style={inputStyle} />
 
           <label
