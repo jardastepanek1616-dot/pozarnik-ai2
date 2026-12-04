@@ -14,7 +14,7 @@ import hasicakPraskovy from "./assets/hasicak-praskovy.png";
 import hasicakVodni from "./assets/hasicak-vodni.png";
 import hydrantImage from "./assets/hydrant.png";
 
-// Vlastní 3D navigační ikony Požárník AI (průhledné PNG)
+// Vlastní 3D navigační ikony Požárník (průhledné PNG)
 import navPrehled from "./assets/nav-icons/prehled.png";
 import navObjekty from "./assets/nav-icons/objekty.png";
 import navSklad from "./assets/nav-icons/sklad.png";
@@ -1687,7 +1687,7 @@ function App() {
      RENDER
   ======================================================= */
 
-  if (!authReady) return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", color: "#64748b" }}>Načítám Požárník AI…</div>;
+  if (!authReady) return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", color: "#64748b" }}>Načítám Požárník…</div>;
   if (!authSession) return <AuthScreen onAuthenticated={initializeSession} />;
 
   return (
@@ -1728,7 +1728,7 @@ function App() {
                 fontSize: 21,
               }}
             >
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 9, color: "#dc2626" }}><UiIcon name="extinguisher" size={29} /> Požárník AI</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 9, color: "#dc2626" }}><UiIcon name="extinguisher" size={29} /> Požárník</span>
             </b>
 
             <div
