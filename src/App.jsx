@@ -2369,7 +2369,7 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
       <div style={card}>
         <b>📦 Přístroje k objednání / vyřízení</b>
         {orderItems.length === 0 ? <div style={mutedStyle}>Zatím nejsou žádné ručně sledované objednávky. Automatické návrhy výměn jsou uvedené výše v plánu.</div> : orderItems.map(({ object, device }) => <div key={device.id} style={{ ...card, background: "#f9fafb", marginTop: 8 }}>
-          <b>{getDeviceIcon(device)} {device.id}</b>
+          <b>{getDeviceIcon(device)} {getDeviceIdentifier(device)}</b>
           <div style={smallStyle}>{object.name} · {device.location || "Bez umístění"}</div>
           <select value={device.orderStatus} onChange={(e) => onOrderStatusChange(device.id, e.target.value)} style={selectStyle}>
             <option value="TO_ORDER">Čeká na objednání</option>
@@ -3716,7 +3716,7 @@ function QrDeviceResultModal({
             )
           }{" "}
           {
-            device.id
+            getDeviceIdentifier(device)
           }
         </div>
 
@@ -3738,10 +3738,7 @@ function QrDeviceResultModal({
               smallStyle
             }
           >
-            Výrobní číslo:{" "}
-            {
-              device.serial
-            }
+            Výrobní číslo / rok výroby: {getDeviceIdentifier(device)}
           </div>
         )}
 
@@ -4463,9 +4460,7 @@ function StockScreen({
                       item
                     )
                   }{" "}
-                  {
-                    item.id
-                  }
+                  {getDeviceIdentifier(item)}
                 </b>
 
                 <div
@@ -4768,9 +4763,7 @@ function MaintenanceTab({
           >
             <b>
               🔧{" "}
-              {
-                item.id
-              }
+              {getDeviceIdentifier(item)}
             </b>
 
             <div
@@ -6909,7 +6902,7 @@ function DeviceRow({
         </div>
 
         <div style={{ ...smallStyle, marginTop: 5 }}>
-          {getTypeName(device.type)}
+          {device.type === "HYDRANT" ? device.hydrantType || "Hydrant – typ neuveden" : getTypeName(device.type)}
           {" • "}
           {device.location || "Bez umístění"}
         </div>
