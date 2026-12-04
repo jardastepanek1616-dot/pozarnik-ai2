@@ -58,13 +58,9 @@ import {
    QR
 ========================================================= */
 
-const PRODUCTION_URL =
-  "https://pozarnik-ai2.pages.dev";
-
 function getQrUrl(deviceId) {
-  return `${PRODUCTION_URL}/device/${encodeURIComponent(
-    deviceId
-  )}`;
+  const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://pozarnik-ai2.pages.dev";
+  return `${baseUrl}/device/${encodeURIComponent(deviceId)}`;
 }
 
 function getIdFromQrValue(value) {
@@ -3413,6 +3409,8 @@ function QRScannerModal({
 
   const [error, setError] =
     useState("");
+  const [scanStatus, setScanStatus] =
+    useState("Spouštím kameru…");
 
   useEffect(() => {
     onDetectedRef.current =
@@ -3424,6 +3422,11 @@ function QRScannerModal({
 
     const reader =
       new BrowserMultiFormatReader();
+
+    if (!videoRef.current) {
+      setError("Nepodařilo se připravit obraz z kamery. Zavři skener a zkus ho otevřít znovu.");
+      return () => { active = false; };
+    }
 
     reader
       .decodeFromConstraints(
@@ -3446,26 +3449,31 @@ function QRScannerModal({
               controls;
           }
 
-          if (
-            result &&
-            active &&
-            !detectedRef.current
-          ) {
+          if (result && active && !detectedRef.current) {
             detectedRef.current =
               true;
 
             controlsRef.current?.stop();
 
-            onDetectedRef.current(
-              result.getText()
-            );
+            setScanStatus("QR kód načten, otevírám zařízení…");
+            onDetectedRef.current(result.getText());
+          } else if (active) {
+            setScanStatus("Kamera běží – namiř ji na QR štítek a chvíli ji podrž.");
           }
         }
       )
-      .catch(() => {
+      .then((controls) => {
+        if (active && controls) controlsRef.current = controls;
+        else controls?.stop();
+      })
+      .catch((cameraError) => {
         if (active) {
           setError(
-            "Nepodařilo se zapnout kameru. Zkontroluj oprávnění pro kameru."
+            cameraError?.name === "NotAllowedError"
+              ? "Přístup ke kameře je zamítnutý. Povol Požárníkovi kameru v nastavení Safari."
+              : cameraError?.name === "NotFoundError"
+              ? "Telefon nenašel dostupnou kameru."
+              : "Nepodařilo se zapnout kameru. Zkontroluj oprávnění a zkus skener otevřít znovu."
           );
         }
       });
@@ -3660,7 +3668,7 @@ function QRScannerModal({
                 fontSize: 13,
               }}
             >
-              Kamera se používá pouze pro načtení QR kódu.
+              {scanStatus} Kamera se používá pouze pro načtení QR kódu.
             </div>
           )}
         </div>
