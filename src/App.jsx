@@ -3137,23 +3137,7 @@ function DeviceDetail({
             </div>
 
             <div>
-              Výrobní číslo:{" "}
-              <b>
-                {
-                  device.serial ||
-                  "—"
-                }
-              </b>
-            </div>
-
-            <div>
-              Rok výroby:{" "}
-              <b>
-                {
-                  device.manufactureYear ||
-                  "—"
-                }
-              </b>
+              Výrobní číslo / rok výroby: <b>{getDeviceIdentifier(device)}</b>
             </div>
 
             <div>
