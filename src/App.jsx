@@ -581,6 +581,9 @@ function App() {
         deviceId: device.id,
         identifier: getDeviceIdentifier(device),
         type: device.type === "HYDRANT" ? "Hydrant" : getTypeName(device.type),
+        manufacturer: device.manufacturer || "",
+        size: device.size || device.weight || "",
+        hydrantType: device.hydrantType || device.diameter || "",
         location: device.location || "",
         serial: device.serial || "",
         result: historyItem?.result || "VÝSLEDEK CHYBÍ",
@@ -2615,13 +2618,13 @@ function App() {
               <div className="pa-print-section"><h2>1.1 OSAZENÍ POŽÁRNÍCH HYDRANTŮ</h2>
                 <table className="pa-print-meta"><thead><tr><td><b>Typ hydrantu</b></td><td><b>Množství</b></td></tr></thead><tbody>
                   {["D25","C52"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant") && String(item.identifier || "").toUpperCase().includes(kind)).length}</td></tr>)}
-                  <tr><td><b>Celkem hydrantů</b></td><td><b>{report.results.filter((item) => item.type === "HYDRANT").length}</b></td></tr>
+                  <tr><td><b>Celkem hydrantů</b></td><td><b>{report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant")).length}</b></td></tr>
                 </tbody></table>
               </div>
               <div className="pa-print-section"><h2>1.2 OSAZENÍ HASICÍCH PŘÍSTROJŮ</h2>
                 <table className="pa-print-meta"><thead><tr><td><b>Typ hasicího přístroje</b></td><td><b>Množství</b></td></tr></thead><tbody>
                   {["PRÁŠKOVÝ","VODNÍ","SNĚHOVÝ"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant") && String(item.type || "").toUpperCase().includes(kind)).length}</td></tr>)}
-                  <tr><td><b>Celkem hasicích přístrojů</b></td><td><b>{report.results.filter((item) => item.type !== "HYDRANT").length}</b></td></tr>
+                  <tr><td><b>Celkem hasicích přístrojů</b></td><td><b>{report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant")).length}</b></td></tr>
                 </tbody></table>
               </div>
               <div className="pa-print-section">
@@ -2639,8 +2642,8 @@ function App() {
                 <div className="pa-print-section"><h2>3. ZÁVĚR</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.conclusion || "Závěr nebyl doplněn."}</div></div>
               </section>
               <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
-                <table className="pa-print-meta"><thead><tr><td><b>Označení</b></td><td><b>Typ</b></td><td><b>Výrobní číslo</b></td><td><b>Umístění</b></td><td><b>Výsledek</b></td></tr></thead><tbody>
-                  {report.results.filter((item) => item.type !== "HYDRANT").map((item, index) => <tr key={item.deviceId || index}><td>{item.identifier || "—"}</td><td>{item.type || "—"}</td><td>{item.serial || "—"}</td><td>{item.location || "—"}</td><td>{item.result || "—"}</td></tr>)}
+                <table className="pa-print-meta"><thead><tr><td><b>Označení</b></td><td><b>Typ / velikost</b></td><td><b>Výrobce / výrobní číslo</b></td><td><b>Umístění</b></td><td><b>Výsledek</b></td></tr></thead><tbody>
+                  {report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant")).map((item, index) => <tr key={item.deviceId || index}><td>{item.identifier || "—"}</td><td>{item.type || "—"} {item.size || ""}</td><td>{item.manufacturer || "—"} / {item.serial || "—"}</td><td>{item.location || "—"}</td><td>{item.result || "—"}</td></tr>)}
                 </tbody></table>
                 <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
               </div>
