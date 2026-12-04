@@ -2598,6 +2598,9 @@ function App() {
                 </div>
               </div>
 
+              {report.comment && <div className="pa-print-section"><h2>2. KOMENTÁŘ</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.comment}</div></div>}
+              {report.conclusion && <div className="pa-print-section"><h2>3. ZÁVĚR</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.conclusion}</div></div>}
+
               <div className="pa-print-section">
                 <h2>Detailní výsledky kontroly</h2>
                 {report.results.map((item, index) => {
