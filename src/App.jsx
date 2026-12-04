@@ -3156,12 +3156,13 @@ function DeviceDetail({
             </div>
 
             <div>
+              Poslední kontrola:{" "}
+              <b>{formatDate(device.lastCheck)}</b>
+            </div>
+
+            <div>
               Další kontrola:{" "}
-              <b>
-                {formatDate(
-                  device.nextCheck
-                )}
-              </b>
+              <b>{formatDate(device.nextCheck)}</b>
             </div>
 
             <div>
