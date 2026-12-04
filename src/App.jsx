@@ -251,7 +251,7 @@ function App() {
       window.clearTimeout(timer);
       window.removeEventListener("afterprint", handleAfterPrint);
     };
-  }, [printReportObjectId]);
+  }, [printReportObjectId, printReportSnapshot]);
 
   const [selectedDeviceId, setSelectedDeviceId] =
     useState(null);
