@@ -1792,7 +1792,7 @@ function App() {
                 console.warn("Zvuk skeneru není dostupný:", error);
               }
               setShowScanner(true);
-            }
+            }}
             style={
               qrScanButtonStyle
             }
