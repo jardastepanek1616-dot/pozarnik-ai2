@@ -6191,7 +6191,7 @@ function ReportsScreen({ objects, onSaveReport, onPrintReport }) {
             {report.comment && <p style={{ whiteSpace: "pre-wrap" }}>{report.comment}</p>}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
               <button type="button" className="pa-report-print" onClick={() => onPrintReport(report.object.id, report)}>📄 Otevřít / tisk PDF</button>
-              <button type="button" className="pa-report-print" onClick={() => setEditing({ objectId: report.object.id, reportId: report.id, draft: { comment: report.comment || "", conclusion: report.conclusion || "", results: (report.results || []).map((item) => ({ ...item, faults: Array.isArray(item.faults) ? item.faults.join(", ") : item.faults || "" })) } })}>✏️ Upravit protokol</button>
+              <button type="button" className="pa-report-print" onClick={() => setEditing({ objectId: report.object.id, reportId: report.id, draft: { comment: report.comment || "", conclusion: report.conclusion || "", documentsPresented: report.documentsPresented || "", waterSupplySource: report.waterSupplySource || "", dryRiser: report.dryRiser || "", externalWaterPoint: report.externalWaterPoint || "", inspectionPeriod: report.inspectionPeriod || "", nextInspection: report.nextInspection || "", results: (report.results || []).map((item) => ({ ...item, faults: Array.isArray(item.faults) ? item.faults.join(", ") : item.faults || "" })) } })}>✏️ Upravit protokol</button>
             </div>
           </article>)}
         </div>
@@ -6199,6 +6199,13 @@ function ReportsScreen({ objects, onSaveReport, onPrintReport }) {
       {editing && <div className="pa-report-editor-backdrop"><div className="pa-report-editor">
         <h2>Upravit protokol</h2>
         <p>Úpravy se ukládají do kopie protokolu. Původní historie jednotlivých zařízení zůstává beze změny.</p>
+        <h3>Základní údaje protokolu</h3>
+        <label>Předložené podklady</label><textarea value={editing.draft.documentsPresented} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, documentsPresented: e.target.value } }))} placeholder="Např. požárně bezpečnostní řešení, předchozí zpráva…" />
+        <label>Zdroj zásobování vodou</label><input value={editing.draft.waterSupplySource} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, waterSupplySource: e.target.value } }))} />
+        <label>Suchovod</label><input value={editing.draft.dryRiser} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, dryRiser: e.target.value } }))} />
+        <label>Vnější odběrné místo</label><input value={editing.draft.externalWaterPoint} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, externalWaterPoint: e.target.value } }))} />
+        <label>Termín provedení kontroly</label><input value={editing.draft.inspectionPeriod} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, inspectionPeriod: e.target.value } }))} placeholder="Např. 04/2026" />
+        <label>Termín příští kontroly</label><input value={editing.draft.nextInspection} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, nextInspection: e.target.value } }))} placeholder="Např. 04/2027" />
         <label>Komentář technika</label>
         <textarea value={editing.draft.comment} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, comment: e.target.value } }))} placeholder="Popiš průběh kontroly, stav zařízení, zjištění a doporučení…" />
         <label>Závěr</label>
