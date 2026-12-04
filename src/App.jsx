@@ -2071,6 +2071,7 @@ function App() {
               onCancelInspection={() => cancelObjectInspection(selectedObject.id)}
               onFinishInspection={() => finishObjectInspection(selectedObject.id)}
               onScanInspectionQr={() => setShowScanner(true)}
+              onPrintReport={() => setPrintReportObjectId(selectedObject.id)}
             />
           )}
 
@@ -3039,6 +3040,7 @@ function ObjectDetail({
   onCancelInspection,
   onFinishInspection,
   onScanInspectionQr,
+  onPrintReport,
 }) {
   const extinguishers =
     object.devices.filter(
@@ -3120,6 +3122,12 @@ function ObjectDetail({
           text="hydrantů"
         />
       </div>
+
+      {object.lastObjectInspection?.results?.length > 0 && (
+        <button onClick={onPrintReport} style={{ ...secondaryButtonStyle, width: "100%", marginBottom: 12 }}>
+          📄 Vytisknout poslední protokol / uložit PDF
+        </button>
+      )}
 
       {object.inspectionSession ? (
         <div style={{ ...cardStyle, marginBottom: 18, border: "2px solid #2563eb" }}>
