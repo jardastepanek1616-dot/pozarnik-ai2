@@ -2614,13 +2614,13 @@ function App() {
               </div>
               <div className="pa-print-section"><h2>1.1 OSAZENÍ POŽÁRNÍCH HYDRANTŮ</h2>
                 <table className="pa-print-meta"><thead><tr><td><b>Typ hydrantu</b></td><td><b>Množství</b></td></tr></thead><tbody>
-                  {["D25","C52"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => item.type === "HYDRANT" && String(item.identifier || "").toUpperCase().includes(kind)).length}</td></tr>)}
+                  {["D25","C52"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant") && String(item.identifier || "").toUpperCase().includes(kind)).length}</td></tr>)}
                   <tr><td><b>Celkem hydrantů</b></td><td><b>{report.results.filter((item) => item.type === "HYDRANT").length}</b></td></tr>
                 </tbody></table>
               </div>
               <div className="pa-print-section"><h2>1.2 OSAZENÍ HASICÍCH PŘÍSTROJŮ</h2>
                 <table className="pa-print-meta"><thead><tr><td><b>Typ hasicího přístroje</b></td><td><b>Množství</b></td></tr></thead><tbody>
-                  {["PRÁŠKOVÝ","VODNÍ","SNĚHOVÝ"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => item.type !== "HYDRANT" && String(item.type || "").toUpperCase().includes(kind)).length}</td></tr>)}
+                  {["PRÁŠKOVÝ","VODNÍ","SNĚHOVÝ"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant") && String(item.type || "").toUpperCase().includes(kind)).length}</td></tr>)}
                   <tr><td><b>Celkem hasicích přístrojů</b></td><td><b>{report.results.filter((item) => item.type !== "HYDRANT").length}</b></td></tr>
                 </tbody></table>
               </div>
