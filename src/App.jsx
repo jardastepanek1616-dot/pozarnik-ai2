@@ -1723,12 +1723,6 @@ function App() {
 
   return (
     <div className="pozarnik-app" style={pageStyle}>
-      <div style={{ position: "fixed", top: 10, right: 12, zIndex: 1000, display: "flex", alignItems: "center", gap: 8 }}>
-        {syncError && <span role="alert" style={{ background: "#fee2e2", color: "#991b1b", borderRadius: 9, padding: "8px 10px", fontSize: 12, maxWidth: 190 }}>{syncError}</span>}
-        <span style={{ background: "#f1f5f9", borderRadius: 9, padding: "8px 10px", fontSize: 12, color: "#334155", fontWeight: 700 }}>{workspaceProfile?.display_name || authSession.user.email}</span>
-        <button onClick={async () => { try { const code=await createWorkspaceInvite(authSession); alert("Pozvánkový kód (platí 14 dní):\n\n"+code+"\n\nPošli ho kolegovi. Ať zvolí „Mám pozvánku do firmy“."); } catch(e) { alert(e.message || "Pozvánku se nepodařilo vytvořit."); } }} style={{ border: "1px solid #bfdbfe", borderRadius: 10, padding: "8px 10px", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700 }}>+ Pozvat</button>
-        <button onClick={async () => { await signOut(); setAuthSession(null); setWorkspaceProfile(null); setWorkspaceReady(false); setCustomers([]); setObjects([]); setStock([]); setMaintenance([]); setRetired([]); }} style={{ border: "1px solid #d1d5db", borderRadius: 10, padding: "8px 12px", background: "#fff", color: "#334155", fontWeight: 700 }}>Odhlásit</button>
-      </div>
       <style>{`@media (min-width: 960px) {
         .pozarnik-app { padding-left: 230px; }
         .pozarnik-app .pozarnik-nav { top: 0; bottom: 0; right: auto; width: 230px; height: 100vh; flex-direction: column; justify-content: flex-start; padding: 110px 12px 18px; gap: 7px; background: #14243c; border: 0; box-sizing: border-box; }
@@ -1789,6 +1783,12 @@ function App() {
             </span>
           </button>
         </div>
+      <div style={{ position: "static", display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+        {syncError && <span role="alert" style={{ background: "#fee2e2", color: "#991b1b", borderRadius: 9, padding: "8px 10px", fontSize: 12, maxWidth: 190 }}>{syncError}</span>}
+        <span style={{ background: "#f1f5f9", borderRadius: 9, padding: "8px 10px", fontSize: 12, color: "#334155", fontWeight: 700, maxWidth: 170, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{workspaceProfile?.display_name || authSession.user.email}</span>
+        <button onClick={async () => { try { const code=await createWorkspaceInvite(authSession); alert("Pozvánkový kód (platí 14 dní):\n\n"+code+"\n\nPošli ho kolegovi. Ať zvolí „Mám pozvánku do firmy“."); } catch(e) { alert(e.message || "Pozvánku se nepodařilo vytvořit."); } }} style={{ border: "1px solid #bfdbfe", borderRadius: 10, padding: "8px 10px", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700 }}>+ Pozvat</button>
+        <button onClick={async () => { await signOut(); setAuthSession(null); setWorkspaceProfile(null); setWorkspaceReady(false); setCustomers([]); setObjects([]); setStock([]); setMaintenance([]); setRetired([]); }} style={{ border: "1px solid #d1d5db", borderRadius: 10, padding: "8px 12px", background: "#fff", color: "#334155", fontWeight: 700 }}>Odhlásit</button>
+      </div>
       </header>
 
       {/* MAIN */}
