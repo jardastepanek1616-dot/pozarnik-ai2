@@ -2061,6 +2061,7 @@ function App() {
               totalExtinguishers={totalExtinguishers}
               totalHydrants={totalHydrants}
               activeFaults={activeFaults}
+              activityLogs={activityLogs}
               onQrLabels={() =>
                 setShowQrLabels(
                   true
@@ -5222,6 +5223,7 @@ function MoreScreen({
   totalExtinguishers,
   totalHydrants,
   activeFaults,
+  activityLogs = [],
   onQrLabels,
   onBackup,
   onRestore,
