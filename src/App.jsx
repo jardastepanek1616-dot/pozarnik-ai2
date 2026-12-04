@@ -6110,30 +6110,12 @@ function ControlsScreen({
 
 function ReportsScreen({ objects, onSaveReport, onPrintReport }) {
   const [editing, setEditing] = useState(null);
-  const reports = [];
   const objectReports = [];
   (objects || []).forEach((object) => {
     const saved = Array.isArray(object.objectInspectionReports) ? object.objectInspectionReports : (object.lastObjectInspection ? [object.lastObjectInspection] : []);
     saved.forEach((report) => objectReports.push({ ...report, id: report.id || report.sessionId, object }));
   });
   objectReports.sort((a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0));
-
-  objects.forEach((object) => {
-    (object.devices || []).forEach((device) => {
-      (device.history || []).forEach((history, index) => {
-        reports.push({
-          ...history,
-          id: history.id || `${object.id}-${device.id}-${index}`,
-          device,
-          object,
-        });
-      });
-    });
-  });
-
-  reports.sort(
-    (a, b) => new Date(b.date) - new Date(a.date)
-  );
 
   return (
     <div className="pa-reports">
@@ -6143,17 +6125,11 @@ function ReportsScreen({ objects, onSaveReport, onPrintReport }) {
         <div>
           <b>📋 Protokoly objektů</b>
           <div style={{ color: "#687386", fontSize: 13, marginTop: 5 }}>
-            Celkem protokolů: {objectReports.length} · Záznamy zařízení: {reports.length}
+            Celkem protokolů: {objectReports.length}
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="pa-report-print"
-        >
-          🖨️ Tisk / Uložit PDF
-        </button>
+
       </div>
 
       {objectReports.length === 0 ? (
@@ -6197,36 +6173,7 @@ function ReportsScreen({ objects, onSaveReport, onPrintReport }) {
           <button type="button" onClick={() => { const updates = { ...editing.draft, results: editing.draft.results.map((item) => ({ ...item, faults: String(item.faults || "").split(",").map((part) => part.trim()).filter(Boolean) })) }; onSaveReport(editing.objectId, editing.reportId, updates); setEditing(null); }}>Uložit změny</button>
         </div>
       </div></div>}
-      {reports.length > 0 && <section style={{ marginTop: 24 }}><h2>Jednotlivé záznamy kontrol</h2>
-        <div className="pa-report-list">
-          {reports.map((report) => (
-            <article className="pa-report-item" key={report.id}>
-              <div className="pa-report-date">
-                {formatDate(report.date)}
-              </div>
 
-              <h3>
-                {getDeviceIcon(report.device)}{" "}
-                {report.device.id}
-              </h3>
-
-              <div>
-                <b>Objekt:</b> {report.object.name}
-              </div>
-
-              <div>
-                <b>Zařízení:</b>{" "}
-                {report.device.type || "Neuvedeno"}
-              </div>
-
-              <div className="pa-report-result">
-                Výsledek: {report.result || "Neuvedeno"}
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-      </section>}
     </div>
   );
 }
