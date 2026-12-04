@@ -62,39 +62,41 @@ async function request(path,s,options={}) {
   if(!r.ok) { const d=await r.json().catch(()=>({})); throw new Error(d.message||d.details||"Práce s databází se nezdařila."); }
   if(r.status===204) return null; const t=await r.text(); return t?JSON.parse(t):null;
 }
-const rows=async(t,s)=>(await request(`${t}?select=*`,s))||[];
-const data=(r)=>r.data&&typeof r.data==="object"?r.data:{};
+const rows=async(t,s,orgId)=>(await request(t+"?select=*&organization_id=eq."+encodeURIComponent(orgId),s))||[];
+export async function getWorkspaceProfile(s) {
+  const rows = await request("organization_members?select=organization_id,display_name&limit=1", s);
+  if (!rows?.length) throw new Error("Účet zatím není připojený ke společné firmě.");
+  return rows[0];
+}
+export async function createWorkspaceInvite(s) { return request("rpc/create_workspace_invite",s,{method:"POST",body:"{}"}); }
+export async function joinWorkspace(s,code,name) { return request("rpc/join_workspace",s,{method:"POST",body:JSON.stringify({invite_code:code,member_name:name})}); }
 export async function loadWorkspace(s) {
-  const [cs,os,ds,ss,ms,rs]=await Promise.all(["customers","objects","devices","stock_items","maintenance_records","retired_devices"].map(t=>rows(t,s)));
+  const profile=await getWorkspaceProfile(s), orgId=profile.organization_id;
+  const [cs,os,ds,ss,ms,rs]=await Promise.all(["customers","objects","devices","stock_items","maintenance_records","retired_devices"].map(t=>rows(t,s,orgId)));
   const byObject=new Map();
   ds.forEach(r=>{const a=byObject.get(r.object_id)||[];a.push({...data(r),id:r.id});byObject.set(r.object_id,a);});
-  return {
-    customers:cs.map(r=>({...data(r),id:r.id,name:r.name})),
-    objects:os.map(r=>({...data(r),id:r.id,name:r.name,customerId:r.customer_id,address:r.address||"",devices:byObject.get(r.id)||[]})),
-    stock:ss.map(r=>({...data(r),id:r.id})), maintenance:ms.map(r=>({...data(r),id:r.id})), retired:rs.map(r=>({...data(r),id:r.id})),
-    isEmpty:cs.length+os.length+ds.length+ss.length+ms.length+rs.length===0
-  };
+  return {customers:cs.map(r=>({...data(r),id:r.id,name:r.name})),objects:os.map(r=>({...data(r),id:r.id,name:r.name,customerId:r.customer_id,address:r.address||"",devices:byObject.get(r.id)||[]})),stock:ss.map(r=>({...data(r),id:r.id})),maintenance:ms.map(r=>({...data(r),id:r.id})),retired:rs.map(r=>({...data(r),id:r.id})),profile,isEmpty:cs.length+os.length+ds.length+ss.length+ms.length+rs.length===0};
 }
-async function upsert(t,a,s) { if(a.length) await request(`${t}?on_conflict=user_id,id`,s,{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(a)}); }
-async function removeMissing(t,ids,s) {
-  const u=`user_id=eq.${encodeURIComponent(s.user.id)}`;
-  const f=ids.length?`&id=not.in.${encodeURIComponent(`(${ids.map(x=>`"${String(x).replaceAll('"',"")}"`).join(",")})`)}`:"";
-  await request(`${t}?${u}${f}`,s,{method:"DELETE",headers:{Prefer:"return=minimal"}});
+async function upsert(t,a,s) { if(a.length) await request(t+"?on_conflict=organization_id,id",s,{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(a)}); }
+async function removeMissing(t,ids,s,orgId) {
+  const u="organization_id=eq."+encodeURIComponent(orgId);
+  const f=ids.length?"&id=not.in."+encodeURIComponent("("+ids.map(x=>"\""+String(x).replaceAll("\"","")+"\"").join(",")+")"):"";
+  await request(t+"?"+u+f,s,{method:"DELETE",headers:{Prefer:"return=minimal"}});
 }
 let syncQueue = Promise.resolve();
 async function syncWorkspaceNow(s,w) {
-  const uid=s.user.id;
-  const cs=w.customers.map(x=>({user_id:uid,id:String(x.id),name:x.name,data:{}}));
-  const os=w.objects.map(x=>{const {id,name,customerId,address,devices,...rest}=x;return {user_id:uid,id:String(id),customer_id:String(customerId),name,address:address||null,data:rest};});
-  const ds=w.objects.flatMap(o=>(o.devices||[]).map(d=>({user_id:uid,id:String(d.id),object_id:String(o.id),type:d.type||null,serial:d.serial||null,status:d.status||null,location:d.location||null,data:d})));
-  const ss=w.stock.map(x=>({user_id:uid,id:String(x.id),type:x.type||null,serial:x.serial||null,status:x.status||null,data:x}));
-  const ms=w.maintenance.map(x=>({user_id:uid,id:String(x.id),data:x}));
-  const rs=w.retired.map(x=>({user_id:uid,id:String(x.id),data:x}));
+  const profile=await getWorkspaceProfile(s), orgId=profile.organization_id, common={user_id:s.user.id,organization_id:orgId};
+  const cs=w.customers.map(x=>({...common,id:String(x.id),name:x.name,data:{}}));
+  const os=w.objects.map(x=>{const {id,name,customerId,address,devices,...rest}=x;return {...common,id:String(id),customer_id:String(customerId),name,address:address||null,data:rest};});
+  const ds=w.objects.flatMap(o=>(o.devices||[]).map(d=>({...common,id:String(d.id),object_id:String(o.id),type:d.type||null,serial:d.serial||null,status:d.status||null,location:d.location||null,data:d})));
+  const ss=w.stock.map(x=>({...common,id:String(x.id),type:x.type||null,serial:x.serial||null,status:x.status||null,data:x}));
+  const ms=w.maintenance.map(x=>({...common,id:String(x.id),data:x}));
+  const rs=w.retired.map(x=>({...common,id:String(x.id),data:x}));
   await upsert("customers",cs,s); await upsert("objects",os,s); await upsert("devices",ds,s);
   await upsert("stock_items",ss,s); await upsert("maintenance_records",ms,s); await upsert("retired_devices",rs,s);
-  await removeMissing("devices",ds.map(x=>x.id),s); await removeMissing("objects",os.map(x=>x.id),s);
-  await removeMissing("customers",cs.map(x=>x.id),s); await removeMissing("stock_items",ss.map(x=>x.id),s);
-  await removeMissing("maintenance_records",ms.map(x=>x.id),s); await removeMissing("retired_devices",rs.map(x=>x.id),s);
+  await removeMissing("devices",ds.map(x=>x.id),s,orgId); await removeMissing("objects",os.map(x=>x.id),s,orgId);
+  await removeMissing("customers",cs.map(x=>x.id),s,orgId); await removeMissing("stock_items",ss.map(x=>x.id),s,orgId);
+  await removeMissing("maintenance_records",ms.map(x=>x.id),s,orgId); await removeMissing("retired_devices",rs.map(x=>x.id),s,orgId);
 }
 
 export function syncWorkspace(s,w) {
