@@ -837,6 +837,63 @@ function App() {
      POSLAT NA ÚDRŽBU
   ======================================================= */
 
+  function replaceObjectDevice(replacementDevice) {
+    if (!selectedObject || !selectedDevice || !replacementDevice) return;
+    if (replacementDevice.type !== selectedDevice.type) {
+      alert("Náhradní přístroj musí být stejného typu.");
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const originalLocation = selectedDevice.location || "";
+    const replacementHistory = {
+      id: `HIS-${Date.now()}-REPL`,
+      date: today,
+      result: "INSTALOVÁN V OBJEKTU",
+      faults: [],
+      note: `Náhradní přístroj instalován v objektu ${selectedObject.name} na místo přístroje ${selectedDevice.id}.`,
+      type: "VÝMĚNA",
+    };
+    const originalHistory = {
+      id: `HIS-${Date.now()}-OLD`,
+      date: today,
+      result: "VYMĚNĚN – PŘEDÁN NA ÚDRŽBU",
+      faults: selectedDevice.activeFaults || [],
+      note: `Nahrazen přístrojem ${replacementDevice.id}. Původní umístění: ${originalLocation || "neuvedeno"}.`,
+      type: "VÝMĚNA",
+    };
+    const maintenanceItem = {
+      ...selectedDevice,
+      originalObjectId: selectedObject.id,
+      originalObjectName: selectedObject.name,
+      originalLocation,
+      maintenanceSince: today,
+      maintenanceReason: selectedDevice.activeFaults?.length ? "Závada" : "Kontrola / výměna",
+      replacedByDeviceId: replacementDevice.id,
+      history: [...(selectedDevice.history || []), originalHistory],
+    };
+    const installedDevice = {
+      ...replacementDevice,
+      status: "V POŘÁDKU",
+      location: originalLocation,
+      originalObjectId: null,
+      originalObjectName: null,
+      originalLocation: null,
+      installedAt: today,
+      history: [...(replacementDevice.history || []), replacementHistory],
+    };
+    setMaintenance(current => [...current, maintenanceItem]);
+    setStock(current => current.filter(item => item.id !== replacementDevice.id));
+    setObjects(current => current.map(object =>
+      object.id === selectedObject.id
+        ? { ...object, devices: object.devices.map(device =>
+            device.id === selectedDevice.id ? installedDevice : device
+          ) }
+        : object
+    ));
+    setSelectedDeviceId(null);
+    clearDevicePath();
+  }
+
   function sendDeviceToMaintenance() {
     if (
       !selectedObject ||
@@ -1822,6 +1879,8 @@ function App() {
               onMaintenance={
                 sendDeviceToMaintenance
               }
+              stock={stock}
+              onReplace={replaceObjectDevice}
               onMoveToStock={
                 moveDeviceToStock
               }
@@ -2926,10 +2985,16 @@ function DeviceDetail({
   onInspect,
   onEditPressureTest,
   onMaintenance,
+  stock = [],
+  onReplace,
   onMoveToStock,
   onRetire,
   onOrderStatusChange,
 }) {
+  const [replacementId, setReplacementId] = useState("");
+  const [showReplacementPicker, setShowReplacementPicker] = useState(false);
+  const compatibleStock = stock.filter(item => item.type === device.type);
+
   const status =
     getDeviceStatus(
       device
@@ -2951,6 +3016,45 @@ function DeviceDetail({
       >
         ← Zpět
       </button>
+
+      {showReplacementPicker && (
+        <Modal>
+          <ModalHeader
+            title="🔁 Výměna přístroje"
+            subtitle={`Původní kus ${device.id} • ${getTypeName(device.type)}`}
+            onClose={() => setShowReplacementPicker(false)}
+          />
+          <div style={cardInnerStyle}>
+            <b>Vyber konkrétní náhradní kus ze skladu</b>
+            <div style={smallStyle}>Původní přístroj se přesune do Údržby a náhradní kus převezme jeho umístění v objektu.</div>
+            <select
+              value={replacementId}
+              onChange={event => setReplacementId(event.target.value)}
+              style={{ ...inputStyle, marginTop: 10 }}
+            >
+              {compatibleStock.map(item => (
+                <option key={item.id} value={item.id}>
+                  {item.id} • {item.manufacturer || "Neznámý výrobce"} • SN: {item.serial || "—"} • výroba {item.manufactureYear || "—"}
+                </option>
+              ))}
+            </select>
+            <button
+              onPointerDown={() => {
+                const replacement = compatibleStock.find(item => item.id === replacementId);
+                if (!replacement) {
+                  alert("Vyber náhradní přístroj.");
+                  return;
+                }
+                onReplace(replacement);
+                setShowReplacementPicker(false);
+              }}
+              style={{ ...primaryButtonStyle, width: "100%" }}
+            >
+              Potvrdit výměnu
+            </button>
+          </div>
+        </Modal>
+      )}
 
       <h1>
         {
@@ -3150,6 +3254,20 @@ function DeviceDetail({
               }}
             >
               🔧 Poslat na údržbu
+            </button>
+
+            <button
+              onPointerDown={() => {
+                if (!compatibleStock.length) {
+                  alert("Na skladě není žádný náhradní přístroj stejného typu.");
+                  return;
+                }
+                setReplacementId(compatibleStock[0].id);
+                setShowReplacementPicker(true);
+              }}
+              style={{ ...primaryButtonStyle, width: "100%", marginTop: 10, background: "#166534" }}
+            >
+              🔁 Vyměnit za kus ze skladu
             </button>
           </>
         )}
