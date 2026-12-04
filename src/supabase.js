@@ -73,10 +73,10 @@ export async function createWorkspaceInvite(s) { return request("rpc/create_work
 export async function joinWorkspace(s,code,name) { return request("rpc/join_workspace",s,{method:"POST",body:JSON.stringify({invite_code:code,member_name:name})}); }
 export async function loadWorkspace(s) {
   const profile=await getWorkspaceProfile(s), orgId=profile.organization_id;
-  const [cs,os,ds,ss,ms,rs]=await Promise.all(["customers","objects","devices","stock_items","maintenance_records","retired_devices"].map(t=>rows(t,s,orgId)));
+  const [cs,os,ds,ss,ms,rs,activityLogs]=await Promise.all(["customers","objects","devices","stock_items","maintenance_records","retired_devices"].map(t=>rows(t,s,orgId)).concat([request("activity_logs?select=*&order=created_at.desc&limit=100&organization_id=eq."+encodeURIComponent(orgId),s)]));
   const byObject=new Map();
   ds.forEach(r=>{const a=byObject.get(r.object_id)||[];a.push({...data(r),id:r.id});byObject.set(r.object_id,a);});
-  return {customers:cs.map(r=>({...data(r),id:r.id,name:r.name})),objects:os.map(r=>({...data(r),id:r.id,name:r.name,customerId:r.customer_id,address:r.address||"",devices:byObject.get(r.id)||[]})),stock:ss.map(r=>({...data(r),id:r.id})),maintenance:ms.map(r=>({...data(r),id:r.id})),retired:rs.map(r=>({...data(r),id:r.id})),profile,isEmpty:cs.length+os.length+ds.length+ss.length+ms.length+rs.length===0};
+  return {customers:cs.map(r=>({...data(r),id:r.id,name:r.name})),objects:os.map(r=>({...data(r),id:r.id,name:r.name,customerId:r.customer_id,address:r.address||"",devices:byObject.get(r.id)||[]})),stock:ss.map(r=>({...data(r),id:r.id})),maintenance:ms.map(r=>({...data(r),id:r.id})),retired:rs.map(r=>({...data(r),id:r.id})),profile,activityLogs,isEmpty:cs.length+os.length+ds.length+ss.length+ms.length+rs.length===0};
 }
 async function upsert(t,a,s) { if(a.length) await request(t+"?on_conflict=organization_id,id",s,{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(a)}); }
 async function removeMissing(t,ids,s,orgId) {
@@ -106,4 +106,23 @@ export function syncWorkspace(s,w) {
   const task = syncQueue.then(() => syncWorkspaceNow(s,w));
   syncQueue = task.catch(() => {});
   return task;
+}
+
+export async function logWorkspaceActivity(session, profile, entry) {
+  const payload = {
+    organization_id: profile.organization_id,
+    actor_id: session.user.id,
+    actor_name: profile.display_name || session.user.email || "Pracovník",
+    action: entry.action,
+    entity_type: entry.entityType,
+    entity_id: entry.entityId ? String(entry.entityId) : null,
+    entity_label: entry.entityLabel || "Záznam",
+    details: entry.details || {}
+  };
+  const rows = await request("activity_logs?select=*", session, {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify(payload)
+  });
+  return rows?.[0] || { ...payload, created_at: new Date().toISOString(), id: crypto.randomUUID() };
 }
