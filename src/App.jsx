@@ -1741,7 +1741,7 @@ function App() {
           </div>
 
           <button
-            onPointerDown={() =>
+            onClick={() =>
               setShowScanner(
                 true
               )
@@ -2098,7 +2098,7 @@ function App() {
           ([id, icon, name]) => (
             <button
               key={id}
-              onPointerDown={() =>
+              onClick={() =>
                 goTo(id)
               }
               style={{
@@ -2335,9 +2335,9 @@ function WorkPlanScreen({ objects, onOrderStatusChange, maintenance = [] }) {
       <div style={card}>
         <b>Plánovaný rok</b>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
-          <button style={secondaryButtonStyle} onPointerDown={() => setYear((v) => v - 1)}>−</button>
+          <button style={secondaryButtonStyle} onClick={() => setYear((v) => v - 1)}>−</button>
           <strong style={{ fontSize: 22 }}>{year}</strong>
-          <button style={secondaryButtonStyle} onPointerDown={() => setYear((v) => v + 1)}>+</button>
+          <button style={secondaryButtonStyle} onClick={() => setYear((v) => v + 1)}>+</button>
         </div>
       </div>
       <div style={card}>
@@ -2487,7 +2487,7 @@ function Dashboard({
           uniqueAttention.map(({ object, device, label, kind }) => (
             <button
               key={`${device.id}-${kind}`}
-              onPointerDown={() => onOpenObject(object)}
+              onClick={() => onOpenObject(object)}
               style={{
                 width: "100%",
                 textAlign: "left",
@@ -2595,7 +2595,7 @@ function ObjectsScreen({
         </h1>
 
         <button
-          onPointerDown={
+          onClick={
             onAddObject
           }
           style={
@@ -2773,7 +2773,7 @@ function ObjectsScreen({
               </div>
 
               <button
-                onPointerDown={() =>
+                onClick={() =>
                   onOpenObject(
                     object
                   )
@@ -2830,7 +2830,7 @@ function ObjectDetail({
   return (
     <>
       <button
-        onPointerDown={
+        onClick={
           onBack
         }
         style={
@@ -2895,7 +2895,7 @@ function ObjectDetail({
       </div>
 
       <button
-        onPointerDown={
+        onClick={
           onAddDevice
         }
         style={{
@@ -3012,7 +3012,7 @@ function DeviceDetail({
   return (
     <>
       <button
-        onPointerDown={
+        onClick={
           onBack
         }
         style={
@@ -3044,7 +3044,7 @@ function DeviceDetail({
               ))}
             </select>
             <button
-              onPointerDown={() => {
+              onClick={() => {
                 const replacement = compatibleStock.find(item => item.id === replacementId);
                 if (!replacement) {
                   alert("Vyber náhradní přístroj.");
@@ -3493,7 +3493,7 @@ function QRScannerModal({
           </div>
 
           <button
-            onPointerDown={
+            onClick={
               onClose
             }
             style={{
@@ -3789,7 +3789,7 @@ function QrDeviceResultModal({
         "stock" && (
         <>
           <button
-            onPointerDown={() =>
+            onClick={() =>
               onStockMaintenance(
                 device
               ) ||
@@ -3865,7 +3865,7 @@ function QrDeviceResultModal({
             />
 
             <button
-              onPointerDown={
+              onClick={
                 returnToObject
               }
               style={
@@ -3877,7 +3877,7 @@ function QrDeviceResultModal({
           </div>
 
           <button
-            onPointerDown={() => {
+            onClick={() => {
               onStockRetire(
                 device
               );
@@ -3899,7 +3899,7 @@ function QrDeviceResultModal({
         "maintenance" && (
         <>
           <button
-            onPointerDown={() => {
+            onClick={() => {
               onMaintenanceReturn(
                 device
               );
@@ -3975,7 +3975,7 @@ function QrDeviceResultModal({
             />
 
             <button
-              onPointerDown={
+              onClick={
                 returnToObject
               }
               style={
@@ -3987,7 +3987,7 @@ function QrDeviceResultModal({
           </div>
 
           <button
-            onPointerDown={() => {
+            onClick={() => {
               onMaintenanceStock(
                 device
               );
@@ -4002,7 +4002,7 @@ function QrDeviceResultModal({
           </button>
 
           <button
-            onPointerDown={() => {
+            onClick={() => {
               onMaintenanceRetire(
                 device
               );
@@ -4024,7 +4024,7 @@ function QrDeviceResultModal({
         "retired" && (
         <>
           <button
-            onPointerDown={() => {
+            onClick={() => {
               onRetiredObject(
                 device
               );
@@ -4038,7 +4038,7 @@ function QrDeviceResultModal({
           </button>
 
           <button
-            onPointerDown={() => {
+            onClick={() => {
               onRetiredStock(
                 device
               );
@@ -4053,7 +4053,7 @@ function QrDeviceResultModal({
           </button>
 
           <button
-            onPointerDown={() => {
+            onClick={() => {
               onRetiredDelete(
                 device
               );
@@ -4101,7 +4101,7 @@ function QrDeviceResultModal({
       {source ===
         "object" && (
         <button
-          onPointerDown={
+          onClick={
             onOpenObjectDevice
           }
           style={{
@@ -4151,7 +4151,7 @@ function QrLabelsScreen({
   return (
     <>
       <button
-        onPointerDown={
+        onClick={
           onBack
         }
         style={
@@ -4182,7 +4182,7 @@ function QrLabelsScreen({
         </h1>
 
         <button
-          onPointerDown={() =>
+          onClick={() =>
             window.print()
           }
           style={
@@ -4348,7 +4348,7 @@ function StockScreen({
         </h1>
 
         <button
-          onPointerDown={
+          onClick={
             onAdd
           }
           style={
@@ -4530,7 +4530,7 @@ function StockScreen({
                 </div>
 
                 <button
-                  onPointerDown={() => {
+                  onClick={() => {
                     onStockMaintenance(
                       item
                     );
@@ -4618,7 +4618,7 @@ function StockScreen({
                   />
 
                   <button
-                    onPointerDown={() => {
+                    onClick={() => {
                       if (
                         !selectedObject
                       ) {
@@ -4652,7 +4652,7 @@ function StockScreen({
                 </div>
 
                 <button
-                  onPointerDown={() =>
+                  onClick={() =>
                     onRetire(
                       item
                     )
@@ -4867,7 +4867,7 @@ function MaintenanceTab({
             </div>
 
             <button
-              onPointerDown={() =>
+              onClick={() =>
                 onReturn(
                   item
                 )
@@ -4955,7 +4955,7 @@ function MaintenanceTab({
               />
 
               <button
-                onPointerDown={() => {
+                onClick={() => {
                   if (
                     !selectedObject
                   ) {
@@ -4988,7 +4988,7 @@ function MaintenanceTab({
             </div>
 
             <button
-              onPointerDown={() =>
+              onClick={() =>
                 onToStock(
                   item
                 )
@@ -5002,7 +5002,7 @@ function MaintenanceTab({
             </button>
 
             <button
-              onPointerDown={() =>
+              onClick={() =>
                 onRetire(
                   item
                 )
@@ -5144,7 +5144,7 @@ function RetiredTab({
             </div>
 
             <button
-              onPointerDown={() =>
+              onClick={() =>
                 onRestoreObject(
                   item
                 )
@@ -5158,7 +5158,7 @@ function RetiredTab({
             </button>
 
             <button
-              onPointerDown={() =>
+              onClick={() =>
                 onRestoreStock(
                   item
                 )
@@ -5172,7 +5172,7 @@ function RetiredTab({
             </button>
 
             <button
-              onPointerDown={() =>
+              onClick={() =>
                 onDelete(
                   item
                 )
@@ -5262,7 +5262,7 @@ function MoreScreen({
       <h1>••• Více</h1>
 
       <button
-        onPointerDown={onQrLabels}
+        onClick={onQrLabels}
         style={{
           ...cardStyle,
           width: "100%",
@@ -5278,7 +5278,7 @@ function MoreScreen({
       </button>
 
       <button
-        onPointerDown={onBackup}
+        onClick={onBackup}
         style={{
           ...cardStyle,
           width: "100%",
@@ -5323,7 +5323,7 @@ function MoreScreen({
       </div>
 
       <button
-        onPointerDown={() => setShowStatistics((value) => !value)}
+        onClick={() => setShowStatistics((value) => !value)}
         style={{
           ...cardStyle,
           width: "100%",
@@ -5487,7 +5487,7 @@ function ControlsScreen({
           }}
         >
           <button
-            onPointerDown={() =>
+            onClick={() =>
               setYear(
                 year - 1
               )
@@ -5509,7 +5509,7 @@ function ControlsScreen({
           </b>
 
           <button
-            onPointerDown={() =>
+            onClick={() =>
               setYear(
                 year + 1
               )
@@ -5686,7 +5686,7 @@ function ControlsScreen({
                 key={
                   object.id
                 }
-                onPointerDown={() =>
+                onClick={() =>
                   toggleOctober(
                     object.id
                   )
@@ -6002,7 +6002,7 @@ function AddObjectModal({
       />
 
       <button
-        onPointerDown={
+        onClick={
           save
         }
         style={
@@ -6291,7 +6291,7 @@ function AddDeviceModal({
       />
 
       <button
-        onPointerDown={
+        onClick={
           save
         }
         style={
@@ -6317,7 +6317,7 @@ function EditPressureTestModal({ device, onClose, onSave }) {
       <input type="date" value={pressureTestDate} onChange={(e) => setPressureTestDate(e.target.value)} style={inputStyle} />
       <label style={labelStyle}>Platnost tlakové zkoušky do</label>
       <input type="date" value={pressureTestValidUntil} onChange={(e) => setPressureTestValidUntil(e.target.value)} style={inputStyle} />
-      <button onPointerDown={() => onSave({ pressureTestDate, pressureTestValidUntil })} style={primaryButtonStyle}>💾 Uložit změny</button>
+      <button onClick={() => onSave({ pressureTestDate, pressureTestValidUntil })} style={primaryButtonStyle}>💾 Uložit změny</button>
     </Modal>
   );
 }
@@ -6530,7 +6530,7 @@ function AddStockModal({
       />
 
       <button
-        onPointerDown={
+        onClick={
           save
         }
         style={
@@ -6697,7 +6697,7 @@ function InspectionModal({
               return (
                 <button
                   key={code}
-                  onPointerDown={() =>
+                  onClick={() =>
                     toggleFault(
                       code
                     )
@@ -6850,7 +6850,7 @@ function InspectionModal({
       )}
 
       <button
-        onPointerDown={
+        onClick={
           save
         }
         style={
@@ -6955,7 +6955,7 @@ function DeviceRow({
       </div>
 
       <button
-        onPointerDown={(event) => {
+        onClick={(event) => {
           event.stopPropagation();
           onClick();
         }}
@@ -7042,7 +7042,7 @@ function FilterButton({
 }) {
   return (
     <button
-      onPointerDown={
+      onClick={
         onClick
       }
       style={{
@@ -7162,7 +7162,7 @@ function ModalHeader({
       </div>
 
       <button
-        onPointerDown={
+        onClick={
           onClose
         }
         style={{
