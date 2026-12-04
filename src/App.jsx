@@ -149,13 +149,24 @@ function UiIcon({ name, size = 22 }) {
    ZÁVADY
 ========================================================= */
 
-const FAULTS = [
+const EXTINGUISHER_FAULTS = [
   ["PLAST", "🔩", "Poškozený plášť"],
   ["PLOMBA", "🔒", "Chybí plomba"],
   ["HADICE", "💦", "Poškozená hadice"],
   ["TLAK", "📉", "Nízký tlak"],
   ["DRZAK", "🧱", "Poškozený držák"],
   ["PRISTUP", "🚧", "Špatně přístupný"],
+  ["JINA", "📝", "Jiná závada"],
+];
+
+const HYDRANT_FAULTS = [
+  ["SKRIN", "🔧", "Poškozená skříň hydrantu"],
+  ["HADICE", "🚿", "Poškozená nebo netěsná hadice"],
+  ["SPOJKY", "🔩", "Poškozené spojky nebo proudnice"],
+  ["UNIK", "💧", "Únik vody"],
+  ["TLAK", "📉", "Nedostatečný tlak nebo průtok"],
+  ["VENTIL", "🔒", "Nefunkční uzávěr nebo ventil"],
+  ["PRISTUP", "🚧", "Hydrant špatně přístupný"],
   ["JINA", "📝", "Jiná závada"],
 ];
 
@@ -741,6 +752,14 @@ function App() {
         .toISOString()
         .slice(0, 10);
 
+    const hoseTestValidUntil = result.hoseTestDate
+      ? (() => {
+          const date = new Date(`${result.hoseTestDate}T12:00:00`);
+          date.setFullYear(date.getFullYear() + 5);
+          return date.toISOString().slice(0, 10);
+        })()
+      : selectedDevice.pressureTestValidUntil || "";
+
     const historyItem = {
       id: `HIS-${Date.now()}`,
 
@@ -764,6 +783,12 @@ function App() {
         ? "KONTROLA HYDRANTU"
         : "KONTROLA HASICÍHO PŘÍSTROJE",
     };
+
+    if (isHydrant && result.hoseTestDate) {
+      historyItem.hoseTestDate = result.hoseTestDate;
+      historyItem.hoseTestValidUntil = hoseTestValidUntil;
+      historyItem.note = [historyItem.note, `Provedena tlaková zkouška hadice. Platnost do ${hoseTestValidUntil}.`].filter(Boolean).join(" ");
+    }
 
     setObjects(
       (current) =>
@@ -800,6 +825,9 @@ function App() {
 
                       lastCheck:
                         today,
+
+                      pressureTestDate: result.hoseTestDate || device.pressureTestDate || "",
+                      pressureTestValidUntil: result.hoseTestDate ? hoseTestValidUntil : (device.pressureTestValidUntil || ""),
 
                       nextCheck,
 
@@ -3069,9 +3097,9 @@ function DeviceDetail({
 
       <h1>
         {getDeviceIcon(device)}{" "}
-        {device.serial && device.manufactureYear
+        {isHydrant ? `Hydrant č. ${device.number || "—"}` : (device.serial && device.manufactureYear
           ? `${device.serial}/${device.manufactureYear}`
-          : device.serial || device.id}
+          : device.serial || device.id)}
       </h1>
 
       <div
@@ -3166,6 +3194,7 @@ function DeviceDetail({
         )}
         {isHydrant && <>
           <div>Typ hydrantu: <b>{device.hydrantType || "Neuveden"}</b></div>
+          <div>Číslo hydrantu: <b>{device.number || "—"}</b></div>
           <div>Poslední tlaková zkouška hadice: <b>{formatDate(device.pressureTestDate)}</b></div>
           <div>Příští tlaková zkouška hadice: <b>{formatDate(device.pressureTestValidUntil)}</b></div>
         </>}
@@ -3196,7 +3225,7 @@ function DeviceDetail({
             <span style={{ fontSize: 20, opacity: .7 }}>›</span>
           </button>
 
-          <>
+          {!isHydrant && <>
             <div style={{ margin: "8px 2px 1px", color: "#64748b", fontSize: 11, fontWeight: 800, letterSpacing: ".07em" }}>EVIDENCE A SERVIS</div>
             <button onClick={() => onEditPressureTest()} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left" }}>
               <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 11, background: "#eff6ff", color: "#2563eb", display: "grid", placeItems: "center" }}><UiIcon name="pressure" size={22} /></span>
@@ -3224,13 +3253,15 @@ function DeviceDetail({
               <span style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: 12, background: "#dcfce7", display: "grid", placeItems: "center" }}><UiIcon name="replace" size={23} /></span>
               <span style={{ flex: 1, display: "grid", gap: 2 }}><span style={{ fontSize: 15, fontWeight: 750 }}>Vyměnit za kus ze skladu</span><span style={{ fontSize: 12, color: "#3f7654", fontWeight: 450 }}>Vybrat konkrétní náhradní přístroj</span></span><span style={{ fontSize: 20, opacity: .65 }}>›</span>
             </button>
-          </>
+          </>}
 
+          {!isHydrant && <>
           <div style={{ margin: "8px 2px 1px", color: "#64748b", fontSize: 11, fontWeight: 800, letterSpacing: ".07em" }}>OSTATNÍ</div>
           <button onClick={onRetire} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 58, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left", color: "#b91c1c", background: "#fff7f7", border: "1px solid #fecaca" }}>
             <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 11, background: "#fee2e2", display: "grid", placeItems: "center" }}><UiIcon name="retire" size={22} /></span>
             <span style={{ flex: 1, display: "grid", gap: 2 }}><span style={{ fontSize: 15, fontWeight: 700 }}>Vyřadit přístroj</span><span style={{ fontSize: 12, color: "#991b1b", fontWeight: 450 }}>Trvalé vyřazení z evidence</span></span><span style={{ color: "#b91c1c", fontSize: 20 }}>›</span>
           </button>
+          </>}
         </div>
       </div>
 
@@ -5987,7 +6018,7 @@ function AddDeviceModal({
     useState(
       "PRASKOVY"
     );
-  const [hydrantType, setHydrantType] = useState("Vnitřní – tvarově stálá hadice");
+  const [hydrantType, setHydrantType] = useState("D25");
   const [customHydrantType, setCustomHydrantType] = useState("");
 
   const [serial, setSerial] =
@@ -6547,6 +6578,9 @@ function InspectionModal({
         ""
     );
 
+  const [performHoseTest, setPerformHoseTest] = useState(false);
+  const [hoseTestDate, setHoseTestDate] = useState(new Date().toISOString().slice(0, 10));
+
   const [planningAction, setPlanningAction] =
     useState("MAINTENANCE");
 
@@ -6554,7 +6588,7 @@ function InspectionModal({
     code
   ) {
     const fault =
-      FAULTS.find(
+      (device?.type === "HYDRANT" ? HYDRANT_FAULTS : EXTINGUISHER_FAULTS).find(
         (item) =>
           item[0] ===
           code
@@ -6625,6 +6659,7 @@ function InspectionModal({
       photo,
       periodicYear,
       planningAction,
+      hoseTestDate: isHydrant && performHoseTest ? hoseTestDate : "",
     });
   }
 
@@ -6661,7 +6696,7 @@ function InspectionModal({
             marginTop: 10,
           }}
         >
-          {FAULTS.map(
+          {(isHydrant ? HYDRANT_FAULTS : EXTINGUISHER_FAULTS).map(
             ([
               code,
               icon,
@@ -6727,6 +6762,23 @@ function InspectionModal({
             <option value="MAINTENANCE">Údržba / oprava – zachovat přístroj</option>
             <option value="REPLACE">Výměna – objednat nový přístroj</option>
           </select>
+        </div>
+      )}
+
+      {isHydrant && (
+        <div style={cardInnerStyle}>
+          <b>🚿 Tlaková zkouška hadice</b>
+          <label style={{ display: "flex", alignItems: "center", gap: 9, marginTop: 12 }}>
+            <input type="checkbox" checked={performHoseTest} onChange={(e) => setPerformHoseTest(e.target.checked)} />
+            Při této návštěvě byla provedena tlaková zkouška hadice
+          </label>
+          {performHoseTest && (
+            <>
+              <label style={{ ...labelStyle, marginTop: 12 }}>Datum provedení</label>
+              <input type="date" value={hoseTestDate} onChange={(e) => setHoseTestDate(e.target.value)} style={inputStyle} />
+              <div style={smallStyle}>Další zkouška se automaticky naplánuje za 5 let.</div>
+            </>
+          )}
         </div>
       )}
 
