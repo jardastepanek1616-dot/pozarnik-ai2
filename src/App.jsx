@@ -7,7 +7,7 @@ import React, {
 
 import "./styles.css";
 import AuthScreen from "./AuthScreen";
-import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings } from "./supabase";
+import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -186,6 +186,24 @@ function App() {
   const [workspaceProfile, setWorkspaceProfile] = useState(null);
   const [organizationInfo, setOrganizationInfo] = useState({ companyName: "", ico: "", dic: "", address: "", phone: "", email: "", website: "" });
   const [activityLogs, setActivityLogs] = useState([]);
+  const [showMembers, setShowMembers] = useState(false);
+  const [workspaceMembers, setWorkspaceMembers] = useState([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] = useState("");
+
+  async function openWorkspaceMembers() {
+    setShowMembers(true);
+    setMembersLoading(true);
+    setMembersError("");
+    try {
+      const members = await getWorkspaceMembers(authSession);
+      setWorkspaceMembers(members);
+    } catch (error) {
+      setMembersError(error.message || "Seznam členů se nepodařilo načíst.");
+    } finally {
+      setMembersLoading(false);
+    }
+  }
 
   async function recordActivity(action, entityType, entityId, entityLabel, details = {}) {
     if (!authSession || !workspaceProfile) return;
@@ -1979,6 +1997,7 @@ function App() {
       <div style={{ position: "static", display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
         {syncError && <span role="alert" style={{ background: "#fee2e2", color: "#991b1b", borderRadius: 9, padding: "8px 10px", fontSize: 12, maxWidth: 190 }}>{syncError}</span>}
         <span style={{ background: "#f1f5f9", borderRadius: 9, padding: "8px 10px", fontSize: 12, color: "#334155", fontWeight: 700, maxWidth: 170, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{workspaceProfile?.display_name || authSession.user.email}</span>
+        <button onClick={openWorkspaceMembers} style={{ border: "1px solid #d1d5db", borderRadius: 10, padding: "8px 10px", background: "#fff", color: "#334155", fontWeight: 700 }}>Členové</button>
         <button onClick={async () => { try { const code=await createWorkspaceInvite(authSession); alert("Pozvánkový kód (platí 14 dní):\n\n"+code+"\n\nPošli ho kolegovi. Ať zvolí „Mám pozvánku do firmy“."); } catch(e) { alert(e.message || "Pozvánku se nepodařilo vytvořit."); } }} style={{ border: "1px solid #bfdbfe", borderRadius: 10, padding: "8px 10px", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700 }}>+ Pozvat</button>
         <button onClick={async () => { await signOut(); setAuthSession(null); setWorkspaceProfile(null); setWorkspaceReady(false); setCustomers([]); setObjects([]); setStock([]); setMaintenance([]); setRetired([]); }} style={{ border: "1px solid #d1d5db", borderRadius: 10, padding: "8px 12px", background: "#fff", color: "#334155", fontWeight: 700 }}>Odhlásit</button>
       </div>
@@ -2375,6 +2394,34 @@ function App() {
           )
         )}
       </nav>
+
+      {showMembers && (
+        <div style={modalOverlayStyle} onClick={(event) => { if (event.target === event.currentTarget) setShowMembers(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="workspace-members-title" style={{ ...modalStyle, maxWidth: 560, alignSelf: "center", borderRadius: 20, margin: 16, maxHeight: "85vh" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
+              <h2 id="workspace-members-title" style={{ margin: 0, fontSize: 22, color: "#111827" }}>Členové firmy</h2>
+              <button onClick={() => setShowMembers(false)} aria-label="Zavřít" style={{ border: 0, background: "#f3f4f6", borderRadius: 10, padding: "8px 12px", fontSize: 20 }}>×</button>
+            </div>
+            <p style={{ color: "#6b7280", margin: "0 0 16px", lineHeight: 1.5 }}>Všichni členové mají stejný přístup ke společným datům firmy.</p>
+            {membersLoading ? <p style={{ color: "#64748b" }}>Načítám členy…</p> : membersError ? <div role="alert" style={{ background: "#fef2f2", color: "#991b1b", borderRadius: 10, padding: 12 }}>{membersError}<button onClick={openWorkspaceMembers} style={{ display: "block", marginTop: 10, border: 0, background: "transparent", color: "#1d4ed8", fontWeight: 700 }}>Zkusit znovu</button></div> : (
+              <div style={{ display: "grid", gap: 9 }}>
+                {workspaceMembers.map((member, index) => (
+                  <div key={member.joined_at + "-" + index} style={{ display: "flex", alignItems: "center", gap: 12, padding: 12, border: "1px solid #e5e7eb", borderRadius: 12 }}>
+                    <div style={{ width: 38, height: 38, flex: "0 0 38px", display: "grid", placeItems: "center", borderRadius: 20, background: "#fee2e2", color: "#b91c1c", fontWeight: 800 }}>{String(member.display_name || "?").trim().charAt(0).toUpperCase()}</div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 750, color: "#111827" }}>{member.display_name || "Pracovník"}</div>
+                      <div style={{ fontSize: 12, color: "#6b7280" }}>Člen od {member.joined_at ? new Date(member.joined_at).toLocaleDateString("cs-CZ") : "—"}</div>
+                    </div>
+                  </div>
+                ))}
+                {!workspaceMembers.length && <p style={{ color: "#64748b" }}>Zatím tu nejsou žádní členové.</p>}
+              </div>
+            )}
+            <button onClick={async () => { try { const code = await createWorkspaceInvite(authSession); await navigator.clipboard?.writeText(String(code)); alert("Pozvánkový kód (platí 14 dní):\n\n" + code + "\n\nKód byl zkopírován, pokud to prohlížeč umožnil. Kolega zvolí „Mám pozvánku do firmy“."); } catch (error) { alert(error.message || "Pozvánku se nepodařilo vytvořit."); } }} style={{ width: "100%", marginTop: 18, border: 0, borderRadius: 12, padding: 13, background: "#dc2626", color: "#fff", fontWeight: 800 }}>+ Pozvat kolegu</button>
+            <button onClick={openWorkspaceMembers} style={{ width: "100%", marginTop: 9, border: "1px solid #d1d5db", borderRadius: 12, padding: 12, background: "#fff", color: "#334155", fontWeight: 700 }}>Obnovit seznam</button>
+          </section>
+        </div>
+      )}
 
       {/* QR SKENER */}
 
