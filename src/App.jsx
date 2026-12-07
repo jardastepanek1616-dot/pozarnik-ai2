@@ -2977,7 +2977,7 @@ function Dashboard({
           object,
           device,
           kind: "ÚDRŽBA",
-          label: "🔧 Musí na údržbu",
+          label: "Musí na údržbu",
         });
       }
 
@@ -2989,7 +2989,7 @@ function Dashboard({
           object,
           device,
           kind: "PERIODICKÁ ZKOUŠKA",
-          label: "🧪 Musí na tlakovou zkoušku",
+          label: "Musí na tlakovou zkoušku",
         });
       }
 
@@ -3003,8 +3003,8 @@ function Dashboard({
           kind: "KONEC ŽIVOTNOSTI",
           label:
             Number(device.lifeEndYear) < currentYear
-              ? "🔴 Po životnosti"
-              : "⏳ Letos končí životnost",
+              ? "Po životnosti"
+              : "Letos končí životnost",
         });
       }
     });
@@ -3019,77 +3019,204 @@ function Dashboard({
       ) === index
   );
 
+  const statCards = [
+    { icon: "📦", number: stock.length, label: "Na skladě", tone: "neutral" },
+    { icon: "🔧", number: maintenance.length, label: "Na údržbě", tone: "neutral" },
+    { icon: "🗄️", number: retired.length, label: "Vyřazené", tone: "neutral" },
+    { icon: "⚠️", number: activeFaults, label: "Aktivní závady", tone: "danger" },
+  ];
+
   return (
     <>
-      <h1 style={{ marginTop: 0 }}>Přehled</h1>
-
-      <div style={statsGrid}>
-        <Stat icon="📦" number={stock.length} text="na skladě" />
-        <Stat icon="🔧" number={maintenance.length} text="na údržbě" />
-        <Stat icon="🗄️" number={retired.length} text="vyřazených" />
-        <Stat icon="⚠️" number={activeFaults} text="aktivních závad" />
-      </div>
-
-      <div style={cardStyle}>
-        <b>⏳ Letos končí životnost</b>
-        <div style={{ fontSize: 28, fontWeight: 800, marginTop: 8 }}>
-          {lifeEndingThisYear}
+      <div style={{ marginBottom: 16 }}>
+        <h1 style={{ margin: 0, fontSize: 28, letterSpacing: "-0.5px" }}>Přehled</h1>
+        <div style={{ ...mutedStyle, marginTop: 4, fontSize: 14 }}>
+          Rychlý stav požární techniky a úkolů
         </div>
-        <div style={mutedStyle}>hasicích přístrojů</div>
       </div>
 
-      <div style={cardStyle}>
-        <b>⚠️ Co potřebuje pozornost</b>
-        <div style={{ ...mutedStyle, marginTop: 5 }}>
-          Jen hasičáky se závadou, po životnosti nebo s tlakovou zkouškou.
+      <div style={{ ...statsGrid, gap: 12, marginBottom: 16 }}>
+        {statCards.map((item) => (
+          <div
+            key={item.label}
+            style={{
+              ...cardStyle,
+              marginBottom: 0,
+              padding: 14,
+              minWidth: 0,
+              borderColor: item.tone === "danger" ? "#fecaca" : "#e5e7eb",
+              background: item.tone === "danger" ? "#fffafa" : "white",
+              boxShadow: "0 2px 8px rgba(15, 23, 42, .045)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 11,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: item.tone === "danger" ? "#fee2e2" : "#f1f5f9",
+                  fontSize: 19,
+                }}
+              >
+                {item.icon}
+              </span>
+              {item.tone === "danger" && item.number > 0 && (
+                <span style={{ color: "#b91c1c", fontSize: 10, fontWeight: 800, letterSpacing: ".06em" }}>
+                  POZOR
+                </span>
+              )}
+            </div>
+            <div style={{ fontSize: 29, lineHeight: 1.15, fontWeight: 800, color: "#111827", marginTop: 10 }}>
+              {item.number}
+            </div>
+            <div style={{ color: "#64748b", fontSize: 13, fontWeight: 600, marginTop: 3 }}>
+              {item.label}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div
+        style={{
+          ...cardStyle,
+          padding: 16,
+          borderColor: lifeEndingThisYear > 0 ? "#fde68a" : "#e5e7eb",
+          background: lifeEndingThisYear > 0 ? "#fffdf5" : "white",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 12,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "#fef3c7",
+              fontSize: 20,
+              flexShrink: 0,
+            }}
+          >
+            ⏳
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 750, color: "#111827" }}>Konec životnosti</div>
+            <div style={{ color: "#64748b", fontSize: 12, marginTop: 2 }}>Zařízení s koncem životnosti v tomto roce</div>
+          </div>
+          <div style={{ marginLeft: "auto", fontSize: 27, fontWeight: 800, color: "#111827" }}>
+            {lifeEndingThisYear}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ ...cardStyle, padding: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 11,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: uniqueAttention.length > 0 ? "#fee2e2" : "#dcfce7",
+              fontSize: 19,
+              flexShrink: 0,
+            }}
+          >
+            {uniqueAttention.length > 0 ? "⚠️" : "✓"}
+          </span>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontWeight: 750, color: "#111827" }}>Co potřebuje pozornost</div>
+            <div style={{ color: "#64748b", fontSize: 12, marginTop: 2 }}>
+              Závady, konec životnosti a tlakové zkoušky
+            </div>
+          </div>
+          <span
+            style={{
+              borderRadius: 999,
+              padding: "5px 9px",
+              background: uniqueAttention.length > 0 ? "#fee2e2" : "#dcfce7",
+              color: uniqueAttention.length > 0 ? "#b91c1c" : "#166534",
+              fontSize: 12,
+              fontWeight: 800,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {uniqueAttention.length}
+          </span>
         </div>
 
         {uniqueAttention.length === 0 ? (
-          <div style={{ color: "#15803d", marginTop: 12 }}>
-            🟢 Aktuálně nic kritického.
+          <div style={{ color: "#166534", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: 12, marginTop: 14, fontSize: 14, fontWeight: 600 }}>
+            ✓ Aktuálně nic kritického.
           </div>
         ) : (
-          uniqueAttention.map(({ object, device, label, kind }) => (
-            <button
-              key={`${device.id}-${kind}`}
-              onClick={() => onOpenObject(object)}
-              style={{
-                width: "100%",
-                textAlign: "left",
-                background: "#f9fafb",
-                border: "1px solid #e5e7eb",
-                borderRadius: 12,
-                padding: 12,
-                marginTop: 10,
-              }}
-            >
-              <b>{getDeviceIcon(device)} {getDeviceIdentifier(device)}</b>
-              <div style={smallStyle}>{object.name}</div>
-              <div style={{ marginTop: 5, fontWeight: 700 }}>{label}</div>
-              {kind === "KONEC ŽIVOTNOSTI" && (
-                <div style={smallStyle}>
-                  Konec životnosti: {device.lifeEndYear}
+          uniqueAttention.map(({ object, device, label, kind }) => {
+            const isCritical = kind === "KONEC ŽIVOTNOSTI" && Number(device.lifeEndYear) < currentYear;
+            const statusColor = isCritical
+              ? { bg: "#fee2e2", text: "#b91c1c", label: "KRITICKÉ" }
+              : kind === "ÚDRŽBA"
+                ? { bg: "#ffedd5", text: "#c2410c", label: "ÚDRŽBA" }
+                : { bg: "#fef3c7", text: "#92400e", label: "TERMÍN" };
+
+            return (
+              <button
+                key={`${device.id}-${kind}`}
+                onClick={() => onOpenObject(object)}
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  textAlign: "left",
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 13,
+                  padding: 13,
+                  marginTop: 10,
+                  cursor: "pointer",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+                  <b style={{ color: "#0369a1", fontSize: 15, lineHeight: 1.4 }}>
+                    {getDeviceIcon(device)} {getDeviceIdentifier(device)}
+                  </b>
+                  <span style={{ background: statusColor.bg, color: statusColor.text, borderRadius: 999, padding: "4px 7px", fontSize: 9, fontWeight: 800, letterSpacing: ".04em", whiteSpace: "nowrap" }}>
+                    {statusColor.label}
+                  </span>
                 </div>
-              )}
-              {kind === "PERIODICKÁ ZKOUŠKA" && (
-                <div style={smallStyle}>
-                  Příští tlaková zkouška: {device.nextPeriodicYear}
+                <div style={{ ...smallStyle, marginTop: 3 }}>{object.name}</div>
+                <div style={{ marginTop: 8, color: "#1e293b", fontWeight: 700, fontSize: 14 }}>
+                  {label}
                 </div>
-              )}
-              {kind === "ÚDRŽBA" && device.activeFaults?.length > 0 && (
-                <div style={smallStyle}>
-                  {device.activeFaults
-                    .map((fault) => {
-                      if (typeof fault === "string") return fault;
-                      if (Array.isArray(fault)) return fault[2] || fault[1] || fault[0] || "Zjištěná závada";
-                      return fault?.label || fault?.name || fault?.title || fault?.description || "Zjištěná závada";
-                    })
-                    .filter(Boolean)
-                    .join(" • ")}
-                </div>
-              )}
-            </button>
-          ))
+                {kind === "KONEC ŽIVOTNOSTI" && (
+                  <div style={smallStyle}>Konec životnosti: {device.lifeEndYear}</div>
+                )}
+                {kind === "PERIODICKÁ ZKOUŠKA" && (
+                  <div style={smallStyle}>Příští tlaková zkouška: {device.nextPeriodicYear}</div>
+                )}
+                {kind === "ÚDRŽBA" && device.activeFaults?.length > 0 && (
+                  <div style={{ ...smallStyle, marginTop: 4 }}>
+                    {device.activeFaults
+                      .map((fault) => {
+                        if (typeof fault === "string") return fault;
+                        if (Array.isArray(fault)) return fault[2] || fault[1] || fault[0] || "Zjištěná závada";
+                        return fault?.label || fault?.name || fault?.title || fault?.description || "Zjištěná závada";
+                      })
+                      .filter(Boolean)
+                      .join(" • ")}
+                  </div>
+                )}
+              </button>
+            );
+          })
         )}
       </div>
     </>
