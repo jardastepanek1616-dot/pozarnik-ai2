@@ -2473,7 +2473,7 @@ function App() {
         <section role="dialog" aria-modal="true" aria-labelledby="profile-name-title" style={{ ...modalStyle, maxWidth: 440, width: "100%", margin: 16, borderRadius: 18 }}>
           <h2 id="profile-name-title" style={{ margin: "0 0 8px", color: "#111827" }}>Upravit moje jméno</h2>
           <p style={{ color: "#64748b", margin: "0 0 14px" }}>Toto jméno se bude zobrazovat členům firmy a v historii činnosti.</p>
-          <input autoFocus value={profileNameDraft} onChange={(event) => setProfileNameDraft(event.target.value)} maxLength={60} placeholder="Např. Jára" style={{ ...inputStyle, width: "100%", boxSizing: "border-box" }} />
+          <input autoFocus value={profileNameDraft} onChange={(event) => setProfileNameDraft(event.target.value)} maxLength={60} placeholder="Zadej jméno" style={{ ...inputStyle, width: "100%", boxSizing: "border-box" }} />
           {profileNameError && <div role="alert" style={{ color: "#b91c1c", marginTop: 8, fontSize: 13 }}>{profileNameError}</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
             <button disabled={profileNameSaving} onClick={() => setProfileNameEditing(false)} style={{ flex: 1, border: "1px solid #d1d5db", borderRadius: 10, padding: 12, background: "#fff", color: "#334155", fontWeight: 700 }}>Zrušit</button>
