@@ -3596,7 +3596,7 @@ function ObjectDetail({
     if (device.type !== "HYDRANT" && device.lifeEndYear) items.push({ device, date: `${device.lifeEndYear}-12-31`, label: "Konec životnosti" });
     if (device.type === "HYDRANT" && device.pressureTestValidUntil) items.push({ device, date: device.pressureTestValidUntil, label: "Tlaková zkouška hadice" });
     return items;
-  }).filter((item) => /^\\d{4}-\\d{2}-\\d{2}$/.test(item.date) && item.date >= new Date().toISOString().slice(0, 10))
+  }).filter((item) => /^\d{4}-\d{2}-\d{2}$/.test(item.date) && item.date >= new Date().toISOString().slice(0, 10))
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 5);
   const inspectionHistory = object.objectInspectionReports?.length
