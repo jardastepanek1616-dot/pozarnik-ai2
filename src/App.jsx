@@ -7,7 +7,7 @@ import React, {
 
 import "./styles.css";
 import AuthScreen from "./AuthScreen";
-import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers, touchWorkspaceMemberPresence } from "./supabase";
+import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers, touchWorkspaceMemberPresence, updateMyWorkspaceDisplayName } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -193,7 +193,10 @@ function App() {
   const [inviteLoading, setInviteLoading] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [inviteError, setInviteError] = useState("");
-  const [expandedMemberId, setExpandedMemberId] = useState(null);
+  const [profileNameEditing, setProfileNameEditing] = useState(false);
+  const [profileNameDraft, setProfileNameDraft] = useState("");
+  const [profileNameSaving, setProfileNameSaving] = useState(false);
+  const [profileNameError, setProfileNameError] = useState("");
   const [selectedMemberProfile, setSelectedMemberProfile] = useState(null);
 
   async function handleCreateWorkspaceInvite() {
@@ -2026,7 +2029,7 @@ function App() {
         </div>
       <div style={{ position: "static", display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
         {syncError && <span role="alert" style={{ background: "#fee2e2", color: "#991b1b", borderRadius: 9, padding: "8px 10px", fontSize: 12, maxWidth: 190 }}>{syncError}</span>}
-        <span style={{ background: "#f1f5f9", borderRadius: 9, padding: "8px 10px", fontSize: 12, color: "#334155", fontWeight: 700, maxWidth: 170, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{workspaceProfile?.display_name || authSession.user.email}</span>
+        <button onClick={() => { setProfileNameDraft(workspaceProfile?.display_name || ""); setProfileNameError(""); setProfileNameEditing(true); }} style={{ background: "#f1f5f9", border: 0, borderRadius: 9, padding: "8px 10px", fontSize: 12, color: "#334155", fontWeight: 700, maxWidth: 170, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{workspaceProfile?.display_name || authSession.user.email} ✎</button>
         <button onClick={openWorkspaceMembers} style={{ border: "1px solid #d1d5db", borderRadius: 10, padding: "8px 10px", background: "#fff", color: "#334155", fontWeight: 700 }}>Členové</button>
 
         <button onClick={async () => { await signOut(); setAuthSession(null); setWorkspaceProfile(null); setWorkspaceReady(false); setCustomers([]); setObjects([]); setStock([]); setMaintenance([]); setRetired([]); }} style={{ border: "1px solid #d1d5db", borderRadius: 10, padding: "8px 12px", background: "#fff", color: "#334155", fontWeight: 700 }}>Odhlásit</button>
@@ -2466,6 +2469,30 @@ function App() {
         </div>
       )}
 
+      {profileNameEditing && <div style={{ ...modalOverlayStyle, zIndex: 1400 }} onClick={(event) => { if (event.target === event.currentTarget && !profileNameSaving) setProfileNameEditing(false); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="profile-name-title" style={{ ...modalStyle, maxWidth: 440, width: "100%", margin: 16, borderRadius: 18 }}>
+          <h2 id="profile-name-title" style={{ margin: "0 0 8px", color: "#111827" }}>Upravit moje jméno</h2>
+          <p style={{ color: "#64748b", margin: "0 0 14px" }}>Toto jméno se bude zobrazovat členům firmy a v historii činnosti.</p>
+          <input autoFocus value={profileNameDraft} onChange={(event) => setProfileNameDraft(event.target.value)} maxLength={60} placeholder="Např. Jára" style={{ ...inputStyle, width: "100%", boxSizing: "border-box" }} />
+          {profileNameError && <div role="alert" style={{ color: "#b91c1c", marginTop: 8, fontSize: 13 }}>{profileNameError}</div>}
+          <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+            <button disabled={profileNameSaving} onClick={() => setProfileNameEditing(false)} style={{ flex: 1, border: "1px solid #d1d5db", borderRadius: 10, padding: 12, background: "#fff", color: "#334155", fontWeight: 700 }}>Zrušit</button>
+            <button disabled={profileNameSaving} onClick={async () => {
+              const name = profileNameDraft.trim();
+              if (!name) { setProfileNameError("Zadej prosím jméno."); return; }
+              setProfileNameSaving(true); setProfileNameError("");
+              try {
+                await updateMyWorkspaceDisplayName(authSession, name);
+                setWorkspaceProfile((current) => ({ ...current, display_name: name }));
+                setWorkspaceMembers((current) => current.map((member) => member.user_id === authSession.user.id ? { ...member, display_name: name } : member));
+                setSelectedMemberProfile((current) => current?.user_id === authSession.user.id ? { ...current, display_name: name } : current);
+                setProfileNameEditing(false);
+              } catch (error) { setProfileNameError(error.message || "Jméno se nepodařilo uložit."); }
+              finally { setProfileNameSaving(false); }
+            }} style={{ flex: 1, border: 0, borderRadius: 10, padding: 12, background: "#b91c1c", color: "#fff", fontWeight: 800 }}>{profileNameSaving ? "Ukládám…" : "Uložit jméno"}</button>
+          </div>
+        </section>
+      </div>}
       {selectedMemberProfile && (() => {
         const member = selectedMemberProfile;
         const memberActivities = activityLogs.filter((entry) => entry.actor_id === member.user_id).sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
@@ -2480,7 +2507,7 @@ function App() {
               <div style={{ width: 62, height: 62, flex: "0 0 62px", display: "grid", placeItems: "center", borderRadius: 31, background: "#fee2e2", color: "#b91c1c", fontSize: 25, fontWeight: 900 }}>{String(member.display_name || "?").trim().charAt(0).toUpperCase()}</div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 21, fontWeight: 850, color: "#111827" }}>{member.display_name || "Pracovník"}</div>
-                <div style={{ color: "#991b1b", fontSize: 13, fontWeight: 700 }}>Člen společné firmy</div>
+                {member.user_id === authSession?.user?.id && <button onClick={() => { setProfileNameDraft(member.display_name || ""); setProfileNameError(""); setProfileNameEditing(true); }} style={{ marginTop: 6, border: "1px solid #fecaca", borderRadius: 9, background: "#fff", color: "#b91c1c", padding: "7px 10px", fontWeight: 750 }}>Upravit jméno</button>}
               </div>
             </div>
             <h3 style={{ margin: "22px 0 10px", color: "#111827" }}>Informace o účtu</h3>
