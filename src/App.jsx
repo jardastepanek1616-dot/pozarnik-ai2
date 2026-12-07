@@ -5589,6 +5589,7 @@ function MoreScreen({
   onRestore,
 }) {
   const [showStatistics, setShowStatistics] = useState(false);
+  const [showHistoryPage, setShowHistoryPage] = useState(false);
   const [historyWorker, setHistoryWorker] = useState("Všichni pracovníci");
   const [historyObject, setHistoryObject] = useState("Všechny objekty");
   const [historyType, setHistoryType] = useState("Všechny události");
@@ -5661,22 +5662,12 @@ function MoreScreen({
     </div>
   );
 
-  return (
-    <>
-      <h1>••• Více</h1>
-
-      <div style={{ ...cardStyle, marginBottom: 14 }}>
-        <div style={{ fontSize: 24 }}>🏢</div>
-        <b>Údaje servisní firmy</b>
-        <div style={smallStyle}>Tyto údaje se budou automaticky tisknout v hlavičce protokolu. Jsou společné pro celý pracovní prostor.</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 9, marginTop: 12 }}>
-          {[["companyName", "Název firmy"], ["ico", "IČO"], ["dic", "DIČ"], ["phone", "Telefon"], ["email", "E-mail"], ["website", "Webové stránky"], ["address", "Adresa sídla"]].map(([key, label]) => <label key={key} style={{ ...smallStyle, display: "grid", gap: 4, gridColumn: key === "address" ? "1 / -1" : undefined }}>{label}<input value={companyForm[key] || ""} onChange={(event) => setCompanyForm((current) => ({ ...current, [key]: event.target.value }))} placeholder={label} style={{ ...inputStyle, width: "100%", minWidth: 0 }} /></label>)}
-        </div>
-        <button disabled={companySaving} onClick={async () => { setCompanySaving(true); setCompanyMessage(""); try { await onSaveOrganizationInfo(companyForm); setCompanyMessage("Údaje firmy byly uloženy."); } catch (error) { setCompanyMessage(error.message || "Údaje se nepodařilo uložit."); } finally { setCompanySaving(false); } }} style={{ ...primaryButtonStyle, width: "100%", marginTop: 12, opacity: companySaving ? 0.65 : 1 }}>{companySaving ? "Ukládám…" : "Uložit údaje firmy"}</button>
-        {companyMessage && <div role="status" style={{ ...smallStyle, marginTop: 8, color: companyMessage.includes("uloženy") ? "#15803d" : "#b91c1c" }}>{companyMessage}</div>}
-      </div>
-
-      <div style={{ ...cardStyle, marginBottom: 14 }}>
+  if (showHistoryPage) {
+    return (
+      <>
+        <button type="button" onClick={() => setShowHistoryPage(false)} style={{ ...backButtonStyle, marginBottom: 14 }}>← Zpět do Více</button>
+        <h1>🕘 Historie činnosti</h1>
+              <div style={{ ...cardStyle, marginBottom: 14 }}>
         <div style={{ fontSize: 24 }}>🕘</div>
         <b>Historie činnosti</b>
         <div style={smallStyle}>Kdo a kdy provedl kontrolu nebo změnu v evidenci</div>
@@ -5743,6 +5734,31 @@ function MoreScreen({
           </>
         )}
       </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h1>••• Více</h1>
+
+      <div style={{ ...cardStyle, marginBottom: 14 }}>
+        <div style={{ fontSize: 24 }}>🏢</div>
+        <b>Údaje servisní firmy</b>
+        <div style={smallStyle}>Tyto údaje se budou automaticky tisknout v hlavičce protokolu. Jsou společné pro celý pracovní prostor.</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 9, marginTop: 12 }}>
+          {[["companyName", "Název firmy"], ["ico", "IČO"], ["dic", "DIČ"], ["phone", "Telefon"], ["email", "E-mail"], ["website", "Webové stránky"], ["address", "Adresa sídla"]].map(([key, label]) => <label key={key} style={{ ...smallStyle, display: "grid", gap: 4, gridColumn: key === "address" ? "1 / -1" : undefined }}>{label}<input value={companyForm[key] || ""} onChange={(event) => setCompanyForm((current) => ({ ...current, [key]: event.target.value }))} placeholder={label} style={{ ...inputStyle, width: "100%", minWidth: 0 }} /></label>)}
+        </div>
+        <button disabled={companySaving} onClick={async () => { setCompanySaving(true); setCompanyMessage(""); try { await onSaveOrganizationInfo(companyForm); setCompanyMessage("Údaje firmy byly uloženy."); } catch (error) { setCompanyMessage(error.message || "Údaje se nepodařilo uložit."); } finally { setCompanySaving(false); } }} style={{ ...primaryButtonStyle, width: "100%", marginTop: 12, opacity: companySaving ? 0.65 : 1 }}>{companySaving ? "Ukládám…" : "Uložit údaje firmy"}</button>
+        {companyMessage && <div role="status" style={{ ...smallStyle, marginTop: 8, color: companyMessage.includes("uloženy") ? "#15803d" : "#b91c1c" }}>{companyMessage}</div>}
+      </div>
+
+      <button type="button" onClick={() => setShowHistoryPage(true)} style={{ ...cardStyle, width: "100%", textAlign: "left", cursor: "pointer", marginBottom: 14 }}>
+        <div style={{ fontSize: 24 }}>🕘</div>
+        <b>Historie činnosti</b>
+        <div style={smallStyle}>Samostatný přehled kontrol a změn v evidenci</div>
+        <div style={{ color: "#2563eb", fontWeight: 700, marginTop: 8 }}>Otevřít historii →</div>
+      </button>
 
       <button
         onClick={onQrLabels}
