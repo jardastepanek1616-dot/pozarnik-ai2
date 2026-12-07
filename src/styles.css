@@ -1,0 +1,489 @@
+
+/* === Požárník AI – kompaktnější vzhled pouze na mobilu === */
+
+@media (max-width: 767px) {
+
+  /* Spodní navigace */
+  .pozarnik-app .pozarnik-nav {
+    min-height: 62px !important;
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom)) !important;
+    gap: 2px !important;
+  }
+
+  .pozarnik-app .pozarnik-nav button {
+    min-height: 48px !important;
+    padding: 3px 1px !important;
+    gap: 2px !important;
+    border-radius: 10px !important;
+  }
+
+  /* Nové 3D ikonky – bez rámečků a pozadí */
+  .pozarnik-app .pozarnik-nav .pa-nav-icon {
+    width: 29px !important;
+    height: 29px !important;
+    flex-basis: 29px !important;
+    object-fit: contain !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .pozarnik-app .pozarnik-nav button small {
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+
+  /* Kompaktnější obsah */
+  .pozarnik-app .pozarnik-main {
+    padding: 16px 12px calc(82px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .pozarnik-app h1 {
+    font-size: 23px !important;
+    margin-top: 4px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .pozarnik-app h2 {
+    font-size: 18px !important;
+  }
+
+  /* Menší mezery v kartách a mřížkách */
+  .pozarnik-app main [style*="display: grid"] {
+    gap: 10px !important;
+  }
+
+  /* Horní tlačítko QR */
+  .pozarnik-app .pozarnik-header button {
+    min-height: 38px !important;
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    border-radius: 11px !important;
+  }
+
+  .pozarnik-app .pa-qr-header-icon {
+    width: 26px !important;
+    height: 26px !important;
+    flex-basis: 26px !important;
+  }
+
+}
+
+
+/* === Požárník AI – kompaktnější vzhled pouze na mobilu === */
+
+@media (max-width: 767px) {
+
+  /* Spodní navigace */
+  .pozarnik-app .pozarnik-nav {
+    min-height: 62px !important;
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom)) !important;
+    gap: 2px !important;
+  }
+
+  .pozarnik-app .pozarnik-nav button {
+    min-height: 48px !important;
+    padding: 3px 1px !important;
+    gap: 2px !important;
+    border-radius: 10px !important;
+  }
+
+  /* Nové 3D ikonky – bez rámečků a pozadí */
+  .pozarnik-app .pozarnik-nav .pa-nav-icon {
+    width: 29px !important;
+    height: 29px !important;
+    flex-basis: 29px !important;
+    object-fit: contain !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .pozarnik-app .pozarnik-nav button small {
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+
+  /* Kompaktnější obsah */
+  .pozarnik-app .pozarnik-main {
+    padding: 16px 12px calc(82px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .pozarnik-app h1 {
+    font-size: 23px !important;
+    margin-top: 4px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .pozarnik-app h2 {
+    font-size: 18px !important;
+  }
+
+  /* Menší mezery v kartách a mřížkách */
+  .pozarnik-app main [style*="display: grid"] {
+    gap: 10px !important;
+  }
+
+  /* Horní tlačítko QR */
+  .pozarnik-app .pozarnik-header button {
+    min-height: 38px !important;
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    border-radius: 11px !important;
+  }
+
+  .pozarnik-app .pa-qr-header-icon {
+    width: 26px !important;
+    height: 26px !important;
+    flex-basis: 26px !important;
+  }
+
+}
+
+/* === Objekty: kompaktnější řádky zařízení na mobilu === */
+
+@media (max-width: 767px) {
+  /* Menší mezery v řádku hasicího přístroje */
+  .pozarnik-app main div:has(> div[style*="flex: 0 0 68px"]) {
+    gap: 10px !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+
+  /* Úspornější informace o zařízení */
+  .pozarnik-app main div:has(> div[style*="flex: 0 0 68px"]) > div:nth-child(2) {
+    min-width: 0 !important;
+  }
+
+  .pozarnik-app main div:has(> div[style*="flex: 0 0 68px"]) > div:nth-child(2) > div:first-child {
+    font-size: 14px !important;
+  }
+
+  /* Menší tlačítko DETAIL */
+  .pozarnik-app main div:has(> div[style*="flex: 0 0 68px"]) > button {
+    min-height: 38px !important;
+    padding: 8px !important;
+    font-size: 11px !important;
+    border-radius: 9px !important;
+  }
+
+  /* Mírně kompaktnější karty */
+  .pozarnik-app .card {
+    padding: 12px !important;
+    margin: 8px 0 !important;
+  }
+}
+
+/* === Požárník AI – detail zařízení na mobilu === */
+
+@media (max-width: 767px) {
+
+  /* Nadpis detailu */
+  .pozarnik-app main h1 {
+    font-size: 23px !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere !important;
+    margin-bottom: 14px !important;
+  }
+
+  /* Karta se stavem a technickými údaji */
+  .pozarnik-app main > button + h1 + div {
+    padding: 15px !important;
+    border-radius: 15px !important;
+    margin-top: 12px !important;
+    margin-bottom: 12px !important;
+    line-height: 1.65 !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  /* Stav zařízení */
+  .pozarnik-app main > button + h1 + div > div:first-child {
+    font-size: 16px !important;
+    line-height: 1.4 !important;
+  }
+
+  /* Karta s akcemi */
+  .pozarnik-app main > button + h1 + div + div {
+    padding: 15px !important;
+    border-radius: 15px !important;
+    margin-top: 12px !important;
+  }
+
+  /* Tlačítka v detailu */
+  .pozarnik-app main > button + h1 + div + div button {
+    min-height: 44px !important;
+    padding: 11px 12px !important;
+    border-radius: 11px !important;
+    font-size: 13px !important;
+  }
+
+  /* Návrat zpět */
+  .pozarnik-app main > button:first-child {
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+  }
+}
+
+/* === Bezpečně kompaktnější obsah na mobilu === */
+
+@media screen and (max-width: 767px) {
+  /* Zmenšení běžného obsahu, ne celé aplikace */
+  .pozarnik-app .pozarnik-main {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  /* Méně prostoru uvnitř karet */
+  .pozarnik-app main [style*="box-shadow"] {
+    padding: 12px !important;
+  }
+
+  /* Kompaktnější nadpisy */
+  .pozarnik-app .pozarnik-main h1 {
+    font-size: 23px !important;
+  }
+
+  .pozarnik-app .pozarnik-main h2 {
+    font-size: 18px !important;
+  }
+
+  /* Menší mezery v mřížkách */
+  .pozarnik-app main [style*="display: grid"] {
+    gap: 8px !important;
+  }
+
+  /* Navigaci a QR skener záměrně neměníme */
+}
+/* === VÝRAZNĚ KOMPAKTNĚJŠÍ MOBILNÍ VERZE === */
+@media screen and (max-width: 767px) {
+
+  /* Menší okraje stránky */
+  .pozarnik-app .pozarnik-main {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  /* Menší nadpisy */
+  .pozarnik-app main h1 {
+    font-size: 21px !important;
+    line-height: 1.2 !important;
+  }
+
+  .pozarnik-app main h2 {
+    font-size: 17px !important;
+    line-height: 1.25 !important;
+  }
+
+  .pozarnik-app main h3 {
+    font-size: 15px !important;
+  }
+
+  /* Kompaktnější texty */
+  .pozarnik-app main p,
+  .pozarnik-app main label {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+  }
+
+  /* Menší mezery mezi kartami */
+  .pozarnik-app .card {
+    padding: 10px !important;
+    margin-top: 6px !important;
+    margin-bottom: 6px !important;
+  }
+
+  /* Menší mezery v mřížkách */
+  .pozarnik-app main [style*="display: grid"] {
+    gap: 6px !important;
+  }
+
+  /* Menší vnitřní odsazení běžných panelů */
+  .pozarnik-app main [style*="box-shadow"] {
+    padding: 10px !important;
+  }
+
+}
+
+/* === ZPRÁVY A TISK DO PDF === */
+
+.pozarnik-app .pa-report-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+  margin: 12px 0;
+  background: #fff;
+  border: 1px solid #e2e7ef;
+  border-radius: 14px;
+}
+
+.pozarnik-app .pa-report-print {
+  background: #dc2626 !important;
+  color: #fff !important;
+  border: 0 !important;
+  padding: 10px 14px !important;
+}
+
+.pozarnik-app .pa-report-empty {
+  padding: 22px;
+  margin-top: 12px;
+  background: #fff;
+  border: 1px dashed #ccd5e2;
+  border-radius: 14px;
+  color: #687386;
+}
+
+.pozarnik-app .pa-report-list {
+  display: grid;
+  gap: 12px;
+}
+
+.pozarnik-app .pa-report-item {
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e2e7ef;
+  border-radius: 14px;
+  line-height: 1.7;
+  break-inside: avoid;
+}
+
+.pozarnik-app .pa-report-date {
+  color: #687386;
+  font-size: 13px;
+}
+
+.pozarnik-app .pa-report-item h3 {
+  margin: 5px 0 10px;
+}
+
+.pozarnik-app .pa-report-result {
+  margin-top: 8px;
+  font-weight: 800;
+}
+
+@media print {
+  body,
+  html,
+  .pozarnik-app {
+    background: #fff !important;
+    color: #111827 !important;
+  }
+
+  .pozarnik-app .pozarnik-header,
+  .pozarnik-app .pozarnik-nav,
+  .pozarnik-app .pa-report-print {
+    display: none !important;
+  }
+
+  .pozarnik-app,
+  .pozarnik-app .pozarnik-main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  .pozarnik-app .pa-report-toolbar,
+  .pozarnik-app .pa-report-item {
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+    break-inside: avoid;
+  }
+
+  .pozarnik-app .pa-report-list {
+    display: block;
+  }
+
+  .pozarnik-app .pa-report-item {
+    margin-bottom: 12px;
+  }
+
+  .pozarnik-app button {
+    display: none !important;
+  }
+}
+
+
+
+
+
+
+
+/* === Editor uložených protokolů === */
+.pozarnik-app .pa-report-editor-backdrop {
+  position: fixed; inset: 0; z-index: 300;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 14px; background: rgba(15,23,42,.58);
+}
+.pozarnik-app .pa-report-editor {
+  width: 100%; max-width: 760px; max-height: 92vh; overflow-y: auto;
+  box-sizing: border-box; padding: 22px; background: #fff;
+  border-radius: 20px; box-shadow: 0 20px 70px rgba(0,0,0,.24);
+}
+.pozarnik-app .pa-report-editor h2 { margin: 0 0 8px; }
+.pozarnik-app .pa-report-editor p { color: #64748b; line-height: 1.5; }
+.pozarnik-app .pa-report-editor label { display: block; margin: 14px 0 6px; font-weight: 750; }
+.pozarnik-app .pa-report-editor textarea,
+.pozarnik-app .pa-report-editor input,
+.pozarnik-app .pa-report-editor select {
+  display: block; width: 100%; box-sizing: border-box; padding: 11px 12px;
+  border: 1px solid #cbd5e1; border-radius: 10px; background: #fff;
+  color: #172033; font: inherit;
+}
+.pozarnik-app .pa-report-editor textarea { min-height: 105px; resize: vertical; }
+.pozarnik-app .pa-report-edit-device {
+  padding: 14px; margin: 12px 0; border: 1px solid #e2e8f0;
+  border-radius: 12px; background: #f8fafc;
+}
+.pozarnik-app .pa-report-editor-actions {
+  position: sticky; bottom: -22px; display: flex; justify-content: flex-end;
+  gap: 10px; margin: 18px -22px -22px; padding: 14px 22px;
+  background: #fff; border-top: 1px solid #e2e8f0;
+}
+.pozarnik-app .pa-report-editor-actions button {
+  min-height: 42px; padding: 10px 16px; border: 0; border-radius: 10px;
+  background: #e2e8f0; color: #172033; font-weight: 750;
+}
+.pozarnik-app .pa-report-editor-actions button:last-child { background: #dc2626; color: #fff; }
+@media (min-width: 768px) {
+  .pozarnik-app .pa-report-editor-backdrop { align-items: center; }
+}
+
+
+/* === Tisková zpráva – vícestránková sazba podle revizního vzoru === */
+.pozarnik-app .pa-print-cover {
+  min-height: 255mm; box-sizing: border-box; padding: 24mm 18mm 18mm;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  color: #172033; page-break-after: always; break-after: page;
+}
+.pozarnik-app .pa-print-cover-brand { align-self: flex-start; font-size: 15px; font-weight: 900; letter-spacing: 3px; }
+.pozarnik-app .pa-print-cover-brand span { color: #dc2626; }
+.pozarnik-app .pa-print-cover-rule { width: 100%; height: 4px; margin: 18mm 0 22mm; background: #dc2626; }
+.pozarnik-app .pa-print-cover-kicker { color: #dc2626; font-size: 25px; font-weight: 900; letter-spacing: 5px; }
+.pozarnik-app .pa-print-cover h1 { max-width: 145mm; margin: 10mm auto 0; font-size: 23px; line-height: 1.45; }
+.pozarnik-app .pa-print-cover-object { display: grid; gap: 8px; margin-top: 30mm; font-size: 13px; color: #64748b; }
+.pozarnik-app .pa-print-cover-object strong { display: block; color: #172033; font-size: 21px; }
+.pozarnik-app .pa-print-cover-date { margin-top: 22mm; font-weight: 800; font-size: 15px; }
+.pozarnik-app .pa-print-cover-footer { margin-top: auto; padding-top: 15mm; color: #64748b; font-size: 9px; }
+.pozarnik-app .pa-print-page { min-height: 255mm; box-sizing: border-box; page-break-after: always; break-after: page; padding-top: 10mm; }
+.pozarnik-app .pa-print-title-large { font-size: 22px; letter-spacing: 1px; margin: 0 0 18mm; }
+.pozarnik-app .pa-print-toc { list-style: none; padding: 0; margin: 0; }
+.pozarnik-app .pa-print-toc li { display: flex; justify-content: space-between; gap: 20px; padding: 12px 4px; border-bottom: 1px dotted #94a3b8; font-size: 13px; }
+.pozarnik-app .pa-print-appendix { page-break-before: always; break-before: page; }
+.pozarnik-app .pa-print-meta { table-layout: auto; }
+.pozarnik-app .pa-print-meta th, .pozarnik-app .pa-print-meta td { overflow-wrap: anywhere; }
+@media print {
+  .pozarnik-app .pa-print-cover,
+  .pozarnik-app .pa-print-page { page-break-after: always !important; break-after: page !important; }
+  .pozarnik-app .pa-print-appendix { page-break-before: always !important; break-before: page !important; }
+  .pozarnik-app .pa-print-device { page-break-inside: avoid; break-inside: avoid; }
+}
