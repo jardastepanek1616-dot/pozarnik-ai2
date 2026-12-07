@@ -99,6 +99,14 @@ export async function getWorkspaceProfile(s) {
   if (!rows?.length) throw new Error("Účet zatím není připojený ke společné firmě.");
   return rows[0];
 }
+export async function updateMyWorkspaceDisplayName(s, displayName) {
+  await request("organization_members?user_id=eq." + encodeURIComponent(s.user.id), s, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ display_name: displayName })
+  });
+  return displayName;
+}
 export async function createWorkspaceInvite(s) { return request("rpc/create_workspace_invite",s,{method:"POST",body:"{}"}); }
 export async function getWorkspaceMembers(s) { return (await request("rpc/get_workspace_members",s,{method:"POST",body:"{}"})) || []; }
 export async function touchWorkspaceMemberPresence(s) { return request("rpc/touch_workspace_member_presence",s,{method:"POST",body:"{}"}); }
