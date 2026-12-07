@@ -1946,8 +1946,8 @@ function App() {
         sum +
         object.devices.filter(
           (device) =>
-            device.status ===
-            "MUSÍ NA ÚDRŽBU"
+            device.status === "MUSÍ NA ÚDRŽBU" ||
+            (device.type === "HYDRANT" && (device.activeFaults || []).length > 0)
         ).length,
       0
     );
@@ -2994,11 +2994,21 @@ function Dashboard({
 
   objects.forEach((object) => {
     object.devices.forEach((device) => {
-      if (device.type === "HYDRANT") return;
-
       const faults = Array.isArray(device.activeFaults)
         ? device.activeFaults
         : [];
+
+      if (device.type === "HYDRANT") {
+        if (faults.length > 0) {
+          attention.push({
+            object,
+            device,
+            kind: "ZÁVADA HYDRANTU",
+            label: "Zjištěna závada",
+          });
+        }
+        return;
+      }
 
       if (faults.length > 0) {
         attention.push({
