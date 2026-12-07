@@ -7,7 +7,7 @@ import React, {
 
 import "./styles.css";
 import AuthScreen from "./AuthScreen";
-import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers } from "./supabase";
+import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers, touchWorkspaceMemberPresence } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -243,6 +243,15 @@ function App() {
     })();
   return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!authSession || !workspaceReady) return;
+    const touch = () => touchWorkspaceMemberPresence(authSession).catch((error) => console.warn("Aktivitu člena se nepodařilo aktualizovat:", error));
+    touch();
+    const timer = window.setInterval(touch, 60_000);
+    window.addEventListener("focus", touch);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", touch); };
+  }, [authSession, workspaceReady]);
 
   useEffect(() => {
     if (!authSession || !workspaceReady) return;
@@ -2410,14 +2419,14 @@ function App() {
                     <div style={{ width: 38, height: 38, flex: "0 0 38px", display: "grid", placeItems: "center", borderRadius: 20, background: "#fee2e2", color: "#b91c1c", fontWeight: 800 }}>{String(member.display_name || "?").trim().charAt(0).toUpperCase()}</div>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 750, color: "#111827" }}>{member.display_name || "Pracovník"}</div>
-                      <div style={{ fontSize: 12, color: "#6b7280" }}>Člen od {member.joined_at ? new Date(member.joined_at).toLocaleDateString("cs-CZ") : "—"}</div>
+                      <div style={{ fontSize: 12, color: "#6b7280" }}>Člen od {member.joined_at ? new Date(member.joined_at).toLocaleDateString("cs-CZ") : "—"}<br />{member.last_seen_at ? `Naposledy online ${new Date(member.last_seen_at).toLocaleString("cs-CZ")}` : "Zatím bez aktivity"}</div>
                     </div>
                   </div>
                 ))}
                 {!workspaceMembers.length && <p style={{ color: "#64748b" }}>Zatím tu nejsou žádní členové.</p>}
               </div>
             )}
-            <button onClick={async () => { try { const code = await createWorkspaceInvite(authSession); await navigator.clipboard?.writeText(String(code)); alert("Pozvánkový kód (platí 14 dní):\n\n" + code + "\n\nKód byl zkopírován, pokud to prohlížeč umožnil. Kolega zvolí „Mám pozvánku do firmy“."); } catch (error) { alert(error.message || "Pozvánku se nepodařilo vytvořit."); } }} style={{ width: "100%", marginTop: 18, border: 0, borderRadius: 12, padding: 13, background: "#dc2626", color: "#fff", fontWeight: 800 }}>+ Pozvat kolegu</button>
+
             <button onClick={openWorkspaceMembers} style={{ width: "100%", marginTop: 9, border: "1px solid #d1d5db", borderRadius: 12, padding: 12, background: "#fff", color: "#334155", fontWeight: 700 }}>Obnovit seznam</button>
           </section>
         </div>
