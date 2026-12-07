@@ -114,6 +114,19 @@ export function isLifeEndingThisYear(device) {
   return Number(device.lifeEndYear) === getCurrentYear();
 }
 
+// Platnost tlakové zkoušky je uvedena jako datum (YYYY-MM-DD).
+// Po uplynutí tohoto dne je zařízení po expiraci.
+export function isPressureTestExpired(device) {
+  const validUntil = device?.pressureTestValidUntil;
+  if (!validUntil || typeof validUntil !== "string") return false;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) return false;
+
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  return validUntil < today;
+}
+
 // Periodická zkouška je splatná letos nebo už měla být provedena.
 export function isPeriodicDue(device) {
   if (
@@ -142,8 +155,8 @@ export function getDeviceStatus(device) {
     return "V POŘÁDKU";
   }
 
-  // Prošlá životnost má přednost před ostatními stavy.
-  if (isLifeExpired(device)) {
+  // Prošlá životnost nebo tlaková zkouška znamená expiraci zařízení.
+  if (isLifeExpired(device) || isPressureTestExpired(device)) {
     return "PO EXPIRACI";
   }
 
