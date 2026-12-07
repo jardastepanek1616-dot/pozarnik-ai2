@@ -153,6 +153,13 @@ export function getDeviceStatus(device) {
     return "V POŘÁDKU";
   }
 
+  // Hydranty mají vlastní stav; poznámka sama nikdy nevytváří závadu.
+  if (device.type === "HYDRANT") {
+    const hasActiveFaults = Array.isArray(device.activeFaults) && device.activeFaults.length > 0;
+    const legacyFaultStatus = device.status === "MUSÍ NA ÚDRŽBU";
+    return hasActiveFaults || legacyFaultStatus ? "ZJIŠTĚNA ZÁVADA" : "V POŘÁDKU";
+  }
+
   // Prošlá životnost má přednost před ostatními stavy.
   if (isLifeExpired(device)) {
     return "PO EXPIRACI";
@@ -183,6 +190,9 @@ export function getDeviceStatus(device) {
 export function getStatusIcon(status) {
   switch (status) {
     case "PO EXPIRACI":
+      return "🔴";
+
+    case "ZJIŠTĚNA ZÁVADA":
       return "🔴";
 
     case "MUSÍ NA ÚDRŽBU":
