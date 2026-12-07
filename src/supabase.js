@@ -100,6 +100,7 @@ export async function getWorkspaceProfile(s) {
   return rows[0];
 }
 export async function createWorkspaceInvite(s) { return request("rpc/create_workspace_invite",s,{method:"POST",body:"{}"}); }
+export async function getWorkspaceMembers(s) { return (await request("rpc/get_workspace_members",s,{method:"POST",body:"{}"})) || []; }
 export async function joinWorkspace(s,code,name) { return request("rpc/join_workspace",s,{method:"POST",body:JSON.stringify({invite_code:code,member_name:name})}); }
 export async function loadWorkspace(s) {
   const profile=await getWorkspaceProfile(s), orgId=profile.organization_id;
