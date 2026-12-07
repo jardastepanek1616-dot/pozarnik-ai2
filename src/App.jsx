@@ -3436,10 +3436,9 @@ function ObjectsScreen({
                 "HYDRANT"
             );
 
-          const status =
-            getObjectStatus(
-              object
-            );
+          const hasAttention = object.devices.some(
+            (device) => getDeviceStatus(device) !== "V POŘÁDKU"
+          );
 
           return (
             <div
@@ -3505,22 +3504,10 @@ function ObjectsScreen({
                 style={{
                   marginTop: 10,
                   fontWeight: 700,
-                  color:
-                    status ===
-                    "PO EXPIRACI"
-                      ? "#dc2626"
-                      : status ===
-                        "MUSÍ NA ÚDRŽBU"
-                      ? "#d97706"
-                      : "#15803d",
+                  color: hasAttention ? "#d97706" : "#15803d",
                 }}
               >
-                {
-                  getStatusIcon(
-                    status
-                  )
-                }{" "}
-                {status}
+                {hasAttention ? "🟠 OBJEKT VYŽADUJE POZORNOST" : "🟢 OBJEKT V POŘÁDKU"}
               </div>
 
               <button
