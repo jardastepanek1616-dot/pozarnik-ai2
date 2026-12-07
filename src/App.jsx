@@ -190,6 +190,26 @@ function App() {
   const [workspaceMembers, setWorkspaceMembers] = useState([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState("");
+  const [inviteLoading, setInviteLoading] = useState(false);
+  const [inviteCode, setInviteCode] = useState("");
+  const [inviteError, setInviteError] = useState("");
+  const [expandedMemberId, setExpandedMemberId] = useState(null);
+
+  async function handleCreateWorkspaceInvite() {
+    setInviteLoading(true);
+    setInviteError("");
+    setInviteCode("");
+    try {
+      const result = await createWorkspaceInvite(authSession);
+      const code = typeof result === "string" ? result : Array.isArray(result) ? result[0] : result?.code || result?.create_workspace_invite;
+      if (!code) throw new Error("Pozvánku se nepodařilo vytvořit. Zkus to prosím znovu.");
+      setInviteCode(String(code));
+    } catch (error) {
+      setInviteError(error.message || "Pozvánku se nepodařilo vytvořit.");
+    } finally {
+      setInviteLoading(false);
+    }
+  }
 
   async function openWorkspaceMembers() {
     setShowMembers(true);
@@ -2411,23 +2431,49 @@ function App() {
               <h2 id="workspace-members-title" style={{ margin: 0, fontSize: 22, color: "#111827" }}>Členové firmy</h2>
               <button onClick={() => setShowMembers(false)} aria-label="Zavřít" style={{ border: 0, background: "#f3f4f6", borderRadius: 10, padding: "8px 12px", fontSize: 20 }}>×</button>
             </div>
-            <p style={{ color: "#6b7280", margin: "0 0 16px", lineHeight: 1.5 }}>Všichni členové mají stejný přístup ke společným datům firmy.</p>
+            <p style={{ color: "#6b7280", margin: "0 0 14px", lineHeight: 1.5 }}>Členové mají přístup ke společným datům firmy. Klepnutím na pracovníka otevřeš jeho profil a aktivitu.</p>
+            <button onClick={handleCreateWorkspaceInvite} disabled={inviteLoading} style={{ width: "100%", border: 0, borderRadius: 12, padding: 14, background: "#2563eb", color: "#fff", fontWeight: 800, fontSize: 15, opacity: inviteLoading ? .7 : 1 }}>
+              {inviteLoading ? "Vytvářím pozvánku…" : "＋ Pozvat kolegu"}
+            </button>
+            {inviteError && <div role="alert" style={{ marginTop: 9, background: "#fef2f2", color: "#991b1b", borderRadius: 10, padding: 11 }}>{inviteError}</div>}
+            {inviteCode && <div style={{ marginTop: 10, padding: 13, borderRadius: 12, border: "1px solid #bfdbfe", background: "#eff6ff" }}>
+              <div style={{ fontWeight: 800, color: "#1e40af" }}>Pozvánka je připravená</div>
+              <div style={{ color: "#475569", fontSize: 13, marginTop: 4 }}>Pošli tento jednorázový kód kolegovi. V aplikaci ho zadá při připojení k firmě.</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
+                <code style={{ flex: 1, padding: 11, background: "#fff", border: "1px solid #dbeafe", borderRadius: 9, fontSize: 18, fontWeight: 800, letterSpacing: 1, textAlign: "center", userSelect: "all" }}>{inviteCode}</code>
+                <button onClick={() => { navigator.clipboard?.writeText(inviteCode).catch(() => {}); }} style={{ border: "1px solid #bfdbfe", borderRadius: 9, padding: 11, background: "#fff", color: "#1d4ed8", fontWeight: 700 }}>Kopírovat</button>
+              </div>
+            </div>}
             {membersLoading ? <p style={{ color: "#64748b" }}>Načítám členy…</p> : membersError ? <div role="alert" style={{ background: "#fef2f2", color: "#991b1b", borderRadius: 10, padding: 12 }}>{membersError}<button onClick={openWorkspaceMembers} style={{ display: "block", marginTop: 10, border: 0, background: "transparent", color: "#1d4ed8", fontWeight: 700 }}>Zkusit znovu</button></div> : (
-              <div style={{ display: "grid", gap: 9 }}>
-                {workspaceMembers.map((member, index) => (
-                  <div key={member.joined_at + "-" + index} style={{ display: "flex", alignItems: "center", gap: 12, padding: 12, border: "1px solid #e5e7eb", borderRadius: 12 }}>
-                    <div style={{ width: 38, height: 38, flex: "0 0 38px", display: "grid", placeItems: "center", borderRadius: 20, background: "#fee2e2", color: "#b91c1c", fontWeight: 800 }}>{String(member.display_name || "?").trim().charAt(0).toUpperCase()}</div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 750, color: "#111827" }}>{member.display_name || "Pracovník"}</div>
-                      <div style={{ fontSize: 12, color: "#6b7280" }}>Člen od {member.joined_at ? new Date(member.joined_at).toLocaleDateString("cs-CZ") : "—"}<br />{member.last_seen_at ? `Naposledy online ${new Date(member.last_seen_at).toLocaleString("cs-CZ")}` : "Zatím bez aktivity"}</div>
-                    </div>
-                  </div>
-                ))}
+              <div style={{ display: "grid", gap: 9, marginTop: 14 }}>
+                {workspaceMembers.map((member, index) => {
+                  const memberId = member.user_id || member.id || member.joined_at || String(index);
+                  const expanded = expandedMemberId === memberId;
+                  const memberActivity = activityLogs.filter((entry) => entry.user_id && member.user_id && entry.user_id === member.user_id).slice(0, 5);
+                  return <div key={String(memberId)} style={{ border: "1px solid #e5e7eb", borderRadius: 12, overflow: "hidden", background: "#fff" }}>
+                    <button onClick={() => setExpandedMemberId(expanded ? null : memberId)} aria-expanded={expanded} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: 12, border: 0, background: "#fff", textAlign: "left" }}>
+                      <div style={{ width: 42, height: 42, flex: "0 0 42px", display: "grid", placeItems: "center", borderRadius: 21, background: "#fee2e2", color: "#b91c1c", fontWeight: 800 }}>{String(member.display_name || "?").trim().charAt(0).toUpperCase()}</div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 750, color: "#111827" }}>{member.display_name || "Pracovník"}</div>
+                        <div style={{ fontSize: 12, color: "#6b7280" }}>Člen od {member.joined_at ? new Date(member.joined_at).toLocaleDateString("cs-CZ") : "—"}<br />{member.last_seen_at ? `Naposledy online ${new Date(member.last_seen_at).toLocaleString("cs-CZ")}` : "Zatím bez aktivity"}</div>
+                      </div>
+                      <span style={{ color: "#64748b", fontSize: 18 }}>{expanded ? "⌃" : "⌄"}</span>
+                    </button>
+                    {expanded && <div style={{ borderTop: "1px solid #e5e7eb", padding: 12, background: "#f8fafc" }}>
+                      <div style={{ fontWeight: 800, fontSize: 13, color: "#334155", marginBottom: 7 }}>Poslední činnost</div>
+                      {memberActivity.length ? memberActivity.map((entry, activityIndex) => <div key={entry.id || activityIndex} style={{ padding: "7px 0", borderTop: activityIndex ? "1px solid #e2e8f0" : 0, fontSize: 13, color: "#475569" }}>
+                        <b style={{ color: "#1e293b" }}>{entry.action || "Aktivita"}</b>
+                        {entry.entity_label ? <span> · {entry.entity_label}</span> : null}
+                        <div style={{ color: "#94a3b8", fontSize: 11 }}>{entry.created_at ? new Date(entry.created_at).toLocaleString("cs-CZ") : ""}</div>
+                      </div>) : <div style={{ color: "#64748b", fontSize: 13 }}>V dostupné historii zatím není zaznamenaná činnost tohoto pracovníka.</div>}
+                    </div>}
+                  </div>;
+                })}
                 {!workspaceMembers.length && <p style={{ color: "#64748b" }}>Zatím tu nejsou žádní členové.</p>}
               </div>
             )}
 
-            <button onClick={openWorkspaceMembers} style={{ width: "100%", marginTop: 9, border: "1px solid #d1d5db", borderRadius: 12, padding: 12, background: "#fff", color: "#334155", fontWeight: 700 }}>Obnovit seznam</button>
+            <button onClick={openWorkspaceMembers} style={{ width: "100%", marginTop: 10, border: "1px solid #d1d5db", borderRadius: 12, padding: 12, background: "#fff", color: "#334155", fontWeight: 700 }}>Obnovit seznam</button>
           </section>
         </div>
       )}
