@@ -2997,7 +2997,7 @@ function Dashboard({
 
       if (
         device.pressureTestValidUntil &&
-        /^\\d{4}-\\d{2}-\\d{2}$/.test(device.pressureTestValidUntil) &&
+        /^\d{4}-\d{2}-\d{2}$/.test(device.pressureTestValidUntil) &&
         device.pressureTestValidUntil < today
       ) {
         attention.push({
