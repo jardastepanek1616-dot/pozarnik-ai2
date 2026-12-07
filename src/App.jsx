@@ -765,6 +765,34 @@ function App() {
     return newCustomer.id;
   }
 
+  function resolveHydrantFault() {
+    if (!selectedObject || !selectedDevice || selectedDevice.type !== "HYDRANT") return;
+    if (!(selectedDevice.activeFaults || []).length) return;
+    if (!window.confirm("Potvrzuješ, že závada byla odstraněna a hydrant byl následně zkontrolován?")) return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const historyItem = {
+      id: `HIS-${Date.now()}-HYDRANT-RESOLVED`,
+      date: today,
+      result: "ZÁVADA ODSTRANĚNA – OVĚŘENO",
+      faults: [],
+      note: "Závada byla odstraněna a stav hydrantu byl následnou kontrolou ověřen.",
+      type: "ODSTRANĚNÍ ZÁVADY",
+    };
+
+    setObjects((current) => current.map((object) => object.id !== selectedObject.id ? object : ({
+      ...object,
+      devices: (object.devices || []).map((device) => device.id !== selectedDevice.id ? device : ({
+        ...device,
+        status: "V POŘÁDKU",
+        activeFaults: [],
+        history: [...(device.history || []), historyItem],
+      })),
+    })));
+
+    recordActivity("Závada hydrantu odstraněna a ověřena", "hydrant", selectedDevice.id, getDeviceIdentifier(selectedDevice), { object: selectedObject.name });
+  }
+
   function updateDeviceOrder(deviceId, orderStatus) {
     setObjects((current) => current.map((object) => ({
       ...object,
@@ -917,9 +945,6 @@ function App() {
 
     const hasFault =
       faults.length > 0 ||
-      Boolean(
-        result.note?.trim()
-      ) ||
       (selectedDevice.activeFaults?.length > 0);
 
     const isHydrant =
@@ -1046,7 +1071,7 @@ function App() {
 
                       status:
                         hasFault
-                          ? "MUSÍ NA ÚDRŽBU"
+                          ? (isHydrant ? "ZJIŠTĚNA ZÁVADA" : "MUSÍ NA ÚDRŽBU")
                           : "V POŘÁDKU",
 
                       // Aktivní závada se sama nezruší čistou kontrolou.
@@ -2178,6 +2203,7 @@ function App() {
               onOrderStatusChange={updateDeviceOrder}
               onAssignQr={assignDeviceQr}
               onRemoveQr={removeDeviceQr}
+              onResolveHydrantFault={resolveHydrantFault}
             />
           )}
 
@@ -3754,6 +3780,7 @@ function DeviceDetail({
   onOrderStatusChange,
   onAssignQr,
   onRemoveQr,
+  onResolveHydrantFault,
 }) {
   const [replacementId, setReplacementId] = useState("");
   const [showReplacementPicker, setShowReplacementPicker] = useState(false);
@@ -3837,11 +3864,9 @@ function DeviceDetail({
             fontSize: 18,
             fontWeight: 800,
             color:
-              status ===
-              "PO EXPIRACI"
+              status === "PO EXPIRACI" || status === "ZJIŠTĚNA ZÁVADA"
                 ? "#dc2626"
-                : status ===
-                  "MUSÍ NA ÚDRŽBU"
+                : status === "MUSÍ NA ÚDRŽBU"
                 ? "#d97706"
                 : "#15803d",
           }}
@@ -3963,6 +3988,12 @@ function DeviceDetail({
             <span style={{ display: "grid", gap: 3, flex: 1 }}><span style={{ fontSize: 16, fontWeight: 750 }}>Provést kontrolu</span><span style={{ fontSize: 12, opacity: .78, fontWeight: 450 }}>Zapsat výsledek a stav přístroje</span></span>
             <span style={{ fontSize: 20, opacity: .7 }}>›</span>
           </button>
+
+          {isHydrant && (device.activeFaults || []).length > 0 && (
+            <button onClick={onResolveHydrantFault} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, color: "#15803d", background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
+              ✓ Zaznamenat odstranění závady
+            </button>
+          )}
 
           {!isHydrant && <>
             <div style={{ margin: "8px 2px 1px", color: "#64748b", fontSize: 11, fontWeight: 800, letterSpacing: ".07em" }}>EVIDENCE A SERVIS</div>
@@ -7731,7 +7762,7 @@ function DeviceRow({
             fontWeight: 750,
             lineHeight: 1.25,
             color:
-              status === "PO EXPIRACI" ? "#dc2626" :
+              status === "PO EXPIRACI" || status === "ZJIŠTĚNA ZÁVADA" ? "#dc2626" :
               status === "MUSÍ NA ÚDRŽBU" ? "#d97706" :
               "#15803d",
           }}
@@ -8100,6 +8131,10 @@ function getObjectStatus(
     )
   ) {
     return "PO EXPIRACI";
+  }
+
+  if (statuses.includes("ZJIŠTĚNA ZÁVADA")) {
+    return "ZJIŠTĚNA ZÁVADA";
   }
 
   if (
