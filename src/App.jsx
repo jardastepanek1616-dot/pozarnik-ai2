@@ -2962,6 +2962,8 @@ function Dashboard({
   onOpenObject,
 }) {
   const currentYear = new Date().getFullYear();
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
   const attention = [];
 
   objects.forEach((object) => {
@@ -2990,6 +2992,19 @@ function Dashboard({
           device,
           kind: "PERIODICKÁ ZKOUŠKA",
           label: "Musí na tlakovou zkoušku",
+        });
+      }
+
+      if (
+        device.pressureTestValidUntil &&
+        /^\\d{4}-\\d{2}-\\d{2}$/.test(device.pressureTestValidUntil) &&
+        device.pressureTestValidUntil < today
+      ) {
+        attention.push({
+          object,
+          device,
+          kind: "TLAKOVÁ ZKOUŠKA PO TERMÍNU",
+          label: "Tlaková zkouška po termínu – vyžaduje údržbu",
         });
       }
 
@@ -3198,6 +3213,9 @@ function Dashboard({
                 </div>
                 {kind === "KONEC ŽIVOTNOSTI" && (
                   <div style={smallStyle}>Konec životnosti: {device.lifeEndYear}</div>
+                )}
+                {kind === "TLAKOVÁ ZKOUŠKA PO TERMÍNU" && (
+                  <div style={smallStyle}>Platnost skončila: {device.pressureTestValidUntil}</div>
                 )}
                 {kind === "PERIODICKÁ ZKOUŠKA" && (
                   <div style={smallStyle}>Příští tlaková zkouška: {device.nextPeriodicYear}</div>
