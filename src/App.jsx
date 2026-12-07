@@ -767,7 +767,7 @@ function App() {
 
   function resolveHydrantFault() {
     if (!selectedObject || !selectedDevice || selectedDevice.type !== "HYDRANT") return;
-    if (!(selectedDevice.activeFaults || []).length && selectedDevice.status !== "MUSÍ NA ÚDRŽBU") return;
+    if (!(selectedDevice.activeFaults || []).length && selectedDevice.status !== "ZJIŠTĚNA ZÁVADA" && selectedDevice.status !== "MUSÍ NA ÚDRŽBU") return;
     if (!window.confirm("Potvrzuješ, že závada byla odstraněna a hydrant byl následně zkontrolován?")) return;
 
     const today = new Date().toISOString().slice(0, 10);
@@ -1944,10 +1944,10 @@ function App() {
     objects.reduce(
       (sum, object) =>
         sum +
-        object.devices.filter(
-          (device) =>
-            device.status === "MUSÍ NA ÚDRŽBU" ||
-            (device.type === "HYDRANT" && (device.activeFaults || []).length > 0)
+        object.devices.filter((device) =>
+          device.type === "HYDRANT"
+            ? device.status === "ZJIŠTĚNA ZÁVADA" || (device.activeFaults || []).length > 0
+            : device.status === "MUSÍ NA ÚDRŽBU" || device.status === "PO EXPIRACI"
         ).length,
       0
     );
@@ -2999,7 +2999,7 @@ function Dashboard({
         : [];
 
       if (device.type === "HYDRANT") {
-        if (faults.length > 0) {
+        if (faults.length > 0 || device.status === "ZJIŠTĚNA ZÁVADA" || device.status === "MUSÍ NA ÚDRŽBU") {
           attention.push({
             object,
             device,
@@ -3074,7 +3074,7 @@ function Dashboard({
     { icon: "📦", number: stock.length, label: "Na skladě", tone: "neutral" },
     { icon: "🔧", number: maintenance.length, label: "Na údržbě", tone: "neutral" },
     { icon: "🗄️", number: retired.length, label: "Vyřazené", tone: "neutral" },
-    { icon: "⚠️", number: activeFaults, label: "Aktivní závady", tone: "danger" },
+    { icon: "⚠️", number: uniqueAttention.length, label: "Aktivní upozornění", tone: "danger" },
   ];
 
   return (
@@ -3955,6 +3955,7 @@ function DeviceDetail({
         {isHydrant && <>
           <div>Typ hydrantu: <b>{device.hydrantType || "Neuveden"}</b></div>
           <div>Číslo hydrantu: <b>{device.number || "—"}</b></div>
+          {device.note?.trim() && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: "#f8fafc", color: "#475569" }}>📝 <b>Poznámka:</b> {device.note}</div>}
           <div>Poslední tlaková zkouška hadice: <b>{formatDate(device.pressureTestDate)}</b></div>
           <div>Příští tlaková zkouška hadice: <b>{formatDate(device.pressureTestValidUntil)}</b></div>
         </>}
@@ -3993,6 +3994,11 @@ function DeviceDetail({
         </div>
 
         <div style={{ display: "grid", gap: 9 }}>
+          {isHydrant && (device.activeFaults?.length > 0 || status === "ZJIŠTĚNA ZÁVADA") && (
+            <button onClick={onResolveHydrantFault} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 58, margin: 0, borderRadius: 13, color: "#15803d", background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
+              ✓ Zaznamenat odstranění závady
+            </button>
+          )}
           <button onClick={onInspect} style={{ ...primaryButtonStyle, width: "100%", minHeight: 66, margin: 0, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "11px 15px", textAlign: "left" }}>
             <span style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: 12, display: "grid", placeItems: "center", background: "rgba(255,255,255,.13)" }}><UiIcon name="inspection" size={23} /></span>
             <span style={{ display: "grid", gap: 3, flex: 1 }}><span style={{ fontSize: 16, fontWeight: 750 }}>Provést kontrolu</span><span style={{ fontSize: 12, opacity: .78, fontWeight: 450 }}>Zapsat výsledek a stav přístroje</span></span>
