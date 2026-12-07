@@ -767,7 +767,7 @@ function App() {
 
   function resolveHydrantFault() {
     if (!selectedObject || !selectedDevice || selectedDevice.type !== "HYDRANT") return;
-    if (!(selectedDevice.activeFaults || []).length) return;
+    if (!(selectedDevice.activeFaults || []).length && selectedDevice.status !== "MUSÍ NA ÚDRŽBU") return;
     if (!window.confirm("Potvrzuješ, že závada byla odstraněna a hydrant byl následně zkontrolován?")) return;
 
     const today = new Date().toISOString().slice(0, 10);
@@ -3999,7 +3999,7 @@ function DeviceDetail({
             <span style={{ fontSize: 20, opacity: .7 }}>›</span>
           </button>
 
-          {isHydrant && (device.activeFaults || []).length > 0 && (
+          {isHydrant && ((device.activeFaults || []).length > 0 || device.status === "MUSÍ NA ÚDRŽBU") && (
             <button onClick={onResolveHydrantFault} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, color: "#15803d", background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
               ✓ Zaznamenat odstranění závady
             </button>
