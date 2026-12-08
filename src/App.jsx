@@ -7,7 +7,7 @@ import React, {
 
 import "./styles.css";
 import AuthScreen from "./AuthScreen";
-import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers, touchWorkspaceMemberPresence, updateMyWorkspaceDisplayName } from "./supabase";
+import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers, getWorkspaceOwnerStatus, removeWorkspaceMember, touchWorkspaceMemberPresence, updateMyWorkspaceDisplayName } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -190,6 +190,8 @@ function App() {
   const [workspaceMembers, setWorkspaceMembers] = useState([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState("");
+  const [isWorkspaceOwner, setIsWorkspaceOwner] = useState(false);
+  const [removingMemberId, setRemovingMemberId] = useState("");
   const [inviteLoading, setInviteLoading] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [inviteError, setInviteError] = useState("");
@@ -220,12 +222,40 @@ function App() {
     setMembersLoading(true);
     setMembersError("");
     try {
-      const members = await getWorkspaceMembers(authSession);
+      const [members, isOwner] = await Promise.all([
+        getWorkspaceMembers(authSession),
+        getWorkspaceOwnerStatus(authSession),
+      ]);
       setWorkspaceMembers(members);
+      setIsWorkspaceOwner(isOwner);
     } catch (error) {
       setMembersError(error.message || "Seznam členů se nepodařilo načíst.");
     } finally {
       setMembersLoading(false);
+    }
+  }
+
+  async function handleRemoveWorkspaceMember(member) {
+    if (!isWorkspaceOwner || !member?.user_id || member.user_id === authSession?.user?.id) return;
+    const memberName = member.display_name || "tento člen";
+    const confirmed = window.confirm(
+      `Opravdu chceš odebrat člena ${memberName}? Jeho přístup a účet budou odstraněny. Firemní požární záznamy zůstanou zachované a v historii bude uvedeno „Odebraný člen“.`
+    );
+    if (!confirmed) return;
+
+    setRemovingMemberId(member.user_id);
+    try {
+      await removeWorkspaceMember(authSession, member.user_id);
+      setWorkspaceMembers((current) => current.filter((item) => item.user_id !== member.user_id));
+      setSelectedMemberProfile(null);
+      alert("Člen byl odebrán. Firemní záznamy zůstaly zachované.");
+    } catch (error) {
+      setMembersError(error.message || "Člena se nepodařilo odebrat.");
+      alert(error.message || "Člena se nepodařilo odebrat.");
+      // Refresh in case the company membership was removed but Auth cleanup failed.
+      openWorkspaceMembers();
+    } finally {
+      setRemovingMemberId("");
     }
   }
 
@@ -2524,6 +2554,21 @@ function App() {
                 <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 5 }}>{entry.created_at ? new Date(entry.created_at).toLocaleString("cs-CZ") : ""}</div>
               </div>)}
             </div> : <div style={{ padding: 15, borderRadius: 12, background: "#f8fafc", color: "#64748b" }}>Pro tohoto pracovníka zatím nejsou v historii zaznamenané žádné činnosti.</div>}
+            {isWorkspaceOwner && member.user_id !== authSession?.user?.id && (
+              <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid #fee2e2" }}>
+                <p style={{ color: "#64748b", fontSize: 13, lineHeight: 1.5, margin: "0 0 10px" }}>
+                  Odebráním člena se odstraní jeho přístup a přihlašovací účet. Požární evidence firmy zůstane zachovaná.
+                </p>
+                <button
+                  type="button"
+                  disabled={removingMemberId === member.user_id}
+                  onClick={() => handleRemoveWorkspaceMember(member)}
+                  style={{ width: "100%", border: "1px solid #fecaca", borderRadius: 11, padding: 13, background: "#fff", color: "#b91c1c", fontWeight: 800, opacity: removingMemberId === member.user_id ? .6 : 1 }}
+                >
+                  {removingMemberId === member.user_id ? "Odebírám člena…" : "Odebrat člena z firmy"}
+                </button>
+              </div>
+            )}
             <p style={{ color: "#94a3b8", fontSize: 12, marginTop: 18 }}>Všichni členové mají stejná oprávnění ke společným datům firmy.</p>
           </section>
         </div>;
