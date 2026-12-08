@@ -327,16 +327,18 @@ function App() {
 
             const localSession = localObject.inspectionSession;
             const remoteSession = remoteObject.inspectionSession;
-            const session = localSession || remoteSession
-              ? {
-                  ...(remoteSession || {}),
-                  ...(localSession || {}),
-                  completedDeviceIds: Array.from(new Set([
-                    ...(remoteSession?.completedDeviceIds || []),
-                    ...(localSession?.completedDeviceIds || []),
-                  ])),
-                }
-              : undefined;
+            const session = localSession === null
+              ? null
+              : localSession || remoteSession
+                ? {
+                    ...(remoteSession || {}),
+                    ...(localSession || {}),
+                    completedDeviceIds: Array.from(new Set([
+                      ...(remoteSession?.completedDeviceIds || []),
+                      ...(localSession?.completedDeviceIds || []),
+                    ])),
+                  }
+                : undefined;
 
             const remoteDevices = new Map((remoteObject.devices || []).map((device) => [device.id, device]));
             const devices = (localObject.devices || []).map((localDevice) => {
@@ -358,7 +360,11 @@ function App() {
               return mergedDevice;
             });
 
-            const mergedObject = { ...localObject, devices, ...(session ? { inspectionSession: session } : {}) };
+            const mergedObject = {
+              ...localObject,
+              devices,
+              ...(session ? { inspectionSession: session } : localSession === null ? { inspectionSession: null } : {}),
+            };
             if (JSON.stringify(mergedObject.inspectionSession || null) !== JSON.stringify(localObject.inspectionSession || null)) changed = true;
             return mergedObject;
           });
@@ -723,6 +729,9 @@ function App() {
     ));
     recordActivity("Zrušena kontrola objektu", "object", objectId, object.name);
     setShowObjectInspection(false);
+    setInspectionFromObjectList(false);
+    setSelectedDeviceId(null);
+    clearDevicePath();
   }
 
   function finishObjectInspection(objectId) {
@@ -3860,37 +3869,13 @@ function ObjectDetail({
         </button>
       )}
 
-      {object.inspectionSession ? (
-        <div className="pa-detail-inspection" style={{ ...cardStyle, marginBottom: 18, border: "2px solid #2563eb" }}>
-          <div style={cardInnerStyle}>
-            <h2 style={{ margin: "0 0 6px" }}>📋 Probíhá kontrola objektu</h2>
-            <div style={smallStyle}>Zahájeno {new Date(object.inspectionSession.startedAt).toLocaleString("cs-CZ")}</div>
-            <div style={{ margin: "12px 0", height: 10, background: "#e5e7eb", borderRadius: 20, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.round(((object.inspectionSession.completedDeviceIds || []).length / Math.max(object.devices.length, 1)) * 100)}%`, background: "#16a34a", transition: "width .2s" }} />
-            </div>
-            <b>{(object.inspectionSession.completedDeviceIds || []).length} / {object.devices.length} zařízení zkontrolováno</b>
-            <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
-              {object.devices.map((device) => {
-                const done = (object.inspectionSession.completedDeviceIds || []).includes(device.id);
-                return (
-                  <button key={device.id} onClick={() => onOpenDevice(device.id)} style={{ ...secondaryButtonStyle, display: "flex", justifyContent: "space-between", alignItems: "center", textAlign: "left" }}>
-                    <span>{getDeviceIcon(device)} {getDeviceIdentifier(device)}<small style={{ display: "block", color: "#64748b" }}>{device.location || "Umístění neuvedeno"}</small></span>
-                    <b style={{ color: done ? "#15803d" : "#b45309" }}>{done ? "✓ Hotovo" : "Čeká"}</b>
-                  </button>
-                );
-              })}
-            </div>
-            <button onClick={onContinueInspection} style={{ ...primaryButtonStyle, width: "100%", marginTop: 12 }}>Pokračovat v kontrole →</button>
-            <button onClick={onScanInspectionQr} style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8 }}>▦ Skenovat QR dalšího zařízení</button>
-            <button onClick={onFinishInspection} style={{ ...primaryButtonStyle, width: "100%", marginTop: 8, background: "#15803d" }}>Dokončit kontrolu objektu</button>
-            <button onClick={onCancelInspection} style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8 }}>Zrušit rozpracovanou kontrolu</button>
-          </div>
-        </div>
-      ) : (
-        <button onClick={onStartInspection} disabled={!object.devices.length} style={{ ...primaryButtonStyle, width: "100%", marginBottom: 12, opacity: object.devices.length ? 1 : 0.55 }}>
-          ▶ Zahájit kontrolu objektu
-        </button>
-      )}
+      <button
+        onClick={object.inspectionSession ? onContinueInspection : onStartInspection}
+        disabled={!object.devices.length}
+        style={{ ...primaryButtonStyle, width: "100%", marginBottom: 12, opacity: object.devices.length ? 1 : 0.55 }}
+      >
+        {object.inspectionSession ? "▶ Pokračovat v kontrole objektu" : "▶ Zahájit kontrolu objektu"}
+      </button>
 
       <button
         onClick={
@@ -7663,12 +7648,7 @@ function InspectionModal({
     <Modal>
       <ModalHeader
         title="📋 Kontrola"
-        subtitle={`${getDeviceIcon(
-          device
-        )} ${
-          device?.id ||
-          ""
-        }`}
+        subtitle={`${getDeviceIcon(device)} ${getDeviceIdentifier(device)}`}
         onClose={
           onClose
         }
