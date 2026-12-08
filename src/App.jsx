@@ -4087,6 +4087,28 @@ function DeviceDetail({
           {status}
         </div>
 
+        {status === "MUSÍ NA ÚDRŽBU" && (() => {
+          const activeReasons = Array.isArray(device.activeFaults) ? device.activeFaults : [];
+          const lastFaultEntry = [...(device.history || [])].reverse().find((entry) => (entry.faults || []).length || entry.note?.trim());
+          const reasons = activeReasons.length ? activeReasons : (lastFaultEntry?.faults || []);
+          const reasonText = (fault) => typeof fault === "string" ? fault : fault.label || fault.name || fault.title || fault.description || fault.code || "Zjištěná závada";
+          return (
+            <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: "#fff7ed", border: "1px solid #fed7aa", color: "#9a3412" }}>
+              <b style={{ display: "block", marginBottom: 6 }}>⚠️ Důvod údržby</b>
+              {reasons.length > 0 ? (
+                <ul style={{ margin: 0, paddingLeft: 20 }}>
+                  {reasons.map((fault, index) => <li key={index}>{reasonText(fault)}</li>)}
+                </ul>
+              ) : lastFaultEntry?.note ? (
+                <div>{lastFaultEntry.note}</div>
+              ) : (
+                <div>Důvod není u tohoto přístroje zatím podrobně zaznamenán. Zkontroluj poslední záznam kontroly v historii.</div>
+              )}
+              {lastFaultEntry?.date && <div style={{ marginTop: 7, fontSize: 12, color: "#a16207" }}>Záznam ze dne {formatDate(lastFaultEntry.date)}</div>}
+            </div>
+          );
+        })()}
+
         <div
           style={{
             marginTop: 12,
