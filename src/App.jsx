@@ -8174,10 +8174,10 @@ function EmptyBox({
 function getInspectionFloorInfo(device) {
   const raw = String(device?.floor || device?.location || "").trim();
   const value = raw.toLocaleLowerCase("cs");
-  if (/suter[eé]n|\\bpodzemn[ií]\\s*podla[zž][ií]|\\b1?pp\\b/.test(value)) return { key: "basement", label: "Suterén", order: -1 };
-  if (/p[rř][ií]zem[ií]|\\b0\\s*\\.?\\s*np\\b|\\b1\\s*\\.?\\s*np\\b/.test(value)) return { key: "ground", label: "Přízemí", order: 0 };
+  if (/suter[eé]n|\bpodzemn[ií]\s*podla[zž][ií]|\b1?pp\b/.test(value)) return { key: "basement", label: "Suterén", order: -1 };
+  if (/p[rř][ií]zem[ií]|\b0\s*\.?\s*np\b|\b1\s*\.?\s*np\b/.test(value)) return { key: "ground", label: "Přízemí", order: 0 };
   if (/st[rř]echa|st[rř]e[sš]n[ií]/.test(value)) return { key: "roof", label: "Střecha", order: 8 };
-  const floorMatch = value.match(/(?:^|\\b)([1-7])\\s*\\.?\\s*(?:patro|np)\\b|\\b([1-7])\\s*\\.\\s*patro\\b/);
+  const floorMatch = value.match(/(?:^|\b)([1-7])\s*\.?\s*(?:patro|np)\b|\b([1-7])\s*\.\s*patro\b/);
   if (floorMatch) {
     const number = Number(floorMatch[1] || floorMatch[2]);
     return { key: `floor-${number}`, label: `${number}. patro`, order: number };
