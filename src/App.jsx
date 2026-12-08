@@ -5492,298 +5492,92 @@ function MaintenanceTab({
   onToStock,
   onRetire,
 }) {
-  const [selectedObject, setSelectedObject] =
-    useState("");
-
-  const [location, setLocation] =
-    useState("");
+  const [selectedObject, setSelectedObject] = useState("");
+  const [location, setLocation] = useState("");
+  const [openActionsId, setOpenActionsId] = useState(null);
+  const [openAssignId, setOpenAssignId] = useState(null);
 
   return (
     <>
-      <div
-        style={
-          cardStyle
-        }
-      >
-        <b>
-          🔧 Hasičáky na údržbě
-        </b>
-
-        <div
-          style={{
-            fontSize: 34,
-            fontWeight: 800,
-            marginTop: 6,
-          }}
-        >
-          {
-            maintenance.length
-          }
-        </div>
-
-        <div
-          style={
-            mutedStyle
-          }
-        >
-          přesný počet kusů
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-            gap: 8,
-            marginTop: 12,
-          }}
-        >
-          {[["🧯", "Práškové", "PRASKOVY"], ["❄️", "CO₂", "CO2"], ["💧", "Vodní", "VODNI"]].map(([icon, label, type]) => (
-            <div key={type} style={miniStatStyle}>
-              <div>{icon}</div>
-              <b>{maintenance.filter((item) => item.type === type).length}</b>
-              <span>{label}</span>
-            </div>
+      <div style={cardStyle}>
+        <b>🔧 Hasičáky na údržbě</b>
+        <div style={{ fontSize: 34, fontWeight: 800, marginTop: 6 }}>{maintenance.length}</div>
+        <div style={mutedStyle}>přesný počet kusů</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
+          {[[ "🧯", "Práškové", "PRASKOVY" ], [ "❄️", "CO₂", "CO2" ], [ "💧", "Vodní", "VODNI" ]].map(([icon, label, type]) => (
+            <div key={type} style={miniStatStyle}><div>{icon}</div><b>{maintenance.filter((item) => item.type === type).length}</b><span>{label}</span></div>
           ))}
         </div>
       </div>
 
-      {maintenance.map(
-        (item) => (
-          <div
-            key={
-              item.id
-            }
-            style={
-              cardStyle
-            }
-          >
-            <b>
-              🔧{" "}
-              {getDeviceIdentifier(item)}
-            </b>
-
-            <div
-              style={
-                smallStyle
-              }
-            >
-              {
-                getTypeName(
-                  item.type
-                )
-              }
+      {maintenance.map((item) => {
+        const actionsOpen = openActionsId === item.id;
+        const assignOpen = openAssignId === item.id;
+        return (
+          <div key={item.id} style={{ ...cardStyle, padding: 16 }}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 19, fontWeight: 800, color: "#172033" }}>
+                  <span>🔧</span><span>{getDeviceIdentifier(item)}</span>
+                </div>
+                <div style={{ ...smallStyle, marginTop: 5 }}>{getTypeName(item.type)}</div>
+                <div style={{ ...mutedStyle, marginTop: 7 }}>Původní objekt: {item.originalObjectName || "—"}</div>
+                <div style={mutedStyle}>Původní umístění: {item.originalLocation || "—"}</div>
+                <div style={{ ...smallStyle, marginTop: 7, fontWeight: 700 }}>Důvod: {item.maintenanceReason || "Údržba"}</div>
+                <div style={mutedStyle}>Na údržbě od: {formatDate(item.maintenanceSince)}</div>
+              </div>
+              <span style={{ flex: "0 0 auto", padding: "5px 9px", borderRadius: 999, background: "#fff7ed", color: "#c2410c", fontSize: 11, fontWeight: 800 }}>ÚDRŽBA</span>
             </div>
 
-            <div
-              style={
-                smallStyle
-              }
-            >
-              Původní objekt:{" "}
-              {
-                item.originalObjectName ||
-                "—"
-              }
-            </div>
-
-            <div
-              style={
-                smallStyle
-              }
-            >
-              Původní umístění:{" "}
-              {
-                item.originalLocation ||
-                "—"
-              }
-            </div>
-
-            <div
-              style={{
-                marginTop: 9,
-                fontWeight: 700,
-              }}
-            >
-              Důvod:{" "}
-              {
-                item.maintenanceReason ||
-                "Údržba"
-              }
-            </div>
-
-            <div
-              style={
-                smallStyle
-              }
-            >
-              Na údržbě od:{" "}
-              {formatDate(
-                item.maintenanceSince
-              )}
-            </div>
-
-            <button
-              onClick={() =>
-                onReturn(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 12,
-              }}
-            >
-              🏢 Vrátit na původní místo
+            <button onClick={() => { setOpenActionsId(actionsOpen ? null : item.id); if (actionsOpen) setOpenAssignId(null); }}
+              style={{ ...secondaryButtonStyle, width: "100%", marginTop: 14, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 13px", color: "#334155", background: "#f8fafc" }}>
+              <span>⚙️ Další akce</span><span style={{ fontSize: 18 }}>{actionsOpen ? "⌃" : "⌄"}</span>
             </button>
 
-            <div
-              style={{
-                marginTop: 10,
-                padding: 12,
-                background:
-                  "#f9fafb",
-                borderRadius: 12,
-              }}
-            >
-              <b>
-                🏢 Nebo vrátit jinam
-              </b>
+            {actionsOpen && (
+              <div style={{ marginTop: 10, padding: 11, borderRadius: 12, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+                <button onClick={() => { onReturn(item); setOpenActionsId(null); setOpenAssignId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", margin: 0, minHeight: 43, color: "#2563eb" }}>
+                  🏢 Vrátit na původní místo
+                </button>
+                <button onClick={() => setOpenAssignId(assignOpen ? null : item.id)}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#2563eb" }}>
+                  🏢 Vrátit do jiného objektu {assignOpen ? "⌃" : "⌄"}
+                </button>
 
-              <select
-                value={
-                  selectedObject
-                }
-                onChange={(
-                  event
-                ) =>
-                  setSelectedObject(
-                    event.target
-                      .value
-                  )
-                }
-                style={{
-                  ...inputStyle,
-                  marginTop: 8,
-                  marginBottom: 8,
-                }}
-              >
-                <option value="">
-                  Vyber objekt
-                </option>
-
-                {objects.map(
-                  (
-                    object
-                  ) => (
-                    <option
-                      key={
-                        object.id
-                      }
-                      value={
-                        object.id
-                      }
-                    >
-                      {
-                        object.name
-                      }
-                    </option>
-                  )
+                {assignOpen && (
+                  <div style={{ marginTop: 9, padding: 10, borderRadius: 10, background: "#fff", border: "1px solid #e2e8f0" }}>
+                    <div style={{ ...smallStyle, fontWeight: 700, marginBottom: 7 }}>Vyber cílový objekt a umístění</div>
+                    <select value={selectedObject} onChange={(event) => setSelectedObject(event.target.value)} style={{ ...inputStyle, width: "100%", marginBottom: 8 }}>
+                      <option value="">Vyber objekt</option>
+                      {objects.map((object) => <option key={object.id} value={object.id}>{object.name}</option>)}
+                    </select>
+                    <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Umístění – např. 3. patro" style={{ ...inputStyle, width: "100%", marginBottom: 8 }} />
+                    <button onClick={() => {
+                      if (!selectedObject) { alert("Vyber objekt."); return; }
+                      onReturn(item, selectedObject, location);
+                      setSelectedObject(""); setLocation(""); setOpenAssignId(null); setOpenActionsId(null);
+                    }} style={{ ...primaryButtonStyle, width: "100%", minHeight: 43 }}>
+                      Potvrdit přiřazení
+                    </button>
+                  </div>
                 )}
-              </select>
 
-              <input
-                value={
-                  location
-                }
-                onChange={(
-                  event
-                ) =>
-                  setLocation(
-                    event.target
-                      .value
-                  )
-                }
-                placeholder="Např. 3. patro"
-                style={{
-                  ...inputStyle,
-                  marginBottom: 8,
-                }}
-              />
-
-              <button
-                onClick={() => {
-                  if (
-                    !selectedObject
-                  ) {
-                    alert(
-                      "Vyber objekt."
-                    );
-                    return;
-                  }
-
-                  onReturn(
-                    item,
-                    selectedObject,
-                    location
-                  );
-
-                  setSelectedObject(
-                    ""
-                  );
-
-                  setLocation(
-                    ""
-                  );
-                }}
-                style={
-                  secondaryButtonStyle
-                }
-              >
-                🏢 Přiřadit
-              </button>
-            </div>
-
-            <button
-              onClick={() =>
-                onToStock(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 10,
-              }}
-            >
-              📦 Dát na sklad
-            </button>
-
-            <button
-              onClick={() =>
-                onRetire(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 8,
-                color:
-                  "#b91c1c",
-              }}
-            >
-              🗄️ Vyřadit
-            </button>
+                <button onClick={() => { onToStock(item); setOpenActionsId(null); setOpenAssignId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#2563eb" }}>
+                  📦 Dát na sklad
+                </button>
+                <button onClick={() => { onRetire(item); setOpenActionsId(null); setOpenAssignId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#b91c1c", background: "#fff7f7", border: "1px solid #fecaca" }}>
+                  🗄️ Vyřadit přístroj
+                </button>
+              </div>
+            )}
           </div>
-        )
-      )}
+        );
+      })}
 
-      {maintenance.length ===
-        0 && (
-        <EmptyBox
-          icon="🔧"
-          title="Údržba je prázdná"
-          text="Aktuálně není žádný hasicí přístroj na údržbě."
-        />
-      )}
+      {maintenance.length === 0 && <EmptyBox icon="🔧" title="Údržba je prázdná" text="Aktuálně není žádný hasicí přístroj na údržbě." />}
     </>
   );
 }
@@ -5798,162 +5592,63 @@ function RetiredTab({
   onRestoreObject,
   onDelete,
 }) {
+  const [openActionsId, setOpenActionsId] = useState(null);
+
   return (
     <>
-      <div
-        style={
-          cardStyle
-        }
-      >
-        <b>
-          🗄️ Vyřazené hasičáky
-        </b>
-
-        <div
-          style={{
-            fontSize: 34,
-            fontWeight: 800,
-            marginTop: 6,
-          }}
-        >
-          {
-            retired.length
-          }
-        </div>
-
-        <div
-          style={
-            mutedStyle
-          }
-        >
-          přesný počet vyřazených kusů
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-            gap: 8,
-            marginTop: 12,
-          }}
-        >
-          {[["🧯", "Práškové", "PRASKOVY"], ["❄️", "CO₂", "CO2"], ["💧", "Vodní", "VODNI"]].map(([icon, label, type]) => (
-            <div key={type} style={miniStatStyle}>
-              <div>{icon}</div>
-              <b>{retired.filter((item) => item.type === type).length}</b>
-              <span>{label}</span>
-            </div>
+      <div style={cardStyle}>
+        <b>🗄️ Vyřazené hasičáky</b>
+        <div style={{ fontSize: 34, fontWeight: 800, marginTop: 6 }}>{retired.length}</div>
+        <div style={mutedStyle}>přesný počet vyřazených kusů</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
+          {[[ "🧯", "Práškové", "PRASKOVY" ], [ "❄️", "CO₂", "CO2" ], [ "💧", "Vodní", "VODNI" ]].map(([icon, label, type]) => (
+            <div key={type} style={miniStatStyle}><div>{icon}</div><b>{retired.filter((item) => item.type === type).length}</b><span>{label}</span></div>
           ))}
         </div>
       </div>
 
-      {retired.map(
-        (item) => (
-          <div
-            key={
-              item.id
-            }
-            style={
-              cardStyle
-            }
-          >
-            <b>
-              🗄️{" "}
-              {
-                item.id
-              }
-            </b>
-
-            <div
-              style={
-                smallStyle
-              }
-            >
-              {
-                getTypeName(
-                  item.type
-                )
-              }
+      {retired.map((item) => {
+        const actionsOpen = openActionsId === item.id;
+        return (
+          <div key={item.id} style={{ ...cardStyle, padding: 16 }}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 19, fontWeight: 800, color: "#172033" }}>
+                  <span>🗄️</span><span>{getDeviceIdentifier(item)}</span>
+                </div>
+                <div style={{ ...smallStyle, marginTop: 5 }}>{getTypeName(item.type)}</div>
+                <div style={{ ...mutedStyle, marginTop: 7 }}>Vyřazeno: {formatDate(item.retiredAt)}</div>
+                <div style={mutedStyle}>Vyřazeno z: {item.retiredFrom || "—"}</div>
+              </div>
+              <span style={{ flex: "0 0 auto", padding: "5px 9px", borderRadius: 999, background: "#f1f5f9", color: "#475569", fontSize: 11, fontWeight: 800 }}>VYŘAZENO</span>
             </div>
 
-            <div
-              style={
-                smallStyle
-              }
-            >
-              Vyřazeno:{" "}
-              {formatDate(
-                item.retiredAt
-              )}
-            </div>
-
-            <div
-              style={
-                smallStyle
-              }
-            >
-              Vyřazeno z:{" "}
-              {
-                item.retiredFrom ||
-                "—"
-              }
-            </div>
-
-            <button
-              onClick={() =>
-                onRestoreObject(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 10,
-              }}
-            >
-              ♻️ Obnovit do objektu
+            <button onClick={() => setOpenActionsId(actionsOpen ? null : item.id)}
+              style={{ ...secondaryButtonStyle, width: "100%", marginTop: 14, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 13px", color: "#334155", background: "#f8fafc" }}>
+              <span>⚙️ Další akce</span><span style={{ fontSize: 18 }}>{actionsOpen ? "⌃" : "⌄"}</span>
             </button>
 
-            <button
-              onClick={() =>
-                onRestoreStock(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 8,
-              }}
-            >
-              📦 Vrátit na sklad
-            </button>
-
-            <button
-              onClick={() =>
-                onDelete(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 8,
-                color:
-                  "#b91c1c",
-              }}
-            >
-              🗑️ Trvale smazat
-            </button>
+            {actionsOpen && (
+              <div style={{ marginTop: 10, padding: 11, borderRadius: 12, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+                <button onClick={() => { onRestoreObject(item); setOpenActionsId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", margin: 0, minHeight: 43, color: "#2563eb" }}>
+                  ♻️ Obnovit do objektu
+                </button>
+                <button onClick={() => { onRestoreStock(item); setOpenActionsId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#2563eb" }}>
+                  📦 Vrátit na sklad
+                </button>
+                <button onClick={() => { onDelete(item); setOpenActionsId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#b91c1c", background: "#fff7f7", border: "1px solid #fecaca" }}>
+                  🗑️ Trvale smazat
+                </button>
+              </div>
+            )}
           </div>
-        )
-      )}
+        );
+      })}
 
-      {retired.length ===
-        0 && (
-        <EmptyBox
-          icon="🗄️"
-          title="Nic není vyřazené"
-          text="Historie vyřazených zařízení je prázdná."
-        />
-      )}
+      {retired.length === 0 && <EmptyBox icon="🗄️" title="Nic není vyřazené" text="Historie vyřazených zařízení je prázdná." />}
     </>
   );
 }
