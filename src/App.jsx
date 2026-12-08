@@ -414,6 +414,9 @@ function App() {
   const [showObjectInspection, setShowObjectInspection] =
     useState(false);
 
+  const [inspectionFromObjectList, setInspectionFromObjectList] =
+    useState(false);
+
   const [showAddObject, setShowAddObject] =
     useState(false);
 
@@ -1281,6 +1284,11 @@ function App() {
 
     recordActivity(hasFault ? "Provedena kontrola – závada" : "Provedena kontrola – bez závad", isHydrant ? "hydrant" : "device", selectedDevice.id, getDeviceIdentifier(selectedDevice), { object: selectedObject.name, faults: faults.map((fault) => fault.label || fault.name || fault.code || String(fault)), note: result.note?.trim() || "", hoseTestDate: result.hoseTestDate || "" });
     setShowInspection(false);
+    if (inspectionFromObjectList) {
+      setInspectionFromObjectList(false);
+      setSelectedDeviceId(null);
+      clearDevicePath();
+    }
   }
 
   /* =======================================================
@@ -2352,7 +2360,11 @@ function App() {
           <ObjectInspectionScreen
             object={selectedObject}
             onBack={() => setShowObjectInspection(false)}
-            onOpenDevice={(deviceId) => openDevice(selectedObject.id, deviceId)}
+            onOpenDevice={(deviceId) => {
+              setInspectionFromObjectList(true);
+              openDevice(selectedObject.id, deviceId);
+              setShowInspection(true);
+            }}
             onScanQr={() => setShowScanner(true)}
             onFinish={() => finishObjectInspection(selectedObject.id)}
             onCancel={() => cancelObjectInspection(selectedObject.id)}
@@ -2886,11 +2898,14 @@ function App() {
           device={
             selectedDevice
           }
-          onClose={() =>
-            setShowInspection(
-              false
-            )
-          }
+          onClose={() => {
+            setShowInspection(false);
+            if (inspectionFromObjectList) {
+              setInspectionFromObjectList(false);
+              setSelectedDeviceId(null);
+              clearDevicePath();
+            }
+          }}
           onSave={
             finishInspection
           }
