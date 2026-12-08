@@ -8,7 +8,24 @@ const normalize = (s) => s?.access_token && s?.user?.id ? { ...s, expires_at: s.
 async function auth(path, body) {
   const r = await fetch(`${URL}/auth/v1/${path}`, { method:"POST", headers:{ apikey:KEY, "Content-Type":"application/json" }, body:JSON.stringify(body) });
   const d = await r.json().catch(()=>({}));
-  if (!r.ok) throw new Error(d.msg || d.message || d.error_description || d.error || "Požadavek se nezdařil.");
+  if (!r.ok) {
+    const raw = d.msg || d.message || d.error_description || d.error || "Požadavek se nezdařil.";
+    const message = String(raw);
+    const translations = [
+      [/invalid login credentials/i, "Nesprávný e-mail nebo heslo."],
+      [/email not confirmed/i, "E-mailová adresa ještě nebyla ověřena. Zkontroluj svou e-mailovou schránku."],
+      [/user already registered|already been registered/i, "Tento e-mail už je registrovaný."],
+      [/password should be at least|password.*too short/i, "Heslo musí mít alespoň 6 znaků."],
+      [/weak password/i, "Zvol si prosím bezpečnější heslo."],
+      [/invalid email/i, "Zadej platnou e-mailovou adresu."],
+      [/email link is invalid or has expired|otp_expired|token has expired/i, "Odkaz už není platný nebo jeho platnost vypršela. Požádej o nový."],
+      [/user not found/i, "Účet s tímto e-mailem nebyl nalezen."],
+      [/too many requests/i, "Bylo odesláno příliš mnoho požadavků. Zkus to prosím později."],
+      [/network request failed|failed to fetch/i, "Nepodařilo se připojit k serveru. Zkontroluj připojení k internetu."]
+    ];
+    const translated = translations.find(([pattern]) => pattern.test(message));
+    throw new Error(translated ? translated[1] : message);
+  }
   return d;
 }
 export async function getSession() {
@@ -26,13 +43,13 @@ export async function signIn(email,password) {
   save(s); return s;
 }
 export async function signUp(email,password) {
-  const redirectTo = window.location.origin;
+  const redirectTo = "https://pozarnik.online";
   const d=await auth(`signup?redirect_to=${encodeURIComponent(redirectTo)}`,{email,password}); const s=normalize(d); if(s) save(s);
   return {session:s,user:d.user||null};
 }
 
 export async function requestPasswordReset(email) {
-  const redirectTo = window.location.origin;
+  const redirectTo = "https://pozarnik.online";
   const r = await fetch(`${URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
     method: "POST",
     headers: { apikey: KEY, "Content-Type": "application/json" },
@@ -102,6 +119,23 @@ export async function getWorkspaceProfile(s) {
 export async function updateMyWorkspaceDisplayName(s, displayName) { return request("rpc/update_my_workspace_display_name",s,{method:"POST",body:JSON.stringify({new_display_name:displayName})}); }
 export async function createWorkspaceInvite(s) { return request("rpc/create_workspace_invite",s,{method:"POST",body:"{}"}); }
 export async function getWorkspaceMembers(s) { return (await request("rpc/get_workspace_members",s,{method:"POST",body:"{}"})) || []; }
+export async function getWorkspaceOwnerStatus(s) {
+  return (await request("rpc/is_workspace_owner", s, { method: "POST", body: "{}" })) === true;
+}
+export async function removeWorkspaceMember(s, targetUserId) {
+  const r = await fetch(`${URL}/functions/v1/remove-workspace-member`, {
+    method: "POST",
+    headers: {
+      apikey: KEY,
+      Authorization: `Bearer ${s.access_token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ targetUserId })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.success) throw new Error(d.error || "Člena se nepodařilo odebrat.");
+  return d;
+}
 export async function touchWorkspaceMemberPresence(s) { return request("rpc/touch_workspace_member_presence",s,{method:"POST",body:"{}"}); }
 export async function joinWorkspace(s,code,name) { return request("rpc/join_workspace",s,{method:"POST",body:JSON.stringify({invite_code:code,member_name:name})}); }
 export async function loadWorkspace(s) {

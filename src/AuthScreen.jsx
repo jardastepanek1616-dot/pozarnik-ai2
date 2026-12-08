@@ -2,7 +2,28 @@ import React,{useEffect,useState} from "react";
 import {signIn,signUp,requestPasswordReset,updateRecoveredPassword,joinWorkspace} from "./supabase";
 export default function AuthScreen({onAuthenticated}) {
  const [mode,setMode]=useState("signin"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[name,setName]=useState(""),[invite,setInvite]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[recoveryToken,setRecoveryToken]=useState("");
- useEffect(()=>{const hash=new URLSearchParams(window.location.hash.slice(1));if(hash.get("type")==="recovery"&&hash.get("access_token")){setRecoveryToken(hash.get("access_token"));setMode("newpassword");window.history.replaceState({},document.title,window.location.pathname+window.location.search);}},[]);
+ useEffect(()=>{
+  const hash=new URLSearchParams(window.location.hash.slice(1));
+  const type=hash.get("type");
+  const errorCode=hash.get("error_code")||hash.get("error");
+  if(errorCode){
+   setError(errorCode==="otp_expired"?"Odkaz už není platný nebo jeho platnost vypršela. Požádej o nový.":"Ověřovací odkaz se nepodařilo použít. Požádej o nový e-mail.");
+   setMode("signin");
+   window.history.replaceState({},document.title,window.location.pathname+window.location.search);
+   return;
+  }
+  if(type==="recovery"&&hash.get("access_token")){
+   setRecoveryToken(hash.get("access_token"));
+   setMode("newpassword");
+   window.history.replaceState({},document.title,window.location.pathname+window.location.search);
+   return;
+  }
+  if((type==="signup"||type==="invite")&&hash.get("access_token")){
+   setNotice("E-mail byl úspěšně ověřen. Nyní se můžeš přihlásit svým e-mailem a heslem.");
+   setMode("signin");
+   window.history.replaceState({},document.title,window.location.pathname+window.location.search);
+  }
+ },[]);
  async function finishJoin(session,code,memberName){await joinWorkspace(session,code,memberName);localStorage.removeItem("pozarnik_pending_invite");await onAuthenticated(session);}
  async function submit(e){
   e.preventDefault();setBusy(true);setError("");setNotice("");
