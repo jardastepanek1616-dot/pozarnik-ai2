@@ -795,6 +795,34 @@ function App() {
     return newCustomer.id;
   }
 
+  function resolveHydrantFault() {
+    if (!selectedObject || !selectedDevice || selectedDevice.type !== "HYDRANT") return;
+    if (!(selectedDevice.activeFaults || []).length && selectedDevice.status !== "ZJIŠTĚNA ZÁVADA" && selectedDevice.status !== "MUSÍ NA ÚDRŽBU") return;
+    if (!window.confirm("Potvrzuješ, že závada byla odstraněna a hydrant byl následně zkontrolován?")) return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const historyItem = {
+      id: `HIS-${Date.now()}-HYDRANT-RESOLVED`,
+      date: today,
+      result: "ZÁVADA ODSTRANĚNA – OVĚŘENO",
+      faults: [],
+      note: "Závada byla odstraněna a stav hydrantu byl následnou kontrolou ověřen.",
+      type: "ODSTRANĚNÍ ZÁVADY",
+    };
+
+    setObjects((current) => current.map((object) => object.id !== selectedObject.id ? object : ({
+      ...object,
+      devices: (object.devices || []).map((device) => device.id !== selectedDevice.id ? device : ({
+        ...device,
+        status: "V POŘÁDKU",
+        activeFaults: [],
+        history: [...(device.history || []), historyItem],
+      })),
+    })));
+
+    recordActivity("Závada hydrantu odstraněna a ověřena", "hydrant", selectedDevice.id, getDeviceIdentifier(selectedDevice), { object: selectedObject.name });
+  }
+
   function updateDeviceOrder(deviceId, orderStatus) {
     setObjects((current) => current.map((object) => ({
       ...object,
@@ -947,9 +975,6 @@ function App() {
 
     const hasFault =
       faults.length > 0 ||
-      Boolean(
-        result.note?.trim()
-      ) ||
       (selectedDevice.activeFaults?.length > 0);
 
     const isHydrant =
@@ -1076,7 +1101,7 @@ function App() {
 
                       status:
                         hasFault
-                          ? "MUSÍ NA ÚDRŽBU"
+                          ? (isHydrant ? "ZJIŠTĚNA ZÁVADA" : "MUSÍ NA ÚDRŽBU")
                           : "V POŘÁDKU",
 
                       // Aktivní závada se sama nezruší čistou kontrolou.
@@ -1949,10 +1974,10 @@ function App() {
     objects.reduce(
       (sum, object) =>
         sum +
-        object.devices.filter(
-          (device) =>
-            device.status ===
-            "MUSÍ NA ÚDRŽBU"
+        object.devices.filter((device) =>
+          device.type === "HYDRANT"
+            ? device.status === "ZJIŠTĚNA ZÁVADA" || (device.activeFaults || []).length > 0
+            : device.status === "MUSÍ NA ÚDRŽBU" || device.status === "PO EXPIRACI"
         ).length,
       0
     );
@@ -2208,6 +2233,7 @@ function App() {
               onOrderStatusChange={updateDeviceOrder}
               onAssignQr={assignDeviceQr}
               onRemoveQr={removeDeviceQr}
+              onResolveHydrantFault={resolveHydrantFault}
             />
           )}
 
@@ -3007,22 +3033,34 @@ function Dashboard({
   onOpenObject,
 }) {
   const currentYear = new Date().getFullYear();
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
   const attention = [];
 
   objects.forEach((object) => {
     object.devices.forEach((device) => {
-      if (device.type === "HYDRANT") return;
-
       const faults = Array.isArray(device.activeFaults)
         ? device.activeFaults
         : [];
+
+      if (device.type === "HYDRANT") {
+        if (faults.length > 0 || device.status === "ZJIŠTĚNA ZÁVADA" || device.status === "MUSÍ NA ÚDRŽBU") {
+          attention.push({
+            object,
+            device,
+            kind: "ZÁVADA HYDRANTU",
+            label: "Zjištěna závada",
+          });
+        }
+        return;
+      }
 
       if (faults.length > 0) {
         attention.push({
           object,
           device,
           kind: "ÚDRŽBA",
-          label: "🔧 Musí na údržbu",
+          label: "Musí na údržbu",
         });
       }
 
@@ -3034,7 +3072,20 @@ function Dashboard({
           object,
           device,
           kind: "PERIODICKÁ ZKOUŠKA",
-          label: "🧪 Musí na tlakovou zkoušku",
+          label: "Musí na tlakovou zkoušku",
+        });
+      }
+
+      if (
+        device.pressureTestValidUntil &&
+        /^\d{4}-\d{2}-\d{2}$/.test(device.pressureTestValidUntil) &&
+        device.pressureTestValidUntil < today
+      ) {
+        attention.push({
+          object,
+          device,
+          kind: "TLAKOVÁ ZKOUŠKA PO TERMÍNU",
+          label: "Tlaková zkouška po termínu – vyžaduje údržbu",
         });
       }
 
@@ -3048,8 +3099,8 @@ function Dashboard({
           kind: "KONEC ŽIVOTNOSTI",
           label:
             Number(device.lifeEndYear) < currentYear
-              ? "🔴 Po životnosti"
-              : "⏳ Letos končí životnost",
+              ? "Po životnosti"
+              : "Letos končí životnost",
         });
       }
     });
@@ -3064,77 +3115,207 @@ function Dashboard({
       ) === index
   );
 
+  const statCards = [
+    { icon: "📦", number: stock.length, label: "Na skladě", tone: "neutral" },
+    { icon: "🔧", number: maintenance.length, label: "Na údržbě", tone: "neutral" },
+    { icon: "🗄️", number: retired.length, label: "Vyřazené", tone: "neutral" },
+    { icon: "⚠️", number: uniqueAttention.length, label: "Aktivní upozornění", tone: "danger" },
+  ];
+
   return (
     <>
-      <h1 style={{ marginTop: 0 }}>Přehled</h1>
-
-      <div style={statsGrid}>
-        <Stat icon="📦" number={stock.length} text="na skladě" />
-        <Stat icon="🔧" number={maintenance.length} text="na údržbě" />
-        <Stat icon="🗄️" number={retired.length} text="vyřazených" />
-        <Stat icon="⚠️" number={activeFaults} text="aktivních závad" />
-      </div>
-
-      <div style={cardStyle}>
-        <b>⏳ Letos končí životnost</b>
-        <div style={{ fontSize: 28, fontWeight: 800, marginTop: 8 }}>
-          {lifeEndingThisYear}
+      <div style={{ marginBottom: 16 }}>
+        <h1 style={{ margin: 0, fontSize: 28, letterSpacing: "-0.5px" }}>Přehled</h1>
+        <div style={{ ...mutedStyle, marginTop: 4, fontSize: 14 }}>
+          Rychlý stav požární techniky a úkolů
         </div>
-        <div style={mutedStyle}>hasicích přístrojů</div>
       </div>
 
-      <div style={cardStyle}>
-        <b>⚠️ Co potřebuje pozornost</b>
-        <div style={{ ...mutedStyle, marginTop: 5 }}>
-          Jen hasičáky se závadou, po životnosti nebo s tlakovou zkouškou.
+      <div style={{ ...statsGrid, gap: 12, marginBottom: 16 }}>
+        {statCards.map((item) => (
+          <div
+            key={item.label}
+            style={{
+              ...cardStyle,
+              marginBottom: 0,
+              padding: 14,
+              minWidth: 0,
+              borderColor: item.tone === "danger" ? "#fecaca" : "#e5e7eb",
+              background: item.tone === "danger" ? "#fffafa" : "white",
+              boxShadow: "0 2px 8px rgba(15, 23, 42, .045)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 11,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: item.tone === "danger" ? "#fee2e2" : "#f1f5f9",
+                  fontSize: 19,
+                }}
+              >
+                {item.icon}
+              </span>
+              {item.tone === "danger" && item.number > 0 && (
+                <span style={{ color: "#b91c1c", fontSize: 10, fontWeight: 800, letterSpacing: ".06em" }}>
+                  POZOR
+                </span>
+              )}
+            </div>
+            <div style={{ fontSize: 29, lineHeight: 1.15, fontWeight: 800, color: "#111827", marginTop: 10 }}>
+              {item.number}
+            </div>
+            <div style={{ color: "#64748b", fontSize: 13, fontWeight: 600, marginTop: 3 }}>
+              {item.label}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div
+        style={{
+          ...cardStyle,
+          padding: 16,
+          borderColor: lifeEndingThisYear > 0 ? "#fde68a" : "#e5e7eb",
+          background: lifeEndingThisYear > 0 ? "#fffdf5" : "white",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 12,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "#fef3c7",
+              fontSize: 20,
+              flexShrink: 0,
+            }}
+          >
+            ⏳
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 750, color: "#111827" }}>Konec životnosti</div>
+            <div style={{ color: "#64748b", fontSize: 12, marginTop: 2 }}>Zařízení s koncem životnosti v tomto roce</div>
+          </div>
+          <div style={{ marginLeft: "auto", fontSize: 27, fontWeight: 800, color: "#111827" }}>
+            {lifeEndingThisYear}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ ...cardStyle, padding: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 11,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: uniqueAttention.length > 0 ? "#fee2e2" : "#dcfce7",
+              fontSize: 19,
+              flexShrink: 0,
+            }}
+          >
+            {uniqueAttention.length > 0 ? "⚠️" : "✓"}
+          </span>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontWeight: 750, color: "#111827" }}>Co potřebuje pozornost</div>
+            <div style={{ color: "#64748b", fontSize: 12, marginTop: 2 }}>
+              Závady, konec životnosti a tlakové zkoušky
+            </div>
+          </div>
+          <span
+            style={{
+              borderRadius: 999,
+              padding: "5px 9px",
+              background: uniqueAttention.length > 0 ? "#fee2e2" : "#dcfce7",
+              color: uniqueAttention.length > 0 ? "#b91c1c" : "#166534",
+              fontSize: 12,
+              fontWeight: 800,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {uniqueAttention.length}
+          </span>
         </div>
 
         {uniqueAttention.length === 0 ? (
-          <div style={{ color: "#15803d", marginTop: 12 }}>
-            🟢 Aktuálně nic kritického.
+          <div style={{ color: "#166534", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: 12, marginTop: 14, fontSize: 14, fontWeight: 600 }}>
+            ✓ Aktuálně nic kritického.
           </div>
         ) : (
-          uniqueAttention.map(({ object, device, label, kind }) => (
-            <button
-              key={`${device.id}-${kind}`}
-              onClick={() => onOpenObject(object)}
-              style={{
-                width: "100%",
-                textAlign: "left",
-                background: "#f9fafb",
-                border: "1px solid #e5e7eb",
-                borderRadius: 12,
-                padding: 12,
-                marginTop: 10,
-              }}
-            >
-              <b>{getDeviceIcon(device)} {getDeviceIdentifier(device)}</b>
-              <div style={smallStyle}>{object.name}</div>
-              <div style={{ marginTop: 5, fontWeight: 700 }}>{label}</div>
-              {kind === "KONEC ŽIVOTNOSTI" && (
-                <div style={smallStyle}>
-                  Konec životnosti: {device.lifeEndYear}
+          uniqueAttention.map(({ object, device, label, kind }) => {
+            const isCritical = kind === "KONEC ŽIVOTNOSTI" && Number(device.lifeEndYear) < currentYear;
+            const statusColor = isCritical
+              ? { bg: "#fee2e2", text: "#b91c1c", label: "KRITICKÉ" }
+              : kind === "ÚDRŽBA"
+                ? { bg: "#ffedd5", text: "#c2410c", label: "ÚDRŽBA" }
+                : { bg: "#fef3c7", text: "#92400e", label: "TERMÍN" };
+
+            return (
+              <button
+                key={`${device.id}-${kind}`}
+                onClick={() => onOpenObject(object)}
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  textAlign: "left",
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 13,
+                  padding: 13,
+                  marginTop: 10,
+                  cursor: "pointer",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+                  <b style={{ color: "#0369a1", fontSize: 15, lineHeight: 1.4 }}>
+                    {getDeviceIcon(device)} {getDeviceIdentifier(device)}
+                  </b>
+                  <span style={{ background: statusColor.bg, color: statusColor.text, borderRadius: 999, padding: "4px 7px", fontSize: 9, fontWeight: 800, letterSpacing: ".04em", whiteSpace: "nowrap" }}>
+                    {statusColor.label}
+                  </span>
                 </div>
-              )}
-              {kind === "PERIODICKÁ ZKOUŠKA" && (
-                <div style={smallStyle}>
-                  Příští tlaková zkouška: {device.nextPeriodicYear}
+                <div style={{ ...smallStyle, marginTop: 3 }}>{object.name}</div>
+                <div style={{ marginTop: 8, color: "#1e293b", fontWeight: 700, fontSize: 14 }}>
+                  {label}
                 </div>
-              )}
-              {kind === "ÚDRŽBA" && device.activeFaults?.length > 0 && (
-                <div style={smallStyle}>
-                  {device.activeFaults
-                    .map((fault) => {
-                      if (typeof fault === "string") return fault;
-                      if (Array.isArray(fault)) return fault[2] || fault[1] || fault[0] || "Zjištěná závada";
-                      return fault?.label || fault?.name || fault?.title || fault?.description || "Zjištěná závada";
-                    })
-                    .filter(Boolean)
-                    .join(" • ")}
-                </div>
-              )}
-            </button>
-          ))
+                {kind === "KONEC ŽIVOTNOSTI" && (
+                  <div style={smallStyle}>Konec životnosti: {device.lifeEndYear}</div>
+                )}
+                {kind === "TLAKOVÁ ZKOUŠKA PO TERMÍNU" && (
+                  <div style={smallStyle}>Platnost skončila: {device.pressureTestValidUntil}</div>
+                )}
+                {kind === "PERIODICKÁ ZKOUŠKA" && (
+                  <div style={smallStyle}>Příští tlaková zkouška: {device.nextPeriodicYear}</div>
+                )}
+                {kind === "ÚDRŽBA" && device.activeFaults?.length > 0 && (
+                  <div style={{ ...smallStyle, marginTop: 4 }}>
+                    {device.activeFaults
+                      .map((fault) => {
+                        if (typeof fault === "string") return fault;
+                        if (Array.isArray(fault)) return fault[2] || fault[1] || fault[0] || "Zjištěná závada";
+                        return fault?.label || fault?.name || fault?.title || fault?.description || "Zjištěná závada";
+                      })
+                      .filter(Boolean)
+                      .join(" • ")}
+                  </div>
+                )}
+              </button>
+            );
+          })
         )}
       </div>
     </>
@@ -3147,273 +3328,133 @@ function ObjectsScreen({
   onOpenObject,
   onAddObject,
 }) {
-  const [search, setSearch] =
-    useState("");
+  const [search, setSearch] = useState("");
+  const [customerFilter, setCustomerFilter] = useState("ALL");
 
-  const [customerFilter, setCustomerFilter] =
-    useState("ALL");
+  const getObjectSummary = (object) => {
+    const devices = object.devices || [];
+    const extinguishers = devices.filter((device) => device.type !== "HYDRANT").length;
+    const hydrants = devices.filter((device) => device.type === "HYDRANT").length;
+    const attention = devices.some((device) => getDeviceStatus(device) !== "V POŘÁDKU");
+    return { extinguishers, hydrants, attention };
+  };
 
-  const filteredObjects =
-    useMemo(() => {
-      return objects.filter(
-        (object) => {
-          const customer =
-            customers.find(
-              (item) =>
-                item.id ===
-                object.customerId
-            );
+  const filteredObjects = useMemo(() => {
+    return objects.filter((object) => {
+      const customer = customers.find((item) => item.id === object.customerId);
+      const text = `${object.name} ${object.address} ${customer?.name || ""}`.toLowerCase();
+      return text.includes(search.toLowerCase()) &&
+        (customerFilter === "ALL" || object.customerId === customerFilter);
+    });
+  }, [objects, customers, search, customerFilter]);
 
-          const text =
-            `${object.name} ${object.address} ${
-              customer?.name || ""
-            }`.toLowerCase();
+  const attentionCount = objects.filter((object) => getObjectSummary(object).attention).length;
+  const healthyCount = objects.length - attentionCount;
+  const totalExtinguishers = objects.reduce((sum, object) => sum + getObjectSummary(object).extinguishers, 0);
+  const totalHydrants = objects.reduce((sum, object) => sum + getObjectSummary(object).hydrants, 0);
 
-          return (
-            text.includes(
-              search.toLowerCase()
-            ) &&
-            (customerFilter ===
-              "ALL" ||
-              object.customerId ===
-                customerFilter)
-          );
-        }
-      );
-    }, [
-      objects,
-      customers,
-      search,
-      customerFilter,
-    ]);
+  const metricStyle = {
+    flex: "1 1 0",
+    minWidth: 0,
+    padding: "14px 12px",
+    border: "1px solid #e5e7eb",
+    borderRadius: 16,
+    background: "#ffffff",
+  };
 
   return (
-    <>
-      <div
-        style={{
-          display:
-            "flex",
-          justifyContent:
-            "space-between",
-          alignItems:
-            "center",
-          gap: 10,
-          marginBottom: 18,
-        }}
-      >
-        <h1
-          style={{
-            margin: 0,
-          }}
-        >
-          🏢 Objekty
-        </h1>
-
-        <button
-          onClick={
-            onAddObject
-          }
-          style={
-            primaryButtonStyle
-          }
-        >
-          + Objekt
+    <section className="pa-objects-screen">
+      <header className="pa-objects-heading">
+        <div>
+          <div className="pa-objects-eyebrow">EVIDENCE POŽÁRNÍ OCHRANY</div>
+          <h1 style={{ margin: "4px 0 5px" }}>Správa objektů</h1>
+          <p className="pa-objects-description">Přehled budov, požární techniky a jejich aktuálního stavu.</p>
+        </div>
+        <button onClick={onAddObject} style={primaryButtonStyle}>
+          + Přidat objekt
         </button>
+      </header>
+
+      <div className="pa-objects-metrics">
+        <div style={metricStyle}>
+          <span className="pa-objects-metric-label">Celkem objektů</span>
+          <strong className="pa-objects-metric-value">{objects.length}</strong>
+        </div>
+        <div style={metricStyle}>
+          <span className="pa-objects-metric-label">V pořádku</span>
+          <strong className="pa-objects-metric-value" style={{ color: "#15803d" }}>{healthyCount}</strong>
+        </div>
+        <div style={metricStyle}>
+          <span className="pa-objects-metric-label">Vyžadují pozornost</span>
+          <strong className="pa-objects-metric-value" style={{ color: attentionCount ? "#d97706" : "#15803d" }}>{attentionCount}</strong>
+        </div>
       </div>
 
-      <input
-        value={
-          search
-        }
-        onChange={(event) =>
-          setSearch(
-            event.target.value
-          )
-        }
-        placeholder="🔎 Hledat objekt..."
-        style={
-          inputStyle
-        }
-      />
-
-      <div
-        style={{
-          display:
-            "flex",
-          gap: 8,
-          overflowX:
-            "auto",
-          marginBottom: 14,
-        }}
-      >
-        <FilterButton
-          active={
-            customerFilter ===
-            "ALL"
-          }
-          onClick={() =>
-            setCustomerFilter(
-              "ALL"
-            )
-          }
-        >
-          Vše
-        </FilterButton>
-
-        {customers.map(
-          (customer) => (
-            <FilterButton
-              key={
-                customer.id
-              }
-              active={
-                customerFilter ===
-                customer.id
-              }
-              onClick={() =>
-                setCustomerFilter(
-                  customer.id
-                )
-              }
-            >
-              {
-                customer.name
-              }
-            </FilterButton>
-          )
-        )}
+      <div className="pa-objects-toolbar">
+        <div className="pa-objects-search-wrap">
+          <span aria-hidden="true">⌕</span>
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Hledat objekt, adresu nebo skupinu…"
+            aria-label="Hledat objekt, adresu nebo skupinu"
+          />
+        </div>
+        <div className="pa-objects-equipment-total">
+          <span>🧯 {totalExtinguishers} hasičských přístrojů</span>
+          <span>🚒 {totalHydrants} hydrantů</span>
+        </div>
       </div>
 
-      {filteredObjects.map(
-        (object) => {
-          const extinguishers =
-            object.devices.filter(
-              (device) =>
-                device.type !==
-                "HYDRANT"
+      <div className="pa-objects-filters" aria-label="Filtrovat podle skupiny">
+        <FilterButton active={customerFilter === "ALL"} onClick={() => setCustomerFilter("ALL")}>Všechny skupiny</FilterButton>
+        {customers.map((customer) => (
+          <FilterButton key={customer.id} active={customerFilter === customer.id} onClick={() => setCustomerFilter(customer.id)}>
+            {customer.name}
+          </FilterButton>
+        ))}
+      </div>
+
+      <div className="pa-objects-list-heading">
+        <div>
+          <h2>Seznam objektů</h2>
+          <span>{filteredObjects.length} {filteredObjects.length === 1 ? "objekt" : filteredObjects.length >= 2 && filteredObjects.length <= 4 ? "objekty" : "objektů"}</span>
+        </div>
+      </div>
+
+      {filteredObjects.length > 0 ? (
+        <div className="pa-objects-grid">
+          {filteredObjects.map((object) => {
+            const summary = getObjectSummary(object);
+            const customer = customers.find((item) => item.id === object.customerId);
+            return (
+              <article className="pa-object-card" key={object.id}>
+                <div className="pa-object-card-top">
+                  <div className="pa-object-symbol" aria-hidden="true">⌂</div>
+                  <span className={`pa-object-status ${summary.attention ? "is-attention" : "is-good"}`}>
+                    <span className="pa-object-status-dot" />
+                    {summary.attention ? "Vyžaduje pozornost" : "V pořádku"}
+                  </span>
+                </div>
+                <h3>{object.name}</h3>
+                <p className="pa-object-customer">{customer?.name || "Bez přiřazené skupiny"}</p>
+                <p className="pa-object-address"><span aria-hidden="true">⌖</span> {object.address}</p>
+                <div className="pa-object-card-divider" />
+                <div className="pa-object-device-counts">
+                  <span><b>{summary.extinguishers}</b> hasičských přístrojů</span>
+                  <span><b>{summary.hydrants}</b> hydrantů</span>
+                </div>
+                <button className="pa-object-open" onClick={() => onOpenObject(object)}>
+                  Otevřít detail <span aria-hidden="true">→</span>
+                </button>
+              </article>
             );
-
-          const hydrants =
-            object.devices.filter(
-              (device) =>
-                device.type ===
-                "HYDRANT"
-            );
-
-          const status =
-            getObjectStatus(
-              object
-            );
-
-          return (
-            <div
-              key={
-                object.id
-              }
-              style={
-                cardStyle
-              }
-            >
-              <b>
-                🏢{" "}
-                {
-                  object.name
-                }
-              </b>
-
-              <div
-                style={
-                  mutedStyle
-                }
-              >
-                👥{" "}
-                {customers.find(
-                  (c) =>
-                    c.id ===
-                    object.customerId
-                )?.name || ""}
-              </div>
-
-              <div
-                style={
-                  smallStyle
-                }
-              >
-                📍{" "}
-                {
-                  object.address
-                }
-              </div>
-
-              <div
-                style={{
-                  marginTop: 12,
-                  color:
-                    "#4b5563",
-                }}
-              >
-                🧯{" "}
-                {
-                  extinguishers.length
-                }{" "}
-                hasičáků
-                {" • "}
-                🚒{" "}
-                {
-                  hydrants.length
-                }{" "}
-                hydrantů
-              </div>
-
-              <div
-                style={{
-                  marginTop: 10,
-                  fontWeight: 700,
-                  color:
-                    status ===
-                    "PO EXPIRACI"
-                      ? "#dc2626"
-                      : status ===
-                        "MUSÍ NA ÚDRŽBU"
-                      ? "#d97706"
-                      : "#15803d",
-                }}
-              >
-                {
-                  getStatusIcon(
-                    status
-                  )
-                }{" "}
-                {status}
-              </div>
-
-              <button
-                onClick={() =>
-                  onOpenObject(
-                    object
-                  )
-                }
-                style={{
-                  ...secondaryButtonStyle,
-                  marginTop: 12,
-                }}
-              >
-                DETAIL OBJEKTU →
-              </button>
-            </div>
-          );
-        }
+          })}
+        </div>
+      ) : (
+        <EmptyBox icon="🏢" title="Žádné objekty" text={search ? "Zkus upravit hledaný výraz nebo filtr." : "Zatím nemáš založený žádný objekt."} />
       )}
-
-      {filteredObjects.length ===
-        0 && (
-        <EmptyBox
-          icon="🏢"
-          title="Žádné objekty"
-          text="Zkus změnit hledání."
-        />
-      )}
-    </>
+    </section>
   );
 }
 
@@ -3447,8 +3488,29 @@ function ObjectDetail({
         "HYDRANT"
     );
 
+  const deviceStatus = (device) => getDeviceStatus(device);
+  const attentionDevices = object.devices.filter((device) => deviceStatus(device) !== "V POŘÁDKU");
+  const okCount = object.devices.length - attentionDevices.length;
+  const needsMaintenanceCount = extinguishers.filter((device) => deviceStatus(device) === "MUSÍ NA ÚDRŽBU").length;
+  const expiredCount = extinguishers.filter((device) => deviceStatus(device) === "PO EXPIRACI").length;
+  const hydrantFaultCount = hydrants.filter((device) => deviceStatus(device) === "ZJIŠTĚNA ZÁVADA").length;
+  const upcomingItems = object.devices.flatMap((device) => {
+    const items = [];
+    if (device.nextCheck) items.push({ device, date: device.nextCheck, label: "Pravidelná kontrola" });
+    if (device.type !== "HYDRANT" && device.nextPeriodicYear) items.push({ device, date: `${device.nextPeriodicYear}-01-01`, label: "Periodická tlaková zkouška" });
+    if (device.type !== "HYDRANT" && device.lifeEndYear) items.push({ device, date: `${device.lifeEndYear}-12-31`, label: "Konec životnosti" });
+    if (device.type === "HYDRANT" && device.pressureTestValidUntil) items.push({ device, date: device.pressureTestValidUntil, label: "Tlaková zkouška hadice" });
+    return items;
+  }).filter((item) => /^\d{4}-\d{2}-\d{2}$/.test(item.date) && item.date >= new Date().toISOString().slice(0, 10))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 5);
+  const inspectionHistory = object.objectInspectionReports?.length
+    ? [...object.objectInspectionReports].sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""))
+    : object.lastObjectInspection ? [object.lastObjectInspection] : [];
+  const formatObjectDate = (value) => value ? new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString("cs-CZ") : "—";
+
   return (
-    <>
+    <section className="pa-object-detail">
       <button
         onClick={
           onBack
@@ -3512,6 +3574,48 @@ function ObjectDetail({
           }
           text="hydrantů"
         />
+      </div>
+
+      <div style={{ ...cardStyle, marginTop: 12, border: attentionDevices.length ? "1px solid #f59e0b" : "1px solid #86efac" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: 17, color: attentionDevices.length ? "#b45309" : "#15803d" }}>
+              {attentionDevices.length ? "⚠️ Objekt vyžaduje pozornost" : "✓ Objekt je v pořádku"}
+            </div>
+            <div style={smallStyle}>{attentionDevices.length ? `${attentionDevices.length} zařízení vyžaduje pozornost` : "Všechna evidovaná zařízení jsou v pořádku"}</div>
+          </div>
+          <div style={{ fontWeight: 800, fontSize: 22, color: attentionDevices.length ? "#b45309" : "#15803d" }}>{okCount}/{object.devices.length}</div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
+          <div style={{ background: "#f0fdf4", borderRadius: 10, padding: 10 }}><b style={{ color: "#15803d" }}>{okCount}</b><div style={smallStyle}>V pořádku</div></div>
+          <div style={{ background: "#fff7ed", borderRadius: 10, padding: 10 }}><b style={{ color: "#c2410c" }}>{needsMaintenanceCount}</b><div style={smallStyle}>Musí na údržbu</div></div>
+          <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{expiredCount}</b><div style={smallStyle}>Po expiraci</div></div>
+          <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{hydrantFaultCount}</b><div style={smallStyle}>Zjištěná závada hydrantu</div></div>
+        </div>
+        {attentionDevices.length > 0 && <div style={{ marginTop: 12, display: "grid", gap: 7 }}>
+          <b>Co potřebuje pozornost</b>
+          {attentionDevices.map((device) => <button key={device.id} onClick={() => onOpenDevice(device.id)} style={{ ...secondaryButtonStyle, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, textAlign: "left" }}>
+            <span>{getDeviceIcon(device)} {getDeviceIdentifier(device)}<small style={{ display: "block", color: "#64748b" }}>{device.location || "Umístění neuvedeno"}</small></span>
+            <b style={{ color: deviceStatus(device) === "V POŘÁDKU" ? "#15803d" : "#b91c1c", fontSize: 12 }}>{deviceStatus(device)}</b>
+          </button>)}
+        </div>}
+      </div>
+
+      <div style={{ ...cardStyle, marginTop: 12 }}>
+        <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>📅 Nejbližší termíny</h2>
+        {upcomingItems.length ? upcomingItems.map((item, index) => <div key={`${item.device.id}-${item.label}-${index}`} style={{ padding: "9px 0", borderBottom: index === upcomingItems.length - 1 ? 0 : "1px solid #e5e7eb" }}>
+          <div style={{ fontWeight: 700 }}>{item.label}</div>
+          <div style={smallStyle}>{getDeviceIdentifier(item.device)} · {item.device.location || "Umístění neuvedeno"}</div>
+          <div style={{ fontSize: 13, color: "#475569" }}>{formatObjectDate(item.date)}</div>
+        </div>) : <div style={smallStyle}>Nejsou evidované žádné budoucí termíny.</div>}
+      </div>
+
+      <div style={{ ...cardStyle, marginTop: 12 }}>
+        <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>🕘 Historie kontrol objektu</h2>
+        {inspectionHistory.length ? inspectionHistory.slice(0, 5).map((report, index) => <div key={report.id || report.sessionId || index} style={{ padding: "9px 0", borderBottom: index === Math.min(inspectionHistory.length, 5) - 1 ? 0 : "1px solid #e5e7eb" }}>
+          <b>{formatObjectDate(report.completedAt)}</b>
+          <div style={smallStyle}>{report.deviceCount ?? report.results?.length ?? 0} zařízení zkontrolováno</div>
+        </div>) : <div style={smallStyle}>Zatím není zaznamenaná žádná dokončená kontrola objektu.</div>}
       </div>
 
       {object.lastObjectInspection?.results?.length > 0 && (
@@ -3632,7 +3736,7 @@ function ObjectDetail({
           </div>
         </div>
       )}
-    </>
+    </section>
   );
 }
 
@@ -3654,6 +3758,7 @@ function DeviceDetail({
   onOrderStatusChange,
   onAssignQr,
   onRemoveQr,
+  onResolveHydrantFault,
 }) {
   const [replacementId, setReplacementId] = useState("");
   const [showReplacementPicker, setShowReplacementPicker] = useState(false);
@@ -3737,11 +3842,9 @@ function DeviceDetail({
             fontSize: 18,
             fontWeight: 800,
             color:
-              status ===
-              "PO EXPIRACI"
+              status === "PO EXPIRACI" || status === "ZJIŠTĚNA ZÁVADA"
                 ? "#dc2626"
-                : status ===
-                  "MUSÍ NA ÚDRŽBU"
+                : status === "MUSÍ NA ÚDRŽBU"
                 ? "#d97706"
                 : "#15803d",
           }}
@@ -3820,6 +3923,7 @@ function DeviceDetail({
         {isHydrant && <>
           <div>Typ hydrantu: <b>{device.hydrantType || "Neuveden"}</b></div>
           <div>Číslo hydrantu: <b>{device.number || "—"}</b></div>
+          {device.note?.trim() && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: "#f8fafc", color: "#475569" }}>📝 <b>Poznámka:</b> {device.note}</div>}
           <div>Poslední tlaková zkouška hadice: <b>{formatDate(device.pressureTestDate)}</b></div>
           <div>Příští tlaková zkouška hadice: <b>{formatDate(device.pressureTestValidUntil)}</b></div>
         </>}
@@ -3858,6 +3962,11 @@ function DeviceDetail({
         </div>
 
         <div style={{ display: "grid", gap: 9 }}>
+          {isHydrant && (device.activeFaults?.length > 0 || status === "ZJIŠTĚNA ZÁVADA") && (
+            <button onClick={onResolveHydrantFault} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 58, margin: 0, borderRadius: 13, color: "#15803d", background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
+              ✓ Zaznamenat odstranění závady
+            </button>
+          )}
           <button onClick={onInspect} style={{ ...primaryButtonStyle, width: "100%", minHeight: 66, margin: 0, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "11px 15px", textAlign: "left" }}>
             <span style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: 12, display: "grid", placeItems: "center", background: "rgba(255,255,255,.13)" }}><UiIcon name="inspection" size={23} /></span>
             <span style={{ display: "grid", gap: 3, flex: 1 }}><span style={{ fontSize: 16, fontWeight: 750 }}>Provést kontrolu</span><span style={{ fontSize: 12, opacity: .78, fontWeight: 450 }}>Zapsat výsledek a stav přístroje</span></span>
@@ -7631,7 +7740,7 @@ function DeviceRow({
             fontWeight: 750,
             lineHeight: 1.25,
             color:
-              status === "PO EXPIRACI" ? "#dc2626" :
+              status === "PO EXPIRACI" || status === "ZJIŠTĚNA ZÁVADA" ? "#dc2626" :
               status === "MUSÍ NA ÚDRŽBU" ? "#d97706" :
               "#15803d",
           }}
@@ -8000,6 +8109,10 @@ function getObjectStatus(
     )
   ) {
     return "PO EXPIRACI";
+  }
+
+  if (statuses.includes("ZJIŠTĚNA ZÁVADA")) {
+    return "ZJIŠTĚNA ZÁVADA";
   }
 
   if (

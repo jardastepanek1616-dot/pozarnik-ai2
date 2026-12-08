@@ -114,6 +114,17 @@ export function isLifeEndingThisYear(device) {
   return Number(device.lifeEndYear) === getCurrentYear();
 }
 
+// Tlaková zkouška hasicího přístroje je po termínu.
+export function isPressureTestDue(device) {
+  const validUntil = device?.pressureTestValidUntil;
+  if (!validUntil || typeof validUntil !== "string") return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) return false;
+
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  return validUntil < today;
+}
+
 // Periodická zkouška je splatná letos nebo už měla být provedena.
 export function isPeriodicDue(device) {
   if (
@@ -142,9 +153,21 @@ export function getDeviceStatus(device) {
     return "V POŘÁDKU";
   }
 
+  // Hydranty mají vlastní stav; poznámka sama nikdy nevytváří závadu.
+  if (device.type === "HYDRANT") {
+    const hasActiveFaults = Array.isArray(device.activeFaults) && device.activeFaults.length > 0;
+    const faultStatus = device.status === "ZJIŠTĚNA ZÁVADA" || device.status === "MUSÍ NA ÚDRŽBU";
+    return hasActiveFaults || faultStatus ? "ZJIŠTĚNA ZÁVADA" : "V POŘÁDKU";
+  }
+
   // Prošlá životnost má přednost před ostatními stavy.
   if (isLifeExpired(device)) {
     return "PO EXPIRACI";
+  }
+
+  // Prošlá tlaková zkouška vyžaduje údržbu, neznamená konec životnosti.
+  if (isPressureTestDue(device)) {
+    return "MUSÍ NA ÚDRŽBU";
   }
 
   // Ručně zadaná závada nebo nutná údržba.
@@ -167,6 +190,9 @@ export function getDeviceStatus(device) {
 export function getStatusIcon(status) {
   switch (status) {
     case "PO EXPIRACI":
+      return "🔴";
+
+    case "ZJIŠTĚNA ZÁVADA":
       return "🔴";
 
     case "MUSÍ NA ÚDRŽBU":
