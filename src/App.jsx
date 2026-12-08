@@ -7,7 +7,7 @@ import React, {
 
 import "./styles.css";
 import AuthScreen from "./AuthScreen";
-import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers, getWorkspaceOwnerStatus, removeWorkspaceMember, touchWorkspaceMemberPresence, updateMyWorkspaceDisplayName } from "./supabase";
+import { getSession, loadWorkspace, loadInspectionUpdates, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers, getWorkspaceOwnerStatus, removeWorkspaceMember, touchWorkspaceMemberPresence, updateMyWorkspaceDisplayName } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -305,6 +305,80 @@ function App() {
     const timer = window.setInterval(touch, 60_000);
     window.addEventListener("focus", touch);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", touch); };
+  }, [authSession, workspaceReady]);
+
+  useEffect(() => {
+    if (!authSession || !workspaceReady) return;
+    let active = true;
+    let loading = false;
+
+    const refreshInspectionProgress = async () => {
+      if (loading) return;
+      loading = true;
+      try {
+        const remoteObjects = await loadInspectionUpdates(authSession);
+        if (!active) return;
+
+        setObjects((current) => {
+          let changed = false;
+          const merged = current.map((localObject) => {
+            const remoteObject = remoteObjects.find((item) => item.id === localObject.id);
+            if (!remoteObject) return localObject;
+
+            const localSession = localObject.inspectionSession;
+            const remoteSession = remoteObject.inspectionSession;
+            const session = localSession || remoteSession
+              ? {
+                  ...(remoteSession || {}),
+                  ...(localSession || {}),
+                  completedDeviceIds: Array.from(new Set([
+                    ...(remoteSession?.completedDeviceIds || []),
+                    ...(localSession?.completedDeviceIds || []),
+                  ])),
+                }
+              : undefined;
+
+            const remoteDevices = new Map((remoteObject.devices || []).map((device) => [device.id, device]));
+            const devices = (localObject.devices || []).map((localDevice) => {
+              const remoteDevice = remoteDevices.get(localDevice.id);
+              if (!remoteDevice) return localDevice;
+              const historyById = new Map();
+              [...(localDevice.history || []), ...(remoteDevice.history || [])].forEach((item) => {
+                if (item?.id) historyById.set(item.id, item);
+              });
+              const history = Array.from(historyById.values()).sort((a, b) =>
+                String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id))
+              );
+              const mergedDevice = {
+                ...localDevice,
+                history,
+                lastCheck: [localDevice.lastCheck, remoteDevice.lastCheck].filter(Boolean).sort().at(-1) || "",
+              };
+              if (JSON.stringify(mergedDevice) !== JSON.stringify(localDevice)) changed = true;
+              return mergedDevice;
+            });
+
+            const mergedObject = { ...localObject, devices, ...(session ? { inspectionSession: session } : {}) };
+            if (JSON.stringify(mergedObject.inspectionSession || null) !== JSON.stringify(localObject.inspectionSession || null)) changed = true;
+            return mergedObject;
+          });
+          return changed ? merged : current;
+        });
+      } catch (error) {
+        console.warn("Průběžná synchronizace kontrol se nepodařila:", error);
+      } finally {
+        loading = false;
+      }
+    };
+
+    refreshInspectionProgress();
+    const timer = window.setInterval(refreshInspectionProgress, 3000);
+    window.addEventListener("focus", refreshInspectionProgress);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshInspectionProgress);
+    };
   }, [authSession, workspaceReady]);
 
   useEffect(() => {
