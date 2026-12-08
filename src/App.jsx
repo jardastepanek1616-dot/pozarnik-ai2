@@ -3973,12 +3973,6 @@ function DeviceDetail({
             <span style={{ fontSize: 20, opacity: .7 }}>›</span>
           </button>
 
-          {isHydrant && ((device.activeFaults || []).length > 0 || device.status === "MUSÍ NA ÚDRŽBU") && (
-            <button onClick={onResolveHydrantFault} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, color: "#15803d", background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
-              ✓ Zaznamenat odstranění závady
-            </button>
-          )}
-
           {!isHydrant && <>
             <div style={{ margin: "8px 2px 1px", color: "#64748b", fontSize: 11, fontWeight: 800, letterSpacing: ".07em" }}>EVIDENCE A SERVIS</div>
             <button onClick={() => onEditPressureTest()} style={{ ...secondaryButtonStyle, width: "100%", minHeight: 60, margin: 0, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 13, padding: "9px 13px", textAlign: "left" }}>
