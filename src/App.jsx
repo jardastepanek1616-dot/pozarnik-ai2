@@ -766,6 +766,72 @@ function App() {
     setShowAddObject(false);
   }
 
+  function addDemoObject() {
+    if (objects.some((object) => object.isDemoData)) {
+      alert("Ukázkový objekt už v evidenci máš. Otevři ho v seznamu objektů.");
+      return;
+    }
+    const demoCustomer = customers[0] || { id: createCustomerId(), name: "Ukázková skupina – TEST" };
+    if (!customers.some((customer) => customer.id === demoCustomer.id)) setCustomers((current) => [...current, demoCustomer]);
+    const demoDevices = [
+      { type: "PRASKOVY", floor: "Suterén", location: "Výtahová šachta – spodní část", serial: "TEST-001" },
+      { type: "CO2", floor: "Suterén", location: "Technická místnost", serial: "TEST-002" },
+      { type: "VODNI", floor: "Přízemí", location: "Vstupní hala", serial: "TEST-003" },
+      { type: "HYDRANT", floor: "Přízemí", location: "Schodiště u vstupu", number: "T-01", hydrantType: "D25" },
+      { type: "PRASKOVY", floor: "1. patro", location: "Chodba u výtahu", serial: "TEST-004" },
+      { type: "HYDRANT", floor: "1. patro", location: "Schodiště", number: "T-02", hydrantType: "D25" },
+      { type: "PRASKOVY", floor: "2. patro", location: "Chodba – severní křídlo", serial: "TEST-005" },
+      { type: "VODNI", floor: "3. patro", location: "Chodba u schodiště", serial: "TEST-006" },
+      { type: "HYDRANT", floor: "3. patro", location: "Požární výklenek", number: "T-03", hydrantType: "C52" },
+      { type: "PRASKOVY", floor: "4. patro", location: "Chodba", serial: "TEST-007" },
+      { type: "CO2", floor: "5. patro", location: "Elektro rozvodna", serial: "TEST-008" },
+      { type: "PRASKOVY", floor: "6. patro", location: "Chodba u výtahu", serial: "TEST-009" },
+      { type: "HYDRANT", floor: "7. patro", location: "Schodiště", number: "T-04", hydrantType: "D25" },
+      { type: "PRASKOVY", floor: "Střecha", location: "Výtahová strojovna", serial: "TEST-010" },
+    ].map((item, index) => {
+      const isHydrant = item.type === "HYDRANT";
+      const manufactureYear = isHydrant ? null : 2021 + (index % 4);
+      return {
+        id: createDeviceId(isHydrant ? "HYD" : "POZ"),
+        ...item,
+        manufacturer: isHydrant ? "" : "Ukázkový výrobce",
+        manufactureYear,
+        status: index === 8 ? "MUSÍ NA ÚDRŽBU" : "V POŘÁDKU",
+        history: [],
+        lastCheck: null,
+        nextCheck: null,
+        lastPeriodicYear: null,
+        nextPeriodicYear: null,
+        lifeEndYear: isHydrant ? null : calculateLifeEnd(item.type, manufactureYear),
+        activeFaults: [],
+        note: "TESTOVACÍ ZÁZNAM – nejde o skutečné zařízení.",
+      };
+    });
+    const demoObject = {
+      id: createObjectId(),
+      name: "UKÁZKOVÝ OBJEKT – panelový dům (TEST)",
+      customerId: demoCustomer.id,
+      address: "Testovací adresa – fiktivní objekt",
+      isDemoData: true,
+      devices: demoDevices,
+    };
+    setObjects((current) => [...current, demoObject]);
+    recordActivity("Vložen ukázkový objekt", "object", demoObject.id, demoObject.name, { deviceCount: demoDevices.length, demoData: true });
+    setSelectedObjectId(demoObject.id);
+    setScreen("objects");
+    alert("Ukázkový objekt byl přidán. Všechna jeho data jsou označená jako TEST.");
+  }
+
+  function removeDemoObject(objectId) {
+    const object = objects.find((item) => item.id === objectId);
+    if (!object?.isDemoData) return;
+    if (!window.confirm("Opravdu odebrat ukázkový objekt a všechna jeho testovací zařízení?")) return;
+    setObjects((current) => current.filter((item) => item.id !== objectId));
+    recordActivity("Odebrán ukázkový objekt", "object", objectId, object.name, { demoData: true });
+    setSelectedObjectId(null);
+    setShowObjectInspection(false);
+  }
+
   function addCustomer(name) {
     const cleanName =
       name.trim();
@@ -897,6 +963,7 @@ function App() {
       pressureTestValidUntil:
         data.pressureTestValidUntil || "",
 
+      floor: data.floor?.trim() || "",
       location:
         data.location?.trim() ||
         "",
@@ -2159,6 +2226,7 @@ function App() {
                   true
                 )
               }
+              onAddDemoObject={addDemoObject}
             />
           )}
 
@@ -2202,6 +2270,7 @@ function App() {
               onFinishInspection={() => finishObjectInspection(selectedObject.id)}
               onScanInspectionQr={() => setShowScanner(true)}
               onPrintReport={() => setPrintReportObjectId(selectedObject.id)}
+              onRemoveDemoObject={() => removeDemoObject(selectedObject.id)}
             />
           )}
 
@@ -3346,6 +3415,7 @@ function ObjectsScreen({
   customers,
   onOpenObject,
   onAddObject,
+  onAddDemoObject,
 }) {
   const [search, setSearch] = useState("");
   const [customerFilter, setCustomerFilter] = useState("ALL");
@@ -3389,9 +3459,7 @@ function ObjectsScreen({
           <h1 style={{ margin: "4px 0 5px" }}>Správa objektů</h1>
           <p className="pa-objects-description">Přehled budov, požární techniky a jejich aktuálního stavu.</p>
         </div>
-        <button onClick={onAddObject} style={primaryButtonStyle}>
-          + Přidat objekt
-        </button>
+        <div className="pa-objects-heading-actions"><button onClick={onAddDemoObject} className="pa-demo-object-button">＋ Vyzkoušet ukázkový objekt</button><button onClick={onAddObject} style={primaryButtonStyle}>+ Přidat objekt</button></div>
       </header>
 
       <div className="pa-objects-metrics">
@@ -3456,6 +3524,7 @@ function ObjectsScreen({
                   </span>
                 </div>
                 <h3>{object.name}</h3>
+                {object.isDemoData && <span className="pa-demo-data-tag">UKÁZKOVÁ DATA · TEST</span>}
                 <p className="pa-object-customer">{customer?.name || "Bez přiřazené skupiny"}</p>
                 <p className="pa-object-address"><span aria-hidden="true">⌖</span> {object.address}</p>
                 <div className="pa-object-card-divider" />
@@ -3574,6 +3643,7 @@ function ObjectDetail({
   onFinishInspection,
   onScanInspectionQr,
   onPrintReport,
+  onRemoveDemoObject,
 }) {
   const extinguishers =
     object.devices.filter(
@@ -3616,6 +3686,7 @@ function ObjectDetail({
         ← Zpět na objekty
       </button>
 
+      {object.isDemoData && <div className="pa-demo-warning"><strong>TESTOVACÍ UKÁZKOVÁ DATA</strong><span>Objekt i zařízení jsou fiktivní a slouží pouze k vyzkoušení aplikace.</span><button onClick={onRemoveDemoObject}>Odebrat ukázková data</button></div>}
       <div className="pa-detail-heading">
         <div className="pa-detail-heading-copy">
           <span className="pa-detail-eyebrow">KARTA OBJEKTU</span>
@@ -6872,6 +6943,8 @@ function AddDeviceModal({
   const [pressureTestDate, setPressureTestDate] = useState("");
   const [pressureTestValidUntil, setPressureTestValidUntil] = useState("");
 
+  const [floor, setFloor] = useState("Přízemí");
+  const [customFloor, setCustomFloor] = useState("");
   const [location, setLocation] =
     useState("");
 
@@ -6905,8 +6978,13 @@ function AddDeviceModal({
       return;
     }
 
+    if (floor === "JINÉ" && !customFloor.trim()) {
+      alert("Doplň označení patra nebo úrovně.");
+      return;
+    }
     onSave({
       type,
+      floor: floor === "JINÉ" ? customFloor.trim() : floor,
       serial,
       number,
       manufacturer,
@@ -7090,28 +7168,17 @@ function AddDeviceModal({
         </>
       )}
 
-      <label
-        style={
-          labelStyle
-        }
-      >
-        Umístění
-      </label>
-
-      <input
-        value={
-          location
-        }
-        onChange={(e) =>
-          setLocation(
-            e.target.value
-          )
-        }
-        placeholder="Např. 2. patro"
-        style={
-          inputStyle
-        }
-      />
+      <label style={labelStyle}>Patro / úroveň</label>
+      <select value={floor} onChange={(e) => setFloor(e.target.value)} style={inputStyle}>
+        <option value="Suterén">Suterén</option>
+        <option value="Přízemí">Přízemí</option>
+        {Array.from({ length: 7 }, (_, index) => <option key={index + 1} value={`${index + 1}. patro`}>{index + 1}. patro</option>)}
+        <option value="Střecha">Střecha</option>
+        <option value="JINÉ">Jiné / mezipatro</option>
+      </select>
+      {floor === "JINÉ" && <input value={customFloor} onChange={(e) => setCustomFloor(e.target.value)} placeholder="Např. mezipatro, technické podlaží" style={inputStyle} />}
+      <label style={labelStyle}>Přesné umístění</label>
+      <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Např. chodba, schodiště, výtahová šachta…" style={inputStyle} />
 
       <label
         style={
@@ -8107,19 +8174,16 @@ function EmptyBox({
 function getInspectionFloorInfo(device) {
   const raw = String(device?.floor || device?.location || "").trim();
   const value = raw.toLocaleLowerCase("cs");
-  if (/suter[eé]n|\bpodzemn[ií]\s*podla[zž][ií]|\b1?pp\b/.test(value)) {
-    return { key: "basement", label: "Suterén", order: -100 };
-  }
-  if (/p[rř][ií]zem[ií]|\b0\s*\.?\s*np\b|\b1\s*\.?\s*np\b/.test(value)) {
-    return { key: "ground", label: "Přízemí", order: 0 };
-  }
-  const floorMatch = value.match(/(?:^|\b)(\d+)\s*\.?\s*(?:patro|np)\b|\b(\d+)\s*\.\s*patro\b/);
+  if (/suter[eé]n|\\bpodzemn[ií]\\s*podla[zž][ií]|\\b1?pp\\b/.test(value)) return { key: "basement", label: "Suterén", order: -1 };
+  if (/p[rř][ií]zem[ií]|\\b0\\s*\\.?\\s*np\\b|\\b1\\s*\\.?\\s*np\\b/.test(value)) return { key: "ground", label: "Přízemí", order: 0 };
+  if (/st[rř]echa|st[rř]e[sš]n[ií]/.test(value)) return { key: "roof", label: "Střecha", order: 8 };
+  const floorMatch = value.match(/(?:^|\\b)([1-7])\\s*\\.?\\s*(?:patro|np)\\b|\\b([1-7])\\s*\\.\\s*patro\\b/);
   if (floorMatch) {
     const number = Number(floorMatch[1] || floorMatch[2]);
     return { key: `floor-${number}`, label: `${number}. patro`, order: number };
   }
-  if (device?.floor) return { key: `custom-${value}`, label: raw, order: 1000 };
-  return { key: "unspecified", label: "Ostatní / bez určeného patra", order: 2000 };
+  if (device?.floor) return { key: `custom-${value}`, label: raw, order: 9 };
+  return { key: "unspecified", label: "Ostatní / bez určeného patra", order: 10 };
 }
 
 function getDeviceIdentifier(device) {
