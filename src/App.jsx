@@ -337,6 +337,9 @@ function App() {
   const [selectedDeviceId, setSelectedDeviceId] =
     useState(null);
 
+  const [showObjectInspection, setShowObjectInspection] =
+    useState(false);
+
   const [showAddObject, setShowAddObject] =
     useState(false);
 
@@ -631,6 +634,7 @@ function App() {
       item.id === objectId ? { ...item, inspectionSession: session } : item
     ));
     recordActivity("Zahájena kontrola objektu", "object", objectId, object.name, { deviceCount: object.devices.length });
+    setShowObjectInspection(true);
   }
 
   function cancelObjectInspection(objectId) {
@@ -641,6 +645,7 @@ function App() {
       item.id === objectId ? { ...item, inspectionSession: null } : item
     ));
     recordActivity("Zrušena kontrola objektu", "object", objectId, object.name);
+    setShowObjectInspection(false);
   }
 
   function finishObjectInspection(objectId) {
@@ -679,6 +684,7 @@ function App() {
         : item
     ));
     recordActivity("Dokončena kontrola objektu", "object", objectId, object.name, { deviceCount: total });
+    setShowObjectInspection(false);
     alert("Kontrola objektu byla dokončena.");
   }
 
@@ -2161,7 +2167,8 @@ function App() {
         {screen ===
           "objects" &&
           selectedObject &&
-          !selectedDevice && (
+          !selectedDevice &&
+          !showObjectInspection && (
             <ObjectDetail
               object={
                 selectedObject
@@ -2190,6 +2197,7 @@ function App() {
                 )
               }
               onStartInspection={() => startObjectInspection(selectedObject.id)}
+              onContinueInspection={() => setShowObjectInspection(true)}
               onCancelInspection={() => cancelObjectInspection(selectedObject.id)}
               onFinishInspection={() => finishObjectInspection(selectedObject.id)}
               onScanInspectionQr={() => setShowScanner(true)}
@@ -2197,7 +2205,18 @@ function App() {
             />
           )}
 
-        {/* DETAIL HASIČÁKU */}
+        {screen === "objects" && selectedObject && showObjectInspection && !selectedDevice && (
+          <ObjectInspectionScreen
+            object={selectedObject}
+            onBack={() => setShowObjectInspection(false)}
+            onOpenDevice={(deviceId) => openDevice(selectedObject.id, deviceId)}
+            onScanQr={() => setShowScanner(true)}
+            onFinish={() => finishObjectInspection(selectedObject.id)}
+            onCancel={() => cancelObjectInspection(selectedObject.id)}
+          />
+        )}
+
+        {/* DETAIL HASIČÁKU */>
 
         {screen ===
           "objects" &&
@@ -3459,6 +3478,65 @@ function ObjectsScreen({
 }
 
 /* =========================================================
+   SAMOSTATNÁ STRÁNKA KONTROLY OBJEKTU
+========================================================= */
+
+function ObjectInspectionScreen({ object, onBack, onOpenDevice, onScanQr, onFinish, onCancel }) {
+  const devices = object.devices || [];
+  const session = object.inspectionSession || {};
+  const completedIds = session.completedDeviceIds || [];
+  const completedCount = devices.filter((device) => completedIds.includes(device.id)).length;
+  const progress = devices.length ? Math.round((completedCount / devices.length) * 100) : 0;
+  const remaining = devices.length - completedCount;
+
+  return (
+    <section className="pa-object-inspection-page">
+      <button className="pa-detail-back" onClick={onBack}>← Zpět na objekt</button>
+      <header className="pa-inspection-page-header">
+        <span className="pa-detail-eyebrow">PROVÁDĚNÍ KONTROLY</span>
+        <h1>Kontrola objektu</h1>
+        <p>{object.name}{object.address ? ` · ${object.address}` : ""}</p>
+        <div className="pa-inspection-progress-card">
+          <div className="pa-inspection-progress-top">
+            <div><strong>{completedCount} z {devices.length}</strong><span> zařízení zkontrolováno</span></div>
+            <b>{progress}%</b>
+          </div>
+          <div className="pa-inspection-progress-track"><span style={{ width: `${progress}%` }} /></div>
+          <small>{remaining ? `Zbývá zkontrolovat ${remaining} zařízení` : "Všechna zařízení jsou zkontrolována"}</small>
+        </div>
+      </header>
+      <div className="pa-inspection-worklist">
+        <div className="pa-inspection-worklist-heading">
+          <div><h2>Zařízení ke kontrole</h2><p>Otevři zařízení a zaznamenej výsledek kontroly.</p></div>
+          <span>{completedCount}/{devices.length}</span>
+        </div>
+        {devices.map((device, index) => {
+          const done = completedIds.includes(device.id);
+          return (
+            <button key={device.id} className={`pa-inspection-device ${done ? "is-done" : ""}`} onClick={() => onOpenDevice(device.id)}>
+              <span className="pa-inspection-device-number">{done ? "✓" : index + 1}</span>
+              <span className="pa-inspection-device-copy">
+                <strong>{getDeviceIcon(device)} {getDeviceIdentifier(device)}</strong>
+                <small>{device.type === "HYDRANT" ? "Hydrant" : getTypeName(device.type)} · {device.location || "Umístění neuvedeno"}</small>
+              </span>
+              <span className={`pa-inspection-device-status ${done ? "is-done" : ""}`}>{done ? "Hotovo" : "Zkontrolovat"}</span>
+              <span className="pa-inspection-device-arrow">→</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="pa-inspection-page-actions">
+        <button onClick={onScanQr} className="pa-inspection-scan-button">▦ Skenovat QR kód zařízení</button>
+        <button onClick={onFinish} disabled={remaining > 0} className="pa-inspection-finish-button">
+          {remaining ? "Dokončení až po kontrole všech zařízení" : "✓ Dokončit kontrolu objektu"}
+        </button>
+        <button onClick={onCancel} className="pa-inspection-cancel-button">Zrušit rozpracovanou kontrolu</button>
+      </div>
+    </section>
+  );
+}
+
+/* =========================================================
    DETAIL OBJEKTU
 ========================================================= */
 
@@ -3469,6 +3547,7 @@ function ObjectDetail({
   onOpenDevice,
   onAddDevice,
   onStartInspection,
+  onContinueInspection,
   onCancelInspection,
   onFinishInspection,
   onScanInspectionQr,
@@ -3619,7 +3698,8 @@ function ObjectDetail({
                 );
               })}
             </div>
-            <button onClick={onScanInspectionQr} style={{ ...primaryButtonStyle, width: "100%", marginTop: 12 }}>▦ Skenovat QR dalšího zařízení</button>
+            <button onClick={onContinueInspection} style={{ ...primaryButtonStyle, width: "100%", marginTop: 12 }}>Pokračovat v kontrole →</button>
+            <button onClick={onScanInspectionQr} style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8 }}>▦ Skenovat QR dalšího zařízení</button>
             <button onClick={onFinishInspection} style={{ ...primaryButtonStyle, width: "100%", marginTop: 8, background: "#15803d" }}>Dokončit kontrolu objektu</button>
             <button onClick={onCancelInspection} style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8 }}>Zrušit rozpracovanou kontrolu</button>
           </div>
