@@ -672,3 +672,19 @@
 .pa-inspection-floor-count.is-done { background: #dcfce7; color: #15803d; }
 .pa-inspection-floor-devices { display: grid; gap: 8px; padding: 10px; }
 .pa-inspection-floor-devices .pa-inspection-device { margin: 0; }
+
+
+/* Výběr patra a oddělené přesné umístění */
+.pa-objects-heading-actions { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.pa-demo-object-button { min-height:42px; padding:10px 13px; border:1px dashed #94a3b8; border-radius:12px; background:#f8fafc; color:#475569; font:inherit; font-size:12px; font-weight:750; cursor:pointer; }
+.pa-demo-object-button:hover { border-color:#64748b; background:#f1f5f9; }
+.pa-demo-data-tag { display:inline-flex; margin:0 0 7px; padding:5px 8px; border-radius:7px; background:#fff7ed; color:#9a3412; font-size:9px; font-weight:850; letter-spacing:.06em; }
+.pa-demo-warning { display:grid; gap:6px; padding:14px 16px; border:1px solid #fed7aa; border-left:4px solid #f59e0b; border-radius:13px; background:#fffbeb; color:#92400e; }
+.pa-demo-warning strong { font-size:12px; letter-spacing:.06em; }
+.pa-demo-warning span { font-size:13px; line-height:1.45; }
+.pa-demo-warning button { justify-self:start; margin-top:3px; padding:7px 10px; border:1px solid #fdba74; border-radius:9px; background:#fff; color:#9a3412; font:inherit; font-size:12px; font-weight:750; cursor:pointer; }
+@media (max-width:767px) {
+  .pa-objects-heading { flex-direction:column; }
+  .pa-objects-heading-actions { width:100%; display:grid; grid-template-columns:1fr; }
+  .pa-objects-heading-actions button { width:100%; }
+}
