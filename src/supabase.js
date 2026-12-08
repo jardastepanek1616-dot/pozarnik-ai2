@@ -145,6 +145,29 @@ export async function loadWorkspace(s) {
   ds.forEach(r=>{const a=byObject.get(r.object_id)||[];a.push({...data(r),id:r.id});byObject.set(r.object_id,a);});
   return {customers:cs.map(r=>({...data(r),id:r.id,name:r.name})),objects:os.map(r=>({...data(r),id:r.id,name:r.name,customerId:r.customer_id,address:r.address||"",devices:byObject.get(r.id)||[]})),stock:ss.map(r=>({...data(r),id:r.id})),maintenance:ms.map(r=>({...data(r),id:r.id})),retired:rs.map(r=>({...data(r),id:r.id})),profile,activityLogs,isEmpty:cs.length+os.length+ds.length+ss.length+ms.length+rs.length===0};
 }
+export async function loadInspectionUpdates(s) {
+  const profile = await getWorkspaceProfile(s);
+  const orgId = profile.organization_id;
+  const [objectRows, deviceRows] = await Promise.all([
+    rows("objects", s, orgId),
+    rows("devices", s, orgId),
+  ]);
+  const devicesByObject = new Map();
+  deviceRows.forEach((row) => {
+    const list = devicesByObject.get(row.object_id) || [];
+    list.push({ ...data(row), id: row.id });
+    devicesByObject.set(row.object_id, list);
+  });
+  return objectRows.map((row) => ({
+    ...data(row),
+    id: row.id,
+    name: row.name,
+    customerId: row.customer_id,
+    address: row.address || "",
+    devices: devicesByObject.get(row.id) || [],
+  }));
+}
+
 async function upsert(t,a,s) { if(a.length) await request(t+"?on_conflict=organization_id,id",s,{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(a)}); }
 async function removeMissing(t,ids,s,orgId) {
   const u="organization_id=eq."+encodeURIComponent(orgId);
