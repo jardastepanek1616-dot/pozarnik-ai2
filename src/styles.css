@@ -658,3 +658,17 @@
   .pa-inspection-device-status { font-size: 11px; }
   .pa-inspection-device-arrow { display: none; }
 }
+
+
+/* Členění kontrolního seznamu podle pater */
+.pa-inspection-floor { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 15px; background: #fff; }
+.pa-inspection-floor + .pa-inspection-floor { margin-top: 13px; }
+.pa-inspection-floor-heading { display: flex; align-items: center; gap: 12px; padding: 14px 15px; border-bottom: 1px solid #e8edf4; background: #f7f9fc; }
+.pa-inspection-floor-icon { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border-radius: 11px; background: #e8effa; color: #315b98; font-size: 19px; }
+.pa-inspection-floor-heading > div { display: grid; flex: 1; gap: 3px; }
+.pa-inspection-floor-heading h3 { margin: 0; color: #172033; font-size: 15px; font-weight: 800; }
+.pa-inspection-floor-heading small { color: #64748b; font-size: 12px; }
+.pa-inspection-floor-count { padding: 5px 9px; border-radius: 999px; background: #eaf1fb; color: #315b98; font-size: 12px; font-weight: 800; }
+.pa-inspection-floor-count.is-done { background: #dcfce7; color: #15803d; }
+.pa-inspection-floor-devices { display: grid; gap: 8px; padding: 10px; }
+.pa-inspection-floor-devices .pa-inspection-device { margin: 0; }
