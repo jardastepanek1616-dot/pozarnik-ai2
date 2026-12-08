@@ -2216,7 +2216,7 @@ function App() {
           />
         )}
 
-        {/* DETAIL HASIČÁKU */>
+        {/* DETAIL HASIČÁKU */}
 
         {screen ===
           "objects" &&
