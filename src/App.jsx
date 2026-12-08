@@ -416,6 +416,7 @@ function App() {
 
   const [selectedDeviceId, setSelectedDeviceId] =
     useState(null);
+  const [inventoryDetail, setInventoryDetail] = useState(null);
 
   const [showObjectInspection, setShowObjectInspection] =
     useState(false);
@@ -824,6 +825,13 @@ function App() {
   function closeDevice() {
     clearDevicePath();
     setSelectedDeviceId(null);
+    if (inventoryDetail) { setScreen("stock"); setInventoryDetail(null); }
+  }
+
+  function openInventoryDevice(device, source) {
+    const originalObject = objects.find((item) => item.id === device.originalObjectId);
+    const objectContext = originalObject || { id: device.originalObjectId || `inventory-${device.id}`, name: device.originalObjectName || device.retiredFrom || (source === "stock" ? "Sklad" : source === "maintenance" ? "Údržba" : "Vyřazená zařízení"), address: "", devices: [] };
+    setInventoryDetail({ device, object: objectContext }); setScreen("inventory-detail");
   }
 
   /* =======================================================
@@ -2380,6 +2388,8 @@ function App() {
           />
         )}
 
+        {screen === "inventory-detail" && inventoryDetail && <DeviceDetail object={inventoryDetail.object} device={inventoryDetail.device} onBack={closeDevice} stock={stock} showActions={false} onInspect={() => {}} onEditPressureTest={() => {}} onMaintenance={() => {}} onReplace={() => {}} onMoveToStock={() => {}} onRetire={() => {}} onOrderStatusChange={() => {}} onAssignQr={assignDeviceQr} onRemoveQr={removeDeviceQr} onResolveHydrantFault={() => {}} />}
+
         {/* DETAIL HASIČÁKU */}
 
         {screen ===
@@ -2474,6 +2484,7 @@ function App() {
             onDelete={
               permanentlyDelete
             }
+            onOpenDevice={(item, source) => openInventoryDevice(item, source)}
           />
         )}
 
@@ -3977,6 +3988,7 @@ function DeviceDetail({
   onAssignQr,
   onRemoveQr,
   onResolveHydrantFault,
+  showActions = true,
 }) {
   const [replacementId, setReplacementId] = useState("");
   const [showReplacementPicker, setShowReplacementPicker] = useState(false);
@@ -4173,7 +4185,7 @@ function DeviceDetail({
         </div>
       </div>}
 
-      <div style={{ ...cardStyle, padding: 16 }}>
+      {showActions && <div style={{ ...cardStyle, padding: 16 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
           <b style={{ fontSize: 20 }}>Akce</b>
           <span style={{ fontSize: 10, letterSpacing: ".07em", color: "#64748b", fontWeight: 800 }}>ÚKONY S PŘÍSTROJEM</span>
@@ -4229,7 +4241,7 @@ function DeviceDetail({
           </button>
           </>}
         </div>
-      </div>
+      </div>}
 
       <div style={cardStyle}>
         <b>📜 Historie</b>
@@ -5164,6 +5176,7 @@ function StockScreen({
   onRestoreStock,
   onRestoreObject,
   onDelete,
+  onOpenDevice,
 }) {
   const [tab, setTab] =
     useState("stock");
@@ -5333,10 +5346,7 @@ function StockScreen({
               <div key={item.id} style={{ ...cardStyle, padding: 16 }}>
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 19, fontWeight: 800, color: "#172033" }}>
-                      <span>{getDeviceIcon(item)}</span>
-                      <span>{getDeviceIdentifier(item)}</span>
-                    </div>
+                    <button onClick={() => onOpenDevice?.(item, "stock")} style={{ display: "flex", alignItems: "center", gap: 9, padding: 0, border: 0, background: "transparent", color: "#172033", fontSize: 19, fontWeight: 800, cursor: "pointer", textAlign: "left" }}><span>{getDeviceIcon(item)}</span><span>{getDeviceIdentifier(item)}</span><span style={{ color: "#94a3b8" }}>›</span></button>
                     <div style={{ ...smallStyle, marginTop: 5 }}>{getTypeName(item.type)}</div>
                     <div style={{ ...mutedStyle, marginTop: 3 }}>Evidováno na skladě</div>
                   </div>
@@ -5457,6 +5467,7 @@ function StockScreen({
           onRetire={
             onMaintenanceRetire
           }
+          onOpenDevice={onOpenDevice}
         />
       )}
 
@@ -5475,6 +5486,7 @@ function StockScreen({
           onDelete={
             onDelete
           }
+          onOpenDevice={onOpenDevice}
         />
       )}
     </>
@@ -5491,6 +5503,7 @@ function MaintenanceTab({
   onReturn,
   onToStock,
   onRetire,
+  onOpenDevice,
 }) {
   const [selectedObject, setSelectedObject] = useState("");
   const [location, setLocation] = useState("");
@@ -5517,9 +5530,7 @@ function MaintenanceTab({
           <div key={item.id} style={{ ...cardStyle, padding: 16 }}>
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 19, fontWeight: 800, color: "#172033" }}>
-                  <span>🔧</span><span>{getDeviceIdentifier(item)}</span>
-                </div>
+                <button onClick={() => onOpenDevice?.(item, "maintenance")} style={{ display: "flex", alignItems: "center", gap: 9, padding: 0, border: 0, background: "transparent", color: "#172033", fontSize: 19, fontWeight: 800, cursor: "pointer", textAlign: "left" }}><span>🔧</span><span>{getDeviceIdentifier(item)}</span><span style={{ color: "#94a3b8" }}>›</span></button>
                 <div style={{ ...smallStyle, marginTop: 5 }}>{getTypeName(item.type)}</div>
                 <div style={{ ...mutedStyle, marginTop: 7 }}>Původní objekt: {item.originalObjectName || "—"}</div>
                 <div style={mutedStyle}>Původní umístění: {item.originalLocation || "—"}</div>
@@ -5591,6 +5602,7 @@ function RetiredTab({
   onRestoreStock,
   onRestoreObject,
   onDelete,
+  onOpenDevice,
 }) {
   const [openActionsId, setOpenActionsId] = useState(null);
 
@@ -5613,9 +5625,7 @@ function RetiredTab({
           <div key={item.id} style={{ ...cardStyle, padding: 16 }}>
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 19, fontWeight: 800, color: "#172033" }}>
-                  <span>🗄️</span><span>{getDeviceIdentifier(item)}</span>
-                </div>
+                <button onClick={() => onOpenDevice?.(item, "retired")} style={{ display: "flex", alignItems: "center", gap: 9, padding: 0, border: 0, background: "transparent", color: "#172033", fontSize: 19, fontWeight: 800, cursor: "pointer", textAlign: "left" }}><span>🗄️</span><span>{getDeviceIdentifier(item)}</span><span style={{ color: "#94a3b8" }}>›</span></button>
                 <div style={{ ...smallStyle, marginTop: 5 }}>{getTypeName(item.type)}</div>
                 <div style={{ ...mutedStyle, marginTop: 7 }}>Vyřazeno: {formatDate(item.retiredAt)}</div>
                 <div style={mutedStyle}>Vyřazeno z: {item.retiredFrom || "—"}</div>
