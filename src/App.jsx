@@ -5174,6 +5174,12 @@ function StockScreen({
   const [location, setLocation] =
     useState("");
 
+  const [openStockActionsId, setOpenStockActionsId] =
+    useState(null);
+
+  const [stockReturnItemId, setStockReturnItemId] =
+    useState(null);
+
   return (
     <>
       <div
@@ -5320,193 +5326,107 @@ function StockScreen({
             </div>
           </div>
 
-          {stock.map(
-            (item) => (
-              <div
-                key={
-                  item.id
-                }
-                style={
-                  cardStyle
-                }
-              >
-                <b>
-                  {
-                    getDeviceIcon(
-                      item
-                    )
-                  }{" "}
-                  {getDeviceIdentifier(item)}
-                </b>
-
-                <div
-                  style={
-                    smallStyle
-                  }
-                >
-                  {
-                    getTypeName(
-                      item.type
-                    )
-                  }
-                </div>
-
-                <div
-                  style={
-                    smallStyle
-                  }
-                >
-                  {getDeviceIdentifier(item)}
-                </div>
-
-                <div
-                  style={
-                    smallStyle
-                  }
-                >
-
+          {stock.map((item) => {
+            const actionsOpen = openStockActionsId === item.id;
+            const returnOpen = stockReturnItemId === item.id;
+            return (
+              <div key={item.id} style={{ ...cardStyle, padding: 16 }}>
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 19, fontWeight: 800, color: "#172033" }}>
+                      <span>{getDeviceIcon(item)}</span>
+                      <span>{getDeviceIdentifier(item)}</span>
+                    </div>
+                    <div style={{ ...smallStyle, marginTop: 5 }}>{getTypeName(item.type)}</div>
+                    <div style={{ ...mutedStyle, marginTop: 3 }}>Evidováno na skladě</div>
+                  </div>
+                  <span style={{ flex: "0 0 auto", padding: "5px 9px", borderRadius: 999, background: "#eff6ff", color: "#1d4ed8", fontSize: 11, fontWeight: 800 }}>SKLAD</span>
                 </div>
 
                 <button
                   onClick={() => {
-                    onStockMaintenance(
-                      item
-                    );
+                    setOpenStockActionsId(actionsOpen ? null : item.id);
+                    if (actionsOpen) setStockReturnItemId(null);
                   }}
-                  style={{
-                    ...secondaryButtonStyle,
-                    marginTop: 12,
-                  }}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 14, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 13px", color: "#334155", background: "#f8fafc" }}
                 >
-                  🔧 Poslat na údržbu
+                  <span>⚙️ Další akce</span>
+                  <span style={{ fontSize: 18 }}>{actionsOpen ? "⌃" : "⌄"}</span>
                 </button>
 
-                <div
-                  style={{
-                    marginTop: 10,
-                    padding: 12,
-                    background:
-                      "#f9fafb",
-                    borderRadius: 12,
-                  }}
-                >
-                  <b>
-                    🏢 Vrátit do objektu
-                  </b>
+                {actionsOpen && (
+                  <div style={{ marginTop: 10, padding: 11, borderRadius: 12, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+                    <button
+                      onClick={() => {
+                        onStockMaintenance(item);
+                        setOpenStockActionsId(null);
+                        setStockReturnItemId(null);
+                      }}
+                      style={{ ...secondaryButtonStyle, width: "100%", margin: 0, minHeight: 43, color: "#2563eb" }}
+                    >
+                      🔧 Poslat na údržbu
+                    </button>
 
-                  <select
-                    value={
-                      selectedObject
-                    }
-                    onChange={(
-                      event
-                    ) =>
-                      setSelectedObject(
-                        event.target
-                          .value
-                      )
-                    }
-                    style={{
-                      ...inputStyle,
-                      marginTop: 8,
-                      marginBottom: 8,
-                    }}
-                  >
-                    <option value="">
-                      Vyber objekt
-                    </option>
+                    <button
+                      onClick={() => setStockReturnItemId(returnOpen ? null : item.id)}
+                      style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#2563eb" }}
+                    >
+                      🏢 Vrátit do objektu {returnOpen ? "⌃" : "⌄"}
+                    </button>
 
-                    {objects.map(
-                      (
-                        object
-                      ) => (
-                        <option
-                          key={
-                            object.id
-                          }
-                          value={
-                            object.id
-                          }
+                    {returnOpen && (
+                      <div style={{ marginTop: 9, padding: 10, borderRadius: 10, background: "#fff", border: "1px solid #e2e8f0" }}>
+                        <div style={{ ...smallStyle, fontWeight: 700, marginBottom: 7 }}>Vyber cílový objekt a umístění</div>
+                        <select
+                          value={selectedObject}
+                          onChange={(event) => setSelectedObject(event.target.value)}
+                          style={{ ...inputStyle, width: "100%", marginBottom: 8 }}
                         >
-                          {
-                            object.name
-                          }
-                        </option>
-                      )
+                          <option value="">Vyber objekt</option>
+                          {objects.map((object) => (
+                            <option key={object.id} value={object.id}>{object.name}</option>
+                          ))}
+                        </select>
+                        <input
+                          value={location}
+                          onChange={(event) => setLocation(event.target.value)}
+                          placeholder="Umístění – např. 2. patro"
+                          style={{ ...inputStyle, width: "100%", marginBottom: 8 }}
+                        />
+                        <button
+                          onClick={() => {
+                            if (!selectedObject) {
+                              alert("Vyber objekt.");
+                              return;
+                            }
+                            onReturn(item, selectedObject, location || item.originalLocation);
+                            setSelectedObject("");
+                            setLocation("");
+                            setStockReturnItemId(null);
+                            setOpenStockActionsId(null);
+                          }}
+                          style={{ ...primaryButtonStyle, width: "100%", minHeight: 43 }}
+                        >
+                          Potvrdit vrácení
+                        </button>
+                      </div>
                     )}
-                  </select>
 
-                  <input
-                    value={
-                      location
-                    }
-                    onChange={(
-                      event
-                    ) =>
-                      setLocation(
-                        event.target
-                          .value
-                      )
-                    }
-                    placeholder="Umístění – např. 2. patro"
-                    style={{
-                      ...inputStyle,
-                      marginBottom: 8,
-                    }}
-                  />
-
-                  <button
-                    onClick={() => {
-                      if (
-                        !selectedObject
-                      ) {
-                        alert(
-                          "Vyber objekt."
-                        );
-                        return;
-                      }
-
-                      onReturn(
-                        item,
-                        selectedObject,
-                        location ||
-                          item.originalLocation
-                      );
-
-                      setSelectedObject(
-                        ""
-                      );
-
-                      setLocation(
-                        ""
-                      );
-                    }}
-                    style={
-                      secondaryButtonStyle
-                    }
-                  >
-                    🏢 Vrátit do objektu
-                  </button>
-                </div>
-
-                <button
-                  onClick={() =>
-                    onRetire(
-                      item
-                    )
-                  }
-                  style={{
-                    ...secondaryButtonStyle,
-                    marginTop: 10,
-                    color:
-                      "#b91c1c",
-                  }}
-                >
-                  🗄️ Vyřadit
-                </button>
+                    <button
+                      onClick={() => {
+                        onRetire(item);
+                        setOpenStockActionsId(null);
+                        setStockReturnItemId(null);
+                      }}
+                      style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#b91c1c", background: "#fff7f7", border: "1px solid #fecaca" }}
+                    >
+                      🗄️ Vyřadit přístroj
+                    </button>
+                  </div>
+                )}
               </div>
-            )
-          )}
+            );
+          })}
 
           {stock.length ===
             0 && (
