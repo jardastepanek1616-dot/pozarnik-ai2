@@ -3328,260 +3328,133 @@ function ObjectsScreen({
   onOpenObject,
   onAddObject,
 }) {
-  const [search, setSearch] =
-    useState("");
+  const [search, setSearch] = useState("");
+  const [customerFilter, setCustomerFilter] = useState("ALL");
 
-  const [customerFilter, setCustomerFilter] =
-    useState("ALL");
+  const getObjectSummary = (object) => {
+    const devices = object.devices || [];
+    const extinguishers = devices.filter((device) => device.type !== "HYDRANT").length;
+    const hydrants = devices.filter((device) => device.type === "HYDRANT").length;
+    const attention = devices.some((device) => getDeviceStatus(device) !== "V POŘÁDKU");
+    return { extinguishers, hydrants, attention };
+  };
 
-  const filteredObjects =
-    useMemo(() => {
-      return objects.filter(
-        (object) => {
-          const customer =
-            customers.find(
-              (item) =>
-                item.id ===
-                object.customerId
-            );
+  const filteredObjects = useMemo(() => {
+    return objects.filter((object) => {
+      const customer = customers.find((item) => item.id === object.customerId);
+      const text = `${object.name} ${object.address} ${customer?.name || ""}`.toLowerCase();
+      return text.includes(search.toLowerCase()) &&
+        (customerFilter === "ALL" || object.customerId === customerFilter);
+    });
+  }, [objects, customers, search, customerFilter]);
 
-          const text =
-            `${object.name} ${object.address} ${
-              customer?.name || ""
-            }`.toLowerCase();
+  const attentionCount = objects.filter((object) => getObjectSummary(object).attention).length;
+  const healthyCount = objects.length - attentionCount;
+  const totalExtinguishers = objects.reduce((sum, object) => sum + getObjectSummary(object).extinguishers, 0);
+  const totalHydrants = objects.reduce((sum, object) => sum + getObjectSummary(object).hydrants, 0);
 
-          return (
-            text.includes(
-              search.toLowerCase()
-            ) &&
-            (customerFilter ===
-              "ALL" ||
-              object.customerId ===
-                customerFilter)
-          );
-        }
-      );
-    }, [
-      objects,
-      customers,
-      search,
-      customerFilter,
-    ]);
+  const metricStyle = {
+    flex: "1 1 0",
+    minWidth: 0,
+    padding: "14px 12px",
+    border: "1px solid #e5e7eb",
+    borderRadius: 16,
+    background: "#ffffff",
+  };
 
   return (
-    <>
-      <div
-        style={{
-          display:
-            "flex",
-          justifyContent:
-            "space-between",
-          alignItems:
-            "center",
-          gap: 10,
-          marginBottom: 18,
-        }}
-      >
-        <h1
-          style={{
-            margin: 0,
-          }}
-        >
-          🏢 Objekty
-        </h1>
-
-        <button
-          onClick={
-            onAddObject
-          }
-          style={
-            primaryButtonStyle
-          }
-        >
-          + Objekt
+    <section className="pa-objects-screen">
+      <header className="pa-objects-heading">
+        <div>
+          <div className="pa-objects-eyebrow">EVIDENCE POŽÁRNÍ OCHRANY</div>
+          <h1 style={{ margin: "4px 0 5px" }}>Správa objektů</h1>
+          <p className="pa-objects-description">Přehled budov, požární techniky a jejich aktuálního stavu.</p>
+        </div>
+        <button onClick={onAddObject} style={primaryButtonStyle}>
+          + Přidat objekt
         </button>
+      </header>
+
+      <div className="pa-objects-metrics">
+        <div style={metricStyle}>
+          <span className="pa-objects-metric-label">Celkem objektů</span>
+          <strong className="pa-objects-metric-value">{objects.length}</strong>
+        </div>
+        <div style={metricStyle}>
+          <span className="pa-objects-metric-label">V pořádku</span>
+          <strong className="pa-objects-metric-value" style={{ color: "#15803d" }}>{healthyCount}</strong>
+        </div>
+        <div style={metricStyle}>
+          <span className="pa-objects-metric-label">Vyžadují pozornost</span>
+          <strong className="pa-objects-metric-value" style={{ color: attentionCount ? "#d97706" : "#15803d" }}>{attentionCount}</strong>
+        </div>
       </div>
 
-      <input
-        value={
-          search
-        }
-        onChange={(event) =>
-          setSearch(
-            event.target.value
-          )
-        }
-        placeholder="🔎 Hledat objekt..."
-        style={
-          inputStyle
-        }
-      />
-
-      <div
-        style={{
-          display:
-            "flex",
-          gap: 8,
-          overflowX:
-            "auto",
-          marginBottom: 14,
-        }}
-      >
-        <FilterButton
-          active={
-            customerFilter ===
-            "ALL"
-          }
-          onClick={() =>
-            setCustomerFilter(
-              "ALL"
-            )
-          }
-        >
-          Vše
-        </FilterButton>
-
-        {customers.map(
-          (customer) => (
-            <FilterButton
-              key={
-                customer.id
-              }
-              active={
-                customerFilter ===
-                customer.id
-              }
-              onClick={() =>
-                setCustomerFilter(
-                  customer.id
-                )
-              }
-            >
-              {
-                customer.name
-              }
-            </FilterButton>
-          )
-        )}
+      <div className="pa-objects-toolbar">
+        <div className="pa-objects-search-wrap">
+          <span aria-hidden="true">⌕</span>
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Hledat objekt, adresu nebo skupinu…"
+            aria-label="Hledat objekt, adresu nebo skupinu"
+          />
+        </div>
+        <div className="pa-objects-equipment-total">
+          <span>🧯 {totalExtinguishers} hasičských přístrojů</span>
+          <span>🚒 {totalHydrants} hydrantů</span>
+        </div>
       </div>
 
-      {filteredObjects.map(
-        (object) => {
-          const extinguishers =
-            object.devices.filter(
-              (device) =>
-                device.type !==
-                "HYDRANT"
+      <div className="pa-objects-filters" aria-label="Filtrovat podle skupiny">
+        <FilterButton active={customerFilter === "ALL"} onClick={() => setCustomerFilter("ALL")}>Všechny skupiny</FilterButton>
+        {customers.map((customer) => (
+          <FilterButton key={customer.id} active={customerFilter === customer.id} onClick={() => setCustomerFilter(customer.id)}>
+            {customer.name}
+          </FilterButton>
+        ))}
+      </div>
+
+      <div className="pa-objects-list-heading">
+        <div>
+          <h2>Seznam objektů</h2>
+          <span>{filteredObjects.length} {filteredObjects.length === 1 ? "objekt" : filteredObjects.length >= 2 && filteredObjects.length <= 4 ? "objekty" : "objektů"}</span>
+        </div>
+      </div>
+
+      {filteredObjects.length > 0 ? (
+        <div className="pa-objects-grid">
+          {filteredObjects.map((object) => {
+            const summary = getObjectSummary(object);
+            const customer = customers.find((item) => item.id === object.customerId);
+            return (
+              <article className="pa-object-card" key={object.id}>
+                <div className="pa-object-card-top">
+                  <div className="pa-object-symbol" aria-hidden="true">⌂</div>
+                  <span className={`pa-object-status ${summary.attention ? "is-attention" : "is-good"}`}>
+                    <span className="pa-object-status-dot" />
+                    {summary.attention ? "Vyžaduje pozornost" : "V pořádku"}
+                  </span>
+                </div>
+                <h3>{object.name}</h3>
+                <p className="pa-object-customer">{customer?.name || "Bez přiřazené skupiny"}</p>
+                <p className="pa-object-address"><span aria-hidden="true">⌖</span> {object.address}</p>
+                <div className="pa-object-card-divider" />
+                <div className="pa-object-device-counts">
+                  <span><b>{summary.extinguishers}</b> hasičských přístrojů</span>
+                  <span><b>{summary.hydrants}</b> hydrantů</span>
+                </div>
+                <button className="pa-object-open" onClick={() => onOpenObject(object)}>
+                  Otevřít detail <span aria-hidden="true">→</span>
+                </button>
+              </article>
             );
-
-          const hydrants =
-            object.devices.filter(
-              (device) =>
-                device.type ===
-                "HYDRANT"
-            );
-
-          const hasAttention = object.devices.some(
-            (device) => getDeviceStatus(device) !== "V POŘÁDKU"
-          );
-
-          return (
-            <div
-              key={
-                object.id
-              }
-              style={
-                cardStyle
-              }
-            >
-              <b>
-                🏢{" "}
-                {
-                  object.name
-                }
-              </b>
-
-              <div
-                style={
-                  mutedStyle
-                }
-              >
-                👥{" "}
-                {customers.find(
-                  (c) =>
-                    c.id ===
-                    object.customerId
-                )?.name || ""}
-              </div>
-
-              <div
-                style={
-                  smallStyle
-                }
-              >
-                📍{" "}
-                {
-                  object.address
-                }
-              </div>
-
-              <div
-                style={{
-                  marginTop: 12,
-                  color:
-                    "#4b5563",
-                }}
-              >
-                🧯{" "}
-                {
-                  extinguishers.length
-                }{" "}
-                hasičáků
-                {" • "}
-                🚒{" "}
-                {
-                  hydrants.length
-                }{" "}
-                hydrantů
-              </div>
-
-              <div
-                style={{
-                  marginTop: 10,
-                  fontWeight: 700,
-                  color: hasAttention ? "#d97706" : "#15803d",
-                }}
-              >
-                {hasAttention ? "🟠 OBJEKT VYŽADUJE POZORNOST" : "🟢 OBJEKT V POŘÁDKU"}
-              </div>
-
-              <button
-                onClick={() =>
-                  onOpenObject(
-                    object
-                  )
-                }
-                style={{
-                  ...secondaryButtonStyle,
-                  marginTop: 12,
-                }}
-              >
-                DETAIL OBJEKTU →
-              </button>
-            </div>
-          );
-        }
+          })}
+        </div>
+      ) : (
+        <EmptyBox icon="🏢" title="Žádné objekty" text={search ? "Zkus upravit hledaný výraz nebo filtr." : "Zatím nemáš založený žádný objekt."} />
       )}
-
-      {filteredObjects.length ===
-        0 && (
-        <EmptyBox
-          icon="🏢"
-          title="Žádné objekty"
-          text="Zkus změnit hledání."
-        />
-      )}
-    </>
+    </section>
   );
 }
 
