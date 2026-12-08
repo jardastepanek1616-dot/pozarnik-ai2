@@ -3576,22 +3576,28 @@ function ObjectDetail({
         />
       </div>
 
-      <div style={{ ...cardStyle, marginTop: 12, border: attentionDevices.length ? "1px solid #f59e0b" : "1px solid #86efac" }}>
+      <div style={{ ...cardStyle, marginTop: 12, border: !object.devices.length ? "1px solid #cbd5e1" : attentionDevices.length ? "1px solid #f59e0b" : "1px solid #86efac" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 17, color: attentionDevices.length ? "#b45309" : "#15803d" }}>
-              {attentionDevices.length ? "⚠️ Objekt vyžaduje pozornost" : "✓ Objekt je v pořádku"}
+            <div style={{ fontWeight: 800, fontSize: 17, color: !object.devices.length ? "#475569" : attentionDevices.length ? "#b45309" : "#15803d" }}>
+              {!object.devices.length ? "＋ Zatím bez evidovaných zařízení" : attentionDevices.length ? "⚠️ Objekt vyžaduje pozornost" : "✓ Objekt je v pořádku"}
             </div>
-            <div style={smallStyle}>{attentionDevices.length ? `${attentionDevices.length} zařízení vyžaduje pozornost` : "Všechna evidovaná zařízení jsou v pořádku"}</div>
+            <div style={smallStyle}>{!object.devices.length ? "Přidejte hasicí přístroje nebo hydranty, aby bylo možné vyhodnotit stav objektu." : attentionDevices.length ? `${attentionDevices.length} zařízení vyžaduje pozornost` : "Všechna evidovaná zařízení jsou v pořádku"}</div>
           </div>
-          <div style={{ fontWeight: 800, fontSize: 22, color: attentionDevices.length ? "#b45309" : "#15803d" }}>{okCount}/{object.devices.length}</div>
+          <div style={{ fontWeight: 800, fontSize: 22, color: !object.devices.length ? "#64748b" : attentionDevices.length ? "#b45309" : "#15803d" }}>{object.devices.length ? `${okCount}/${object.devices.length}` : "—"}</div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
-          <div style={{ background: "#f0fdf4", borderRadius: 10, padding: 10 }}><b style={{ color: "#15803d" }}>{okCount}</b><div style={smallStyle}>V pořádku</div></div>
-          <div style={{ background: "#fff7ed", borderRadius: 10, padding: 10 }}><b style={{ color: "#c2410c" }}>{needsMaintenanceCount}</b><div style={smallStyle}>Musí na údržbu</div></div>
-          <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{expiredCount}</b><div style={smallStyle}>Po expiraci</div></div>
-          <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{hydrantFaultCount}</b><div style={smallStyle}>Zjištěná závada hydrantu</div></div>
-        </div>
+        {object.devices.length > 0 ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
+            <div style={{ background: "#f0fdf4", borderRadius: 10, padding: 10 }}><b style={{ color: "#15803d" }}>{okCount}</b><div style={smallStyle}>V pořádku</div></div>
+            <div style={{ background: "#fff7ed", borderRadius: 10, padding: 10 }}><b style={{ color: "#c2410c" }}>{needsMaintenanceCount}</b><div style={smallStyle}>Musí na údržbu</div></div>
+            <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{expiredCount}</b><div style={smallStyle}>Po expiraci</div></div>
+            <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{hydrantFaultCount}</b><div style={smallStyle}>Zjištěná závada hydrantu</div></div>
+          </div>
+        ) : (
+          <div style={{ marginTop: 12, padding: 12, borderRadius: 10, background: "#f8fafc", color: "#475569", fontSize: 13 }}>
+            Stav objektu se zobrazí po přidání prvního zařízení.
+          </div>
+        )}
         {attentionDevices.length > 0 && <div style={{ marginTop: 12, display: "grid", gap: 7 }}>
           <b>Co potřebuje pozornost</b>
           {attentionDevices.map((device) => <button key={device.id} onClick={() => onOpenDevice(device.id)} style={{ ...secondaryButtonStyle, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, textAlign: "left" }}>
