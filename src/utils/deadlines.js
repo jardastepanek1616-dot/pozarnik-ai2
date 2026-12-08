@@ -99,7 +99,7 @@ export function isLifeExpired(device) {
     return false;
   }
 
-  return Number(device.lifeEndYear) < getCurrentYear();
+  return Number(device.lifeEndYear) <= getCurrentYear();
 }
 
 // Konec životnosti připadá na aktuální rok.
