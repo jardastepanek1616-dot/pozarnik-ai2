@@ -3680,7 +3680,7 @@ function ObjectInspectionScreen({ object, onBack, onOpenDevice, onScanQr, onFini
                         <strong>{getDeviceIcon(device)} {getDeviceIdentifier(device)}</strong>
                         <small>{device.type === "HYDRANT" ? "Hydrant" : getTypeName(device.type)} · {device.location || "Umístění neuvedeno"}</small>
                       </span>
-                      <span className={`pa-inspection-device-status ${done ? "is-done" : ""}`}>{done ? "Hotovo" : "Zkontrolovat"}</span>
+                      <span className={`pa-inspection-device-status ${done ? "is-done" : ""}`}>{done ? "Zkontrolováno" : "Zkontrolovat"}</span>
                       <span className="pa-inspection-device-arrow">→</span>
                     </button>
                   );
