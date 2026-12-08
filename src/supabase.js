@@ -102,6 +102,23 @@ export async function getWorkspaceProfile(s) {
 export async function updateMyWorkspaceDisplayName(s, displayName) { return request("rpc/update_my_workspace_display_name",s,{method:"POST",body:JSON.stringify({new_display_name:displayName})}); }
 export async function createWorkspaceInvite(s) { return request("rpc/create_workspace_invite",s,{method:"POST",body:"{}"}); }
 export async function getWorkspaceMembers(s) { return (await request("rpc/get_workspace_members",s,{method:"POST",body:"{}"})) || []; }
+export async function getWorkspaceOwnerStatus(s) {
+  return (await request("rpc/is_workspace_owner", s, { method: "POST", body: "{}" })) === true;
+}
+export async function removeWorkspaceMember(s, targetUserId) {
+  const r = await fetch(`${URL}/functions/v1/remove-workspace-member`, {
+    method: "POST",
+    headers: {
+      apikey: KEY,
+      Authorization: `Bearer ${s.access_token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ targetUserId })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.success) throw new Error(d.error || "Člena se nepodařilo odebrat.");
+  return d;
+}
 export async function touchWorkspaceMemberPresence(s) { return request("rpc/touch_workspace_member_presence",s,{method:"POST",body:"{}"}); }
 export async function joinWorkspace(s,code,name) { return request("rpc/join_workspace",s,{method:"POST",body:JSON.stringify({invite_code:code,member_name:name})}); }
 export async function loadWorkspace(s) {
