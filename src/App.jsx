@@ -3510,7 +3510,7 @@ function ObjectDetail({
   const formatObjectDate = (value) => value ? new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString("cs-CZ") : "—";
 
   return (
-    <>
+    <section className="pa-object-detail">
       <button
         onClick={
           onBack
@@ -3736,7 +3736,7 @@ function ObjectDetail({
           </div>
         </div>
       )}
-    </>
+    </section>
   );
 }
 
