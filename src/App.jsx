@@ -4087,7 +4087,7 @@ function DeviceDetail({
           {status}
         </div>
 
-        {status === "MUSÍ NA ÚDRŽBU" && (() => {
+        {(status === "MUSÍ NA ÚDRŽBU" || status === "PO EXPIRACI") && (() => {
           const activeReasons = Array.isArray(device.activeFaults) ? device.activeFaults : [];
           const lastFaultEntry = [...(device.history || [])].reverse().find((entry) => (entry.faults || []).length || entry.note?.trim());
           const reasons = activeReasons.map((fault) => typeof fault === "string" ? fault : fault.label || fault.name || fault.title || fault.description || fault.code || "Zjištěná závada");
@@ -4096,6 +4096,8 @@ function DeviceDetail({
           const periodicDate = device.pressureTestValidUntil || "";
           const periodicDateIsDue = /^\d{4}-\d{2}-\d{2}$/.test(periodicDate) && periodicDate < todayIso;
           const periodicYearIsDue = device.nextPeriodicYear != null && device.nextPeriodicYear !== "" && Number(device.nextPeriodicYear) <= today.getFullYear();
+          const lifeExpired = device.lifeEndYear != null && device.lifeEndYear !== "" && Number(device.lifeEndYear) < today.getFullYear();
+          if (lifeExpired) reasons.unshift(`Přístroj je po konci životnosti – životnost skončila v roce ${device.lifeEndYear}.`);
           if (periodicDateIsDue) reasons.unshift(`Periodická zkouška je po termínu – platnost skončila ${formatDate(periodicDate)}.`);
           else if (periodicYearIsDue) reasons.unshift(`Periodická zkouška je po termínu – měla být provedena v roce ${device.nextPeriodicYear}.`);
           if (device.lifeEndYear != null && Number(device.lifeEndYear) === today.getFullYear()) reasons.push(`Konec životnosti přístroje připadá na rok ${device.lifeEndYear}.`);
@@ -4104,7 +4106,7 @@ function DeviceDetail({
           }
           return (
             <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: "#fff7ed", border: "1px solid #fed7aa", color: "#9a3412" }}>
-              <b style={{ display: "block", marginBottom: 6 }}>⚠️ Důvod údržby</b>
+              <b style={{ display: "block", marginBottom: 6 }}>⚠️ {status === "PO EXPIRACI" ? "Důvod expirace" : "Důvod údržby"}</b>
               {reasons.length > 0 ? (
                 <ul style={{ margin: 0, paddingLeft: 20 }}>
                   {reasons.map((reason, index) => <li key={index}>{reason}</li>)}
