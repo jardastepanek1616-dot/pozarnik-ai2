@@ -8,7 +8,24 @@ const normalize = (s) => s?.access_token && s?.user?.id ? { ...s, expires_at: s.
 async function auth(path, body) {
   const r = await fetch(`${URL}/auth/v1/${path}`, { method:"POST", headers:{ apikey:KEY, "Content-Type":"application/json" }, body:JSON.stringify(body) });
   const d = await r.json().catch(()=>({}));
-  if (!r.ok) throw new Error(d.msg || d.message || d.error_description || d.error || "Požadavek se nezdařil.");
+  if (!r.ok) {
+    const raw = d.msg || d.message || d.error_description || d.error || "Požadavek se nezdařil.";
+    const message = String(raw);
+    const translations = [
+      [/invalid login credentials/i, "Nesprávný e-mail nebo heslo."],
+      [/email not confirmed/i, "E-mailová adresa ještě nebyla ověřena. Zkontroluj svou e-mailovou schránku."],
+      [/user already registered|already been registered/i, "Tento e-mail už je registrovaný."],
+      [/password should be at least|password.*too short/i, "Heslo musí mít alespoň 6 znaků."],
+      [/weak password/i, "Zvol si prosím bezpečnější heslo."],
+      [/invalid email/i, "Zadej platnou e-mailovou adresu."],
+      [/email link is invalid or has expired|otp_expired|token has expired/i, "Odkaz už není platný nebo jeho platnost vypršela. Požádej o nový."],
+      [/user not found/i, "Účet s tímto e-mailem nebyl nalezen."],
+      [/too many requests/i, "Bylo odesláno příliš mnoho požadavků. Zkus to prosím později."],
+      [/network request failed|failed to fetch/i, "Nepodařilo se připojit k serveru. Zkontroluj připojení k internetu."]
+    ];
+    const translated = translations.find(([pattern]) => pattern.test(message));
+    throw new Error(translated ? translated[1] : message);
+  }
   return d;
 }
 export async function getSession() {
@@ -26,7 +43,7 @@ export async function signIn(email,password) {
   save(s); return s;
 }
 export async function signUp(email,password) {
-  const redirectTo = window.location.origin;
+  const redirectTo = "https://pozarnik.online";
   const d=await auth(`signup?redirect_to=${encodeURIComponent(redirectTo)}`,{email,password}); const s=normalize(d); if(s) save(s);
   return {session:s,user:d.user||null};
 }
