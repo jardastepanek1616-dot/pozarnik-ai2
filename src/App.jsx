@@ -4096,7 +4096,7 @@ function DeviceDetail({
           const periodicDate = device.pressureTestValidUntil || "";
           const periodicDateIsDue = /^\d{4}-\d{2}-\d{2}$/.test(periodicDate) && periodicDate < todayIso;
           const periodicYearIsDue = device.nextPeriodicYear != null && device.nextPeriodicYear !== "" && Number(device.nextPeriodicYear) <= today.getFullYear();
-          const lifeExpired = device.lifeEndYear != null && device.lifeEndYear !== "" && Number(device.lifeEndYear) < today.getFullYear();
+          const lifeExpired = device.lifeEndYear != null && device.lifeEndYear !== "" && Number(device.lifeEndYear) <= today.getFullYear();
           if (lifeExpired) reasons.unshift(`Přístroj je po konci životnosti – životnost skončila v roce ${device.lifeEndYear}.`);
           if (periodicDateIsDue) reasons.unshift(`Periodická zkouška je po termínu – platnost skončila ${formatDate(periodicDate)}.`);
           else if (periodicYearIsDue) reasons.unshift(`Periodická zkouška je po termínu – měla být provedena v roce ${device.nextPeriodicYear}.`);
