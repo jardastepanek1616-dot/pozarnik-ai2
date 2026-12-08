@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - supabase-integration
+      - dashboard-pressure-test-fix
   workflow_dispatch:
 permissions:
   contents: read
