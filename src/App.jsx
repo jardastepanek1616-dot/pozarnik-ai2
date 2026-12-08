@@ -3511,54 +3511,23 @@ function ObjectDetail({
 
   return (
     <section className="pa-object-detail">
-      <button
-        onClick={
-          onBack
-        }
-        style={
-          backButtonStyle
-        }
-      >
-        ← Objekty
+      <button className="pa-detail-back" onClick={onBack} style={backButtonStyle}>
+        ← Zpět na objekty
       </button>
 
-      <h1>
-        🏢{" "}
-        {object.name}
-      </h1>
-
-      <div
-        style={
-          cardStyle
-        }
-      >
-        <div
-          style={
-            mutedStyle
-          }
-        >
-          👥{" "}
-          {customer?.name ||
-            ""}
-        </div>
-
-        <div
-          style={
-            mutedStyle
-          }
-        >
-          📍{" "}
-          {
-            object.address
-          }
+      <div className="pa-detail-heading">
+        <div className="pa-detail-heading-copy">
+          <span className="pa-detail-eyebrow">KARTA OBJEKTU</span>
+          <h1>🏢 {object.name}</h1>
         </div>
       </div>
 
-      <div
-        style={
-          statsGrid
-        }
-      >
+      <div className="pa-detail-identity" style={cardStyle}>
+        <div><span className="pa-detail-meta-icon">▦</span><span><small>SPRÁVCE / ZÁKAZNÍK</small><b>{customer?.name || "Bez přiřazeného zákazníka"}</b></span></div>
+        <div><span className="pa-detail-meta-icon">⌖</span><span><small>ADRESA OBJEKTU</small><b>{object.address || "Adresa není vyplněna"}</b></span></div>
+      </div>
+
+      <div className="pa-detail-stats" style={statsGrid}>
         <Stat
           icon="🧯"
           number={
@@ -3576,7 +3545,7 @@ function ObjectDetail({
         />
       </div>
 
-      <div style={{ ...cardStyle, marginTop: 12, border: !object.devices.length ? "1px solid #cbd5e1" : attentionDevices.length ? "1px solid #f59e0b" : "1px solid #86efac" }}>
+      <div className={`pa-detail-status ${!object.devices.length ? "is-empty" : attentionDevices.length ? "is-attention" : "is-good"}`} style={{ ...cardStyle, marginTop: 12, border: !object.devices.length ? "1px solid #cbd5e1" : attentionDevices.length ? "1px solid #f59e0b" : "1px solid #86efac" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <div>
             <div style={{ fontWeight: 800, fontSize: 17, color: !object.devices.length ? "#475569" : attentionDevices.length ? "#b45309" : "#15803d" }}>
@@ -3607,7 +3576,7 @@ function ObjectDetail({
         </div>}
       </div>
 
-      <div style={{ ...cardStyle, marginTop: 12 }}>
+      <div className="pa-detail-panel pa-detail-upcoming" style={{ ...cardStyle, marginTop: 12 }}>
         <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>📅 Nejbližší termíny</h2>
         {upcomingItems.length ? upcomingItems.map((item, index) => <div key={`${item.device.id}-${item.label}-${index}`} style={{ padding: "9px 0", borderBottom: index === upcomingItems.length - 1 ? 0 : "1px solid #e5e7eb" }}>
           <div style={{ fontWeight: 700 }}>{item.label}</div>
@@ -3616,7 +3585,7 @@ function ObjectDetail({
         </div>) : <div style={smallStyle}>Nejsou evidované žádné budoucí termíny.</div>}
       </div>
 
-      <div style={{ ...cardStyle, marginTop: 12 }}>
+      <div className="pa-detail-panel pa-detail-history" style={{ ...cardStyle, marginTop: 12 }}>
         <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>🕘 Historie kontrol objektu</h2>
         {inspectionHistory.length ? inspectionHistory.slice(0, 5).map((report, index) => <div key={report.id || report.sessionId || index} style={{ padding: "9px 0", borderBottom: index === Math.min(inspectionHistory.length, 5) - 1 ? 0 : "1px solid #e5e7eb" }}>
           <b>{formatObjectDate(report.completedAt)}</b>
@@ -3631,7 +3600,7 @@ function ObjectDetail({
       )}
 
       {object.inspectionSession ? (
-        <div style={{ ...cardStyle, marginBottom: 18, border: "2px solid #2563eb" }}>
+        <div className="pa-detail-inspection" style={{ ...cardStyle, marginBottom: 18, border: "2px solid #2563eb" }}>
           <div style={cardInnerStyle}>
             <h2 style={{ margin: "0 0 6px" }}>📋 Probíhá kontrola objektu</h2>
             <div style={smallStyle}>Zahájeno {new Date(object.inspectionSession.startedAt).toLocaleString("cs-CZ")}</div>
@@ -3676,11 +3645,7 @@ function ObjectDetail({
       </button>
 
       {extinguishers.length > 0 && (
-        <div
-          style={{
-            marginBottom: 24,
-          }}
-        >
+        <div className="pa-detail-equipment pa-detail-extinguishers" style={{ marginBottom: 24 }}>
           <h2
             style={{
               margin: 0,
@@ -3712,7 +3677,7 @@ function ObjectDetail({
       )}
 
       {hydrants.length > 0 && (
-        <div>
+        <div className="pa-detail-equipment pa-detail-hydrants">
           <h2
             style={{
               margin: 0,
