@@ -49,7 +49,7 @@ export async function signUp(email,password) {
 }
 
 export async function requestPasswordReset(email) {
-  const redirectTo = window.location.origin;
+  const redirectTo = "https://pozarnik.online";
   const r = await fetch(`${URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
     method: "POST",
     headers: { apikey: KEY, "Content-Type": "application/json" },
