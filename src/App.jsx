@@ -3488,6 +3488,13 @@ function ObjectInspectionScreen({ object, onBack, onOpenDevice, onScanQr, onFini
   const completedCount = devices.filter((device) => completedIds.includes(device.id)).length;
   const progress = devices.length ? Math.round((completedCount / devices.length) * 100) : 0;
   const remaining = devices.length - completedCount;
+  const floorGroups = Object.values(devices.reduce((groups, device) => {
+    const floor = getInspectionFloorInfo(device);
+    if (!groups[floor.key]) groups[floor.key] = { ...floor, devices: [] };
+    groups[floor.key].devices.push(device);
+    return groups;
+  }, {})).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, "cs"));
+  let deviceNumber = 0;
 
   return (
     <section className="pa-object-inspection-page">
@@ -3510,18 +3517,33 @@ function ObjectInspectionScreen({ object, onBack, onOpenDevice, onScanQr, onFini
           <div><h2>Zařízení ke kontrole</h2><p>Otevři zařízení a zaznamenej výsledek kontroly.</p></div>
           <span>{completedCount}/{devices.length}</span>
         </div>
-        {devices.map((device, index) => {
-          const done = completedIds.includes(device.id);
+        {floorGroups.map((floor) => {
+          const floorDone = floor.devices.filter((device) => completedIds.includes(device.id)).length;
           return (
-            <button key={device.id} className={`pa-inspection-device ${done ? "is-done" : ""}`} onClick={() => onOpenDevice(device.id)}>
-              <span className="pa-inspection-device-number">{done ? "✓" : index + 1}</span>
-              <span className="pa-inspection-device-copy">
-                <strong>{getDeviceIcon(device)} {getDeviceIdentifier(device)}</strong>
-                <small>{device.type === "HYDRANT" ? "Hydrant" : getTypeName(device.type)} · {device.location || "Umístění neuvedeno"}</small>
-              </span>
-              <span className={`pa-inspection-device-status ${done ? "is-done" : ""}`}>{done ? "Hotovo" : "Zkontrolovat"}</span>
-              <span className="pa-inspection-device-arrow">→</span>
-            </button>
+            <section className="pa-inspection-floor" key={floor.key}>
+              <header className="pa-inspection-floor-heading">
+                <span className="pa-inspection-floor-icon">▤</span>
+                <div><h3>{floor.label}</h3><small>{floorDone} z {floor.devices.length} zařízení hotovo</small></div>
+                <span className={`pa-inspection-floor-count ${floorDone === floor.devices.length ? "is-done" : ""}`}>{floorDone}/{floor.devices.length}</span>
+              </header>
+              <div className="pa-inspection-floor-devices">
+                {floor.devices.map((device) => {
+                  const done = completedIds.includes(device.id);
+                  deviceNumber += 1;
+                  return (
+                    <button key={device.id} className={`pa-inspection-device ${done ? "is-done" : ""}`} onClick={() => onOpenDevice(device.id)}>
+                      <span className="pa-inspection-device-number">{done ? "✓" : deviceNumber}</span>
+                      <span className="pa-inspection-device-copy">
+                        <strong>{getDeviceIcon(device)} {getDeviceIdentifier(device)}</strong>
+                        <small>{device.type === "HYDRANT" ? "Hydrant" : getTypeName(device.type)} · {device.location || "Umístění neuvedeno"}</small>
+                      </span>
+                      <span className={`pa-inspection-device-status ${done ? "is-done" : ""}`}>{done ? "Hotovo" : "Zkontrolovat"}</span>
+                      <span className="pa-inspection-device-arrow">→</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
           );
         })}
       </div>
@@ -8081,6 +8103,24 @@ function EmptyBox({
 /* =========================================================
    POMOCNÉ FUNKCE
 ========================================================= */
+
+function getInspectionFloorInfo(device) {
+  const raw = String(device?.floor || device?.location || "").trim();
+  const value = raw.toLocaleLowerCase("cs");
+  if (/suter[eé]n|\bpodzemn[ií]\s*podla[zž][ií]|\b1?pp\b/.test(value)) {
+    return { key: "basement", label: "Suterén", order: -100 };
+  }
+  if (/p[rř][ií]zem[ií]|\b0\s*\.?\s*np\b|\b1\s*\.?\s*np\b/.test(value)) {
+    return { key: "ground", label: "Přízemí", order: 0 };
+  }
+  const floorMatch = value.match(/(?:^|\b)(\d+)\s*\.?\s*(?:patro|np)\b|\b(\d+)\s*\.\s*patro\b/);
+  if (floorMatch) {
+    const number = Number(floorMatch[1] || floorMatch[2]);
+    return { key: `floor-${number}`, label: `${number}. patro`, order: number };
+  }
+  if (device?.floor) return { key: `custom-${value}`, label: raw, order: 1000 };
+  return { key: "unspecified", label: "Ostatní / bez určeného patra", order: 2000 };
+}
 
 function getDeviceIdentifier(device) {
   if (!device) return "—";
