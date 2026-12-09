@@ -2224,7 +2224,7 @@ function App() {
                 fontSize: 21,
               }}
             >
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 9, color: "#d43b32" }}><img src="/icons/pozarnik-logo.svg" alt="" aria-hidden="true" style={{ width: 31, height: 38, objectFit: "contain" }} /> Požárník</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 9, color: "#d43b32" }}><img src="/icons/pozarnik-logo-512.png" alt="" aria-hidden="true" style={{ width: 31, height: 38, objectFit: "contain" }} /> Požárník</span>
             </b>
 
             <div
