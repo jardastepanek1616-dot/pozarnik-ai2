@@ -3015,10 +3015,10 @@ function App() {
                 <table className="pa-print-meta"><tbody>
                   <tr><td>Dodavatel:</td><td><strong>H.P.M. Servis s.r.o.</strong><br />Fišerova 470, 418 01 Bílina<br />IČ: 250 46 250<br />DIČ: CZ 250 46 250</td></tr>
                   <tr><td>Technik:</td><td>Jaroslav Štěpánek<br />Za Chlumem 774, 418 01 Bílina</td></tr>
-                  <tr><td>Předložené podklady:</td><td><ul style={{ margin: 0, paddingLeft: 18 }}><li>Požárně bezpečnostní řešení stavby – nebylo předloženo</li><li>Zpráva o kontrole z r. 2024 – byla předložena</li></ul></td></tr>
-                  <tr><td>Zdroj zásobování vodou:</td><td>Požární řád</td></tr>
-                  <tr><td>Suchovod:</td><td>Není v objektu instalován</td></tr>
-                  <tr><td>Vnější odběrné místo:</td><td>Není pro potřeby objektu zřízeno</td></tr>
+                  <tr><td>Předložené podklady:</td><td>{report.documentsPresented || "Neuvedeno"}</td></tr>
+                  <tr><td>Zdroj zásobování vodou:</td><td>{report.waterSupplySource || "Neuvedeno"}</td></tr>
+                  <tr><td>Suchovod:</td><td>{report.dryRiser || "Neuvedeno"}</td></tr>
+                  <tr><td>Vnější odběrné místo:</td><td>{report.externalWaterPoint || "Neuvedeno"}</td></tr>
                   <tr><td>Termín provedení kontroly:</td><td>{report.inspectionPeriod || dateLabel}</td></tr>
                   <tr><td>Termín příští kontroly:</td><td>{report.nextInspection || "Doplnit"}</td></tr>
                 </tbody></table>
