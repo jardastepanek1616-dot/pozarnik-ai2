@@ -3104,7 +3104,6 @@ function App() {
                     <td>{[...(Array.isArray(item.faults) ? item.faults : []), item.note].filter(Boolean).join("; ") || "—"}</td>
                     <td>{item.result || "—"}</td>
                   </tr>)}
-                  {report.results.every((item) => !String(item.type || "").toLowerCase().includes("hydrant")) && <tr><td colSpan={8}>V objektu nejsou evidovány žádné hydranty.</td></tr>}
                 </tbody></table>
                 <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
               </div>}
