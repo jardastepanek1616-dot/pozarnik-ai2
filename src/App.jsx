@@ -2968,13 +2968,20 @@ function App() {
               .pa-print-section { margin-top:19px; }
               .pa-print-section h2 { margin:0 0 8px; color:#172033; font-size:13px; letter-spacing:.2px; }
               .pa-print-meta { width:100%; border-collapse:collapse; font-size:10px; }
-              .pa-print-meta td { padding:7px 9px; border:1px solid #dbe1e9; }
+              .pa-print-meta td { padding:6px 8px; border:1px solid #dbe1e9; }
               .pa-print-meta td:first-child { width:25%; color:#64748b; background:#f7f8fa; font-weight:700; }
               .pa-print-register { table-layout:fixed; font-size:8px; }
-              .pa-print-register td { padding:5px 4px; vertical-align:top; overflow-wrap:anywhere; }
+              .pa-print-register td { padding:4px 4px; vertical-align:top; overflow-wrap:anywhere; line-height:1.25; }
               .pa-print-register thead { display:table-header-group; }
               .pa-print-register tr { break-inside:avoid; }
-              @media print { .pa-print-appendix { page-break-before:always; } .pa-print-register { font-size:7.5px; } }
+              @media print {
+                .pa-print-appendix { page-break-before:auto; break-before:auto; margin-top:16px; }
+                .pa-print-appendix h2 { page-break-after:avoid; break-after:avoid-page; margin-bottom:7px; }
+                .pa-print-appendix table { page-break-before:avoid; break-before:avoid-page; }
+                .pa-print-register { font-size:7.5px; }
+                .pa-print-register tr { page-break-inside:avoid; break-inside:avoid; }
+                .pa-print-foot { margin-top:9px; }
+              }
               .pa-print-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
               .pa-print-stat { padding:10px; border:1px solid #dbe1e9; border-radius:7px; background:#fafbfc; }
               .pa-print-stat span { display:block; color:#64748b; font-size:9px; }
