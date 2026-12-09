@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import authExtinguisher from "./assets/hasicak-praskovy.png";
 import { signIn, signUp, requestPasswordReset, updateRecoveredPassword, joinWorkspace } from "./supabase";
 
 export default function AuthScreen({ onAuthenticated }) {
@@ -84,6 +85,7 @@ export default function AuthScreen({ onAuthenticated }) {
 
   return (
     <main className="pa-auth-shell">
+      <div className="pa-auth-scene" aria-hidden="true"><img src={authExtinguisher} alt="" /></div>
       <div className="pa-auth-glow pa-auth-glow-one" />
       <div className="pa-auth-glow pa-auth-glow-two" />
       <form className="pa-auth-card" onSubmit={submit}>
