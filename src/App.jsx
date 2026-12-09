@@ -1389,6 +1389,8 @@ function App() {
       status !==
         "MUSÍ NA ÚDRŽBU" &&
       status !==
+        "PO TERMÍNU TLAKOVÉ ZKOUŠKY" &&
+      status !==
         "PO EXPIRACI"
     ) {
       alert(
@@ -2149,7 +2151,7 @@ function App() {
         object.devices.filter((device) =>
           device.type === "HYDRANT"
             ? device.status === "ZJIŠTĚNA ZÁVADA" || (device.activeFaults || []).length > 0
-            : device.status === "MUSÍ NA ÚDRŽBU" || device.status === "PO EXPIRACI"
+            : getDeviceStatus(device) !== "V POŘÁDKU"
         ).length,
       0
     );
@@ -3261,28 +3263,20 @@ function Dashboard({
         });
       }
 
-      if (
-        device.nextPeriodicYear &&
-        Number(device.nextPeriodicYear) <= currentYear
-      ) {
-        attention.push({
-          object,
-          device,
-          kind: "PERIODICKÁ ZKOUŠKA",
-          label: "Musí na tlakovou zkoušku",
-        });
-      }
-
-      if (
+      const pressureTestDateDue =
         device.pressureTestValidUntil &&
         /^\d{4}-\d{2}-\d{2}$/.test(device.pressureTestValidUntil) &&
-        device.pressureTestValidUntil < today
-      ) {
+        device.pressureTestValidUntil < today;
+      const pressureTestYearDue =
+        device.nextPeriodicYear &&
+        Number(device.nextPeriodicYear) <= currentYear;
+
+      if (pressureTestDateDue || pressureTestYearDue) {
         attention.push({
           object,
           device,
           kind: "TLAKOVÁ ZKOUŠKA PO TERMÍNU",
-          label: "Tlaková zkouška po termínu – vyžaduje údržbu",
+          label: "Po termínu tlakové zkoušky",
         });
       }
 
@@ -3493,7 +3487,11 @@ function Dashboard({
                   <div style={smallStyle}>Konec životnosti: {device.lifeEndYear}</div>
                 )}
                 {kind === "TLAKOVÁ ZKOUŠKA PO TERMÍNU" && (
-                  <div style={smallStyle}>Platnost skončila: {device.pressureTestValidUntil}</div>
+                  <div style={smallStyle}>
+                    {device.pressureTestValidUntil
+                      ? "Platnost skončila: " + formatDate(device.pressureTestValidUntil)
+                      : "Termín zkoušky: " + device.nextPeriodicYear}
+                  </div>
                 )}
                 {kind === "PERIODICKÁ ZKOUŠKA" && (
                   <div style={smallStyle}>Příští tlaková zkouška: {device.nextPeriodicYear}</div>
@@ -4074,7 +4072,7 @@ function DeviceDetail({
             color:
               status === "PO EXPIRACI" || status === "ZJIŠTĚNA ZÁVADA"
                 ? "#dc2626"
-                : status === "MUSÍ NA ÚDRŽBU"
+                : status === "MUSÍ NA ÚDRŽBU" || status === "PO TERMÍNU TLAKOVÉ ZKOUŠKY"
                 ? "#d97706"
                 : "#15803d",
           }}
@@ -4087,27 +4085,37 @@ function DeviceDetail({
           {status}
         </div>
 
-        {(status === "MUSÍ NA ÚDRŽBU" || status === "PO EXPIRACI") && (() => {
+        {(status === "MUSÍ NA ÚDRŽBU" || status === "PO TERMÍNU TLAKOVÉ ZKOUŠKY" || status === "PO EXPIRACI") && (() => {
           const activeReasons = Array.isArray(device.activeFaults) ? device.activeFaults : [];
           const lastFaultEntry = [...(device.history || [])].reverse().find((entry) => (entry.faults || []).length || entry.note?.trim());
-          const reasons = activeReasons.map((fault) => typeof fault === "string" ? fault : fault.label || fault.name || fault.title || fault.description || fault.code || "Zjištěná závada");
-          const today = new Date();
-          const todayIso = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
-          const periodicDate = device.pressureTestValidUntil || "";
-          const periodicDateIsDue = /^\d{4}-\d{2}-\d{2}$/.test(periodicDate) && periodicDate < todayIso;
-          const periodicYearIsDue = device.nextPeriodicYear != null && device.nextPeriodicYear !== "" && Number(device.nextPeriodicYear) <= today.getFullYear();
-          const lifeExpired = device.lifeEndYear != null && device.lifeEndYear !== "" && Number(device.lifeEndYear) <= today.getFullYear();
-          if (lifeExpired) reasons.unshift(`Přístroj je po konci životnosti – životnost skončila v roce ${device.lifeEndYear}.`);
-          if (periodicDateIsDue) reasons.unshift(`Periodická zkouška je po termínu – platnost skončila ${formatDate(periodicDate)}.`);
-          else if (periodicYearIsDue) reasons.unshift(`Periodická zkouška je po termínu – měla být provedena v roce ${device.nextPeriodicYear}.`);
-          if (device.lifeEndYear != null && Number(device.lifeEndYear) === today.getFullYear()) reasons.push(`Konec životnosti přístroje připadá na rok ${device.lifeEndYear}.`);
-          if (!reasons.length && lastFaultEntry?.faults?.length) {
-            lastFaultEntry.faults.forEach((fault) => reasons.push(typeof fault === "string" ? fault : fault.label || fault.name || fault.title || fault.description || fault.code || "Zjištěná závada"));
+          const faultReasons = activeReasons.map((fault) => typeof fault === "string" ? fault : fault.label || fault.name || fault.title || fault.description || fault.code || "Zjištěná závada");
+          let reasons = [];
+
+          if (status === "PO EXPIRACI") {
+            reasons = [`Životnost přístroje skončila v roce ${device.lifeEndYear}.`];
+          } else if (status === "PO TERMÍNU TLAKOVÉ ZKOUŠKY") {
+            reasons = [device.pressureTestValidUntil
+              ? `Platnost tlakové zkoušky skončila ${formatDate(device.pressureTestValidUntil)}.`
+              : `Termín tlakové zkoušky připadl na rok ${device.nextPeriodicYear}.`];
+          } else {
+            reasons = faultReasons;
+            if (!reasons.length && lastFaultEntry?.faults?.length) {
+              lastFaultEntry.faults.forEach((fault) => reasons.push(typeof fault === "string" ? fault : fault.label || fault.name || fault.title || fault.description || fault.code || "Zjištěná závada"));
+            }
           }
+
+          const reasonTitle = status === "PO EXPIRACI"
+            ? "Důvod expirace"
+            : status === "PO TERMÍNU TLAKOVÉ ZKOUŠKY"
+              ? "Důvod tlakové zkoušky"
+              : "Důvod údržby";
+
           return (
             <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: "#fff7ed", border: "1px solid #fed7aa", color: "#9a3412" }}>
-              <b style={{ display: "block", marginBottom: 6 }}>⚠️ {status === "PO EXPIRACI" ? "Důvod expirace" : "Důvod údržby"}</b>
-              {reasons.length > 0 ? (
+              <b style={{ display: "block", marginBottom: 6 }}>⚠️ {reasonTitle}</b>
+              {reasons.length === 1 && status !== "MUSÍ NA ÚDRŽBU" ? (
+                <div>{reasons[0]}</div>
+              ) : reasons.length > 0 ? (
                 <ul style={{ margin: 0, paddingLeft: 20 }}>
                   {reasons.map((reason, index) => <li key={index}>{reason}</li>)}
                 </ul>
@@ -4116,7 +4124,7 @@ function DeviceDetail({
               ) : (
                 <div>Důvod není u tohoto přístroje zatím podrobně zaznamenán. Zkontroluj poslední záznam kontroly v historii.</div>
               )}
-              {lastFaultEntry?.date && <div style={{ marginTop: 7, fontSize: 12, color: "#a16207" }}>Záznam ze dne {formatDate(lastFaultEntry.date)}</div>}
+              {status === "MUSÍ NA ÚDRŽBU" && lastFaultEntry?.date && <div style={{ marginTop: 7, fontSize: 12, color: "#a16207" }}>Záznam ze dne {formatDate(lastFaultEntry.date)}</div>}
             </div>
           );
         })()}
@@ -7609,7 +7617,7 @@ function DeviceRow({
             lineHeight: 1.25,
             color:
               status === "PO EXPIRACI" || status === "ZJIŠTĚNA ZÁVADA" ? "#dc2626" :
-              status === "MUSÍ NA ÚDRŽBU" ? "#d97706" :
+              status === "MUSÍ NA ÚDRŽBU" || status === "PO TERMÍNU TLAKOVÉ ZKOUŠKY" ? "#d97706" :
               "#15803d",
           }}
         >
@@ -7996,6 +8004,10 @@ function getObjectStatus(
 
   if (statuses.includes("ZJIŠTĚNA ZÁVADA")) {
     return "ZJIŠTĚNA ZÁVADA";
+  }
+
+  if (statuses.includes("PO TERMÍNU TLAKOVÉ ZKOUŠKY")) {
+    return "PO TERMÍNU TLAKOVÉ ZKOUŠKY";
   }
 
   if (
