@@ -2947,6 +2947,8 @@ function App() {
         const okCount = report.results.filter((item) => item.result === "V POŘÁDKU").length;
         const faultCount = report.results.filter((item) => item.result === "ZÁVADA").length;
         const missingCount = report.results.length - okCount - faultCount;
+        const hydrantResults = report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant"));
+        const extinguisherResults = report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant"));
         const completedDate = report.completedAt ? new Date(report.completedAt) : new Date();
         const dateLabel = Number.isNaN(completedDate.getTime()) ? "—" : completedDate.toLocaleDateString("cs-CZ");
         const timeLabel = Number.isNaN(completedDate.getTime()) ? "" : completedDate.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
@@ -2998,7 +3000,7 @@ function App() {
 
               </section>
               <section className="pa-print-page"><h1 className="pa-print-title-large">OBSAH</h1>
-                <ol className="pa-print-toc"><li><span>1. Základní údaje</span><b>3</b></li><li><span>1.1 Osazení požárních hydrantů</span><b>3</b></li><li><span>1.2 Osazení hasicích přístrojů</span><b>3</b></li><li><span>2. Komentář</span><b>4</b></li><li><span>3. Závěr</span><b>4</b></li><li><span>4. Doklad o kontrole hasicích přístrojů</span><b>5</b></li><li><span>5. Doklad o kontrole požárních hydrantů</span><b>6</b></li></ol>
+                <ol className="pa-print-toc"><li><span>1. Základní údaje</span><b>3</b></li>{hydrantResults.length > 0 && <li><span>1.1 Osazení požárních hydrantů</span><b>3</b></li>}{extinguisherResults.length > 0 && <li><span>1.2 Osazení hasicích přístrojů</span><b>3</b></li>}<li><span>2. Komentář</span><b>4</b></li><li><span>3. Závěr</span><b>4</b></li>{extinguisherResults.length > 0 && <li><span>4. Doklad o kontrole hasicích přístrojů</span><b>5</b></li>}{hydrantResults.length > 0 && <li><span>5. Doklad o kontrole požárních hydrantů</span><b>6</b></li>}</ol>
               </section>
               <div className="pa-print-top">
                 <div>
@@ -3044,18 +3046,18 @@ function App() {
                   <tr><td>Termín příští kontroly</td><td>{report.nextInspection || "Doplnit"}</td></tr>
                 </tbody></table>
               </div>
-              <div className="pa-print-section"><h2>1.1 OSAZENÍ POŽÁRNÍCH HYDRANTŮ</h2>
+              {hydrantResults.length > 0 && <div className="pa-print-section"><h2>1.1 OSAZENÍ POŽÁRNÍCH HYDRANTŮ</h2>
                 <table className="pa-print-meta"><thead><tr><td><b>Typ hydrantu</b></td><td><b>Množství</b></td></tr></thead><tbody>
-                  {["D25","C52"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant") && String(item.hydrantType || "").toUpperCase().includes(kind)).length}</td></tr>)}
-                  <tr><td><b>Celkem hydrantů</b></td><td><b>{report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant")).length}</b></td></tr>
+                  {["D25","C52"].map((kind) => <tr key={kind}><td>{kind}</td><td>{hydrantResults.filter((item) => String(item.hydrantType || "").toUpperCase().includes(kind)).length}</td></tr>)}
+                  <tr><td><b>Celkem hydrantů</b></td><td><b>{hydrantResults.length}</b></td></tr>
                 </tbody></table>
-              </div>
-              <div className="pa-print-section"><h2>1.2 OSAZENÍ HASICÍCH PŘÍSTROJŮ</h2>
+              </div>}
+              {extinguisherResults.length > 0 && <div className="pa-print-section"><h2>1.2 OSAZENÍ HASICÍCH PŘÍSTROJŮ</h2>
                 <table className="pa-print-meta"><thead><tr><td><b>Typ hasicího přístroje</b></td><td><b>Množství</b></td></tr></thead><tbody>
-                  {["PRÁŠKOVÝ","VODNÍ","SNĚHOVÝ"].map((kind) => <tr key={kind}><td>{kind}</td><td>{report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant") && String(item.type || "").toUpperCase().includes(kind)).length}</td></tr>)}
-                  <tr><td><b>Celkem hasicích přístrojů</b></td><td><b>{report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant")).length}</b></td></tr>
+                  {["PRÁŠKOVÝ","VODNÍ","SNĚHOVÝ"].map((kind) => <tr key={kind}><td>{kind}</td><td>{extinguisherResults.filter((item) => String(item.type || "").toUpperCase().includes(kind)).length}</td></tr>)}
+                  <tr><td><b>Celkem hasicích přístrojů</b></td><td><b>{extinguisherResults.length}</b></td></tr>
                 </tbody></table>
-              </div>
+              </div>}
               <div className="pa-print-section">
                 <h2>Souhrn výsledků</h2>
                 <div className="pa-print-stats">
@@ -3070,7 +3072,7 @@ function App() {
                 <div className="pa-print-section"><h2>2. KOMENTÁŘ</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.comment || "Komentář nebyl doplněn."}</div></div>
                 <div className="pa-print-section"><h2>3. ZÁVĚR</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.conclusion || "Závěr nebyl doplněn."}</div></div>
               </section>
-              <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
+              {extinguisherResults.length > 0 && <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
                 <table className="pa-print-meta pa-print-register"><thead><tr>
                   <td><b>Poř.</b></td><td><b>Umístění přístroje</b></td><td><b>Druh / velikost</b></td>
                   <td><b>Výrobce a typové označení</b></td><td><b>Výrobní č.</b></td><td><b>Rok výroby</b></td>
@@ -3084,9 +3086,9 @@ function App() {
                   </tr>)}
                 </tbody></table>
                 <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
-              </div>
+              </div>}
 
-              <div className="pa-print-section pa-print-appendix">
+              {hydrantResults.length > 0 && <div className="pa-print-section pa-print-appendix">
                 <h2>5. DOKLAD O KONTROLE POŽÁRNÍCH HYDRANTŮ</h2>
                 <table className="pa-print-meta pa-print-register"><thead><tr>
                   <td><b>Poř.</b></td><td><b>Číslo hydrantu</b></td><td><b>Umístění</b></td>
@@ -3105,7 +3107,7 @@ function App() {
                   {report.results.every((item) => !String(item.type || "").toLowerCase().includes("hydrant")) && <tr><td colSpan={8}>V objektu nejsou evidovány žádné hydranty.</td></tr>}
                 </tbody></table>
                 <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
-              </div>
+              </div>}
 
               <div className="pa-print-section">
                 <h2>Detailní výsledky kontroly</h2>
