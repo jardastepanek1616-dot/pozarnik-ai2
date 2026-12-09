@@ -99,7 +99,7 @@ export function isLifeExpired(device) {
     return false;
   }
 
-  return Number(device.lifeEndYear) < getCurrentYear();
+  return Number(device.lifeEndYear) <= getCurrentYear();
 }
 
 // Konec životnosti připadá na aktuální rok.
@@ -142,22 +142,18 @@ export function getDeviceStatus(device) {
     return "V POŘÁDKU";
   }
 
-  // Prošlá životnost má přednost před ostatními stavy.
+  // Konec životnosti má nejvyšší prioritu.
   if (isLifeExpired(device)) {
     return "PO EXPIRACI";
   }
 
-  // Ručně zadaná závada nebo nutná údržba.
-  if (device.status === "MUSÍ NA ÚDRŽBU") {
-    return "MUSÍ NA ÚDRŽBU";
-  }
-
-  // Upozorni už v roce konce životnosti.
-  if (isLifeEndingThisYear(device)) {
-    return "MUSÍ NA ÚDRŽBU";
-  }
-
+  // Prošlá tlaková zkouška má vlastní, jednoznačný stav.
   if (isPeriodicDue(device)) {
+    return "PO TERMÍNU TLAKOVÉ ZKOUŠKY";
+  }
+
+  // Ručně zadaná závada nebo jiná nutná údržba.
+  if (device.status === "MUSÍ NA ÚDRŽBU") {
     return "MUSÍ NA ÚDRŽBU";
   }
 
@@ -170,6 +166,7 @@ export function getStatusIcon(status) {
       return "🔴";
 
     case "MUSÍ NA ÚDRŽBU":
+    case "PO TERMÍNU TLAKOVÉ ZKOUŠKY":
       return "🟠";
 
     default:
