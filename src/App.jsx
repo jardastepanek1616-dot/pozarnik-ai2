@@ -783,6 +783,8 @@ function App() {
       status !==
         "MUSÍ NA ÚDRŽBU" &&
       status !==
+        "PO TERMÍNU TLAKOVÉ ZKOUŠKY" &&
+      status !==
         "PO EXPIRACI"
     ) {
       alert(
@@ -2432,11 +2434,9 @@ function ObjectsScreen({
                   marginTop: 10,
                   fontWeight: 700,
                   color:
-                    status ===
-                    "PO EXPIRACI"
+                    status === "PO EXPIRACI"
                       ? "#dc2626"
-                      : status ===
-                        "MUSÍ NA ÚDRŽBU"
+                      : status === "MUSÍ NA ÚDRŽBU" || status === "PO TERMÍNU TLAKOVÉ ZKOUŠKY"
                       ? "#d97706"
                       : "#15803d",
                 }}
@@ -2726,6 +2726,27 @@ function DeviceDetail({
           }{" "}
           {status}
         </div>
+
+        {(status === "PO EXPIRACI" || status === "PO TERMÍNU TLAKOVÉ ZKOUŠKY") && (
+          <div
+            style={{
+              ...cardInnerStyle,
+              marginTop: 14,
+              marginBottom: 14,
+              background: "#fff7ed",
+              border: "1px solid #fed7aa",
+              color: "#9a3412",
+              lineHeight: 1.55,
+            }}
+          >
+            <div style={{ fontWeight: 800, marginBottom: 6 }}>
+              ⚠️ Důvod {status === "PO EXPIRACI" ? "expirace" : "zkoušky"}
+            </div>
+            {status === "PO EXPIRACI"
+              ? "Životnost přístroje skončila v roce " + device.lifeEndYear + "."
+              : "Platnost tlakové zkoušky skončila v roce " + device.nextPeriodicYear + "."}
+          </div>
+        )}
 
         <div
           style={{
@@ -6475,7 +6496,7 @@ function DeviceRow({
             lineHeight: 1.25,
             color:
               status === "PO EXPIRACI" ? "#dc2626" :
-              status === "MUSÍ NA ÚDRŽBU" ? "#d97706" :
+              status === "MUSÍ NA ÚDRŽBU" || status === "PO TERMÍNU TLAKOVÉ ZKOUŠKY" ? "#d97706" :
               "#15803d",
           }}
         >
@@ -6837,6 +6858,10 @@ function getObjectStatus(
     )
   ) {
     return "PO EXPIRACI";
+  }
+
+  if (statuses.includes("PO TERMÍNU TLAKOVÉ ZKOUŠKY")) {
+    return "PO TERMÍNU TLAKOVÉ ZKOUŠKY";
   }
 
   if (
