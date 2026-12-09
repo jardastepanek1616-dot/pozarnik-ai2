@@ -3289,9 +3289,7 @@ function Dashboard({
           device,
           kind: "KONEC ŽIVOTNOSTI",
           label:
-            Number(device.lifeEndYear) < currentYear
-              ? "Po životnosti"
-              : "Letos končí životnost",
+            "Po expiraci",
         });
       }
     });
