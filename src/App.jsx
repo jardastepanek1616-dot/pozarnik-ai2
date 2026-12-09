@@ -2103,7 +2103,7 @@ function Dashboard({
           object,
           device,
           kind: "PERIODICKÁ ZKOUŠKA",
-          label: "🧪 Musí na periodickou zkoušku",
+          label: "🟠 Po termínu tlakové zkoušky",
         });
       }
 
@@ -2713,8 +2713,7 @@ function DeviceDetail({
               status ===
               "PO EXPIRACI"
                 ? "#dc2626"
-                : status ===
-                  "MUSÍ NA ÚDRŽBU"
+                : status === "MUSÍ NA ÚDRŽBU" || status === "PO TERMÍNU TLAKOVÉ ZKOUŠKY"
                 ? "#d97706"
                 : "#15803d",
           }}
