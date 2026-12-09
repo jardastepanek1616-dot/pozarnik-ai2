@@ -858,9 +858,9 @@
   object-fit:contain;
   filter:none !important;
 }
-.pa-auth-eyebrow { display:flex;align-items:center;gap:9px;color:#64748b;font-size:10px;font-weight:850;letter-spacing:.16em; }
+.pa-auth-eyebrow { display:none !important; }
 .pa-auth-eyebrow span { width:8px;height:8px;border-radius:50%;background:#dc2626; }
-.pa-auth-card h1 { margin:15px 0 8px;color:#111827;font-size:clamp(27px,5vw,33px);letter-spacing:-.04em; }
+.pa-auth-card h1 { margin:8px 0 8px;color:#111827;font-size:clamp(27px,5vw,33px);letter-spacing:-.04em; }
 .pa-auth-description { margin:0 0 27px;color:#64748b;line-height:1.6;font-size:14px; }
 .pa-auth-label { display:block;margin:0 0 8px;color:#334155;font-size:13px;font-weight:750; }
 .pa-auth-card input {
