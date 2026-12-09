@@ -1,3 +1,11 @@
+/* Spodní navigace – tmavě modrá na všech zařízeních */
+.pozarnik-app .pozarnik-nav {
+  background: #14243c !important;
+  border-top: 1px solid #253954 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
 
 /* === Požárník AI – kompaktnější vzhled pouze na mobilu === */
 
