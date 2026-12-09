@@ -2952,7 +2952,7 @@ function App() {
         const completedDate = report.completedAt ? new Date(report.completedAt) : new Date();
         const dateLabel = Number.isNaN(completedDate.getTime()) ? "—" : completedDate.toLocaleDateString("cs-CZ");
         const timeLabel = Number.isNaN(completedDate.getTime()) ? "" : completedDate.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
-        const technician = workspaceProfile?.display_name || authSession?.user?.email || "—";
+        const technician = "Jaroslav Štěpánek";
         const company = organizationInfo || {};
         return (
           <section className="print-report" style={{ display: "none", background: "#fff", color: "#172033", fontFamily: "Arial, Helvetica, sans-serif", fontSize: 11 }}>
@@ -3010,40 +3010,17 @@ function App() {
                 <div className="pa-print-number">ČÍSLO ZPRÁVY<strong>{report.sessionId || "—"}</strong></div>
               </div>
 
-              {(company.companyName || company.ico || company.dic || company.address || company.phone || company.email || company.website) && <div className="pa-print-section">
-                <h2>Dodavatel / servisní organizace</h2>
-                <table className="pa-print-meta"><tbody>
-                  {company.companyName && <tr><td>Firma</td><td><strong>{company.companyName}</strong></td></tr>}
-                  {company.ico && <tr><td>IČO</td><td>{company.ico}</td></tr>}
-                  {company.dic && <tr><td>DIČ</td><td>{company.dic}</td></tr>}
-                  {company.address && <tr><td>Sídlo</td><td>{company.address}</td></tr>}
-                  {company.phone && <tr><td>Telefon</td><td>{company.phone}</td></tr>}
-                  {company.email && <tr><td>E-mail</td><td>{company.email}</td></tr>}
-                  {company.website && <tr><td>Web</td><td>{company.website}</td></tr>}
-                </tbody></table>
-              </div>}
-
               <div className="pa-print-section">
-                <h2>Identifikace objektu</h2>
+                <h2>1. ZÁKLADNÍ ÚDAJE</h2>
                 <table className="pa-print-meta"><tbody>
-                  <tr><td>Zákazník / správce</td><td>{reportCustomer?.name || "—"}</td></tr>
-                  <tr><td>Kontrolovaný objekt</td><td><strong>{reportObject.name || "—"}</strong></td></tr>
-                  <tr><td>Adresa objektu</td><td>{reportObject.address || "—"}</td></tr>
-                  <tr><td>Datum a čas kontroly</td><td>{dateLabel}{timeLabel ? " · " + timeLabel : ""}</td></tr>
-                  <tr><td>Kontrolu provedl</td><td>{technician}</td></tr>
-                </tbody></table>
-              </div>
-
-              <div className="pa-print-section"><h2>1. ZÁKLADNÍ ÚDAJE</h2>
-                <table className="pa-print-meta"><tbody>
-                  <tr><td>Dodavatel</td><td>{company.companyName || "Neuvedeno"}{company.address ? ", " + company.address : ""}{company.ico ? " · IČO: " + company.ico : ""}{company.dic ? " · DIČ: " + company.dic : ""}</td></tr>
-                  <tr><td>Technik</td><td>{technician}</td></tr>
-                  <tr><td>Předložené podklady</td><td>{report.documentsPresented || "Neuvedeno"}</td></tr>
-                  <tr><td>Zdroj zásobování vodou</td><td>{report.waterSupplySource || "Neuvedeno"}</td></tr>
-                  <tr><td>Suchovod</td><td>{report.dryRiser || "Neuvedeno"}</td></tr>
-                  <tr><td>Vnější odběrné místo</td><td>{report.externalWaterPoint || "Neuvedeno"}</td></tr>
-                  <tr><td>Termín provedení kontroly</td><td>{report.inspectionPeriod || dateLabel}</td></tr>
-                  <tr><td>Termín příští kontroly</td><td>{report.nextInspection || "Doplnit"}</td></tr>
+                  <tr><td>Dodavatel:</td><td><strong>H.P.M. Servis s.r.o.</strong><br />Fišerova 470, 418 01 Bílina<br />IČ: 250 46 250<br />DIČ: CZ 250 46 250</td></tr>
+                  <tr><td>Technik:</td><td>Jaroslav Štěpánek<br />Za Chlumem 774, 418 01 Bílina</td></tr>
+                  <tr><td>Předložené podklady:</td><td><ul style={{ margin: 0, paddingLeft: 18 }}><li>Požárně bezpečnostní řešení stavby – nebylo předloženo</li><li>Zpráva o kontrole z r. 2024 – byla předložena</li></ul></td></tr>
+                  <tr><td>Zdroj zásobování vodou:</td><td>Požární řád</td></tr>
+                  <tr><td>Suchovod:</td><td>Není v objektu instalován</td></tr>
+                  <tr><td>Vnější odběrné místo:</td><td>Není pro potřeby objektu zřízeno</td></tr>
+                  <tr><td>Termín provedení kontroly:</td><td>{report.inspectionPeriod || dateLabel}</td></tr>
+                  <tr><td>Termín příští kontroly:</td><td>{report.nextInspection || "Doplnit"}</td></tr>
                 </tbody></table>
               </div>
               {hydrantResults.length > 0 && <div className="pa-print-section"><h2>1.1 OSAZENÍ POŽÁRNÍCH HYDRANTŮ</h2>
