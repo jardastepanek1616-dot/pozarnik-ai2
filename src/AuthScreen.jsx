@@ -81,7 +81,7 @@ export default function AuthScreen({ onAuthenticated }) {
     borderRadius: 12, padding: "14px 15px", fontSize: 16, marginBottom: 17,
     background: "#111e31", color: "#f8fafc", outline: "none"
   };
-  const title = mode === "signin" ? "Vítej zpět" : mode === "join" ? "Připojit se k firmě" : mode === "forgot" ? "Obnova hesla" : "Nastavit nové heslo";
+  const title = mode === "signin" ? "Přihlášení" : mode === "join" ? "Připojit se k firmě" : mode === "forgot" ? "Obnova hesla" : "Nastavit nové heslo";
 
   return (
     <main className="pa-auth-shell">
@@ -90,9 +90,8 @@ export default function AuthScreen({ onAuthenticated }) {
       <div className="pa-auth-glow pa-auth-glow-two" />
       <form className="pa-auth-card" onSubmit={submit}>
         <div className="pa-auth-brand">
-          <img src="/pozarnik-web-logo.png?v=3" alt="Požárník" />
+          <img src="/pozarnik-web-logo.png?v=5" alt="Požárník" />
         </div>
-        <div className="pa-auth-eyebrow"><span /> BEZPEČNOST POD KONTROLOU</div>
         <h1>{title}</h1>
         <p className="pa-auth-description">
           {mode === "join" ? "Zadej pozvánkový kód od člena firmy. Všichni budete mít stejná práva a společná data."
