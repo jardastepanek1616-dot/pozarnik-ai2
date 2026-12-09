@@ -758,7 +758,10 @@ function App() {
         size: device.size || device.weight || "",
         hydrantType: device.hydrantType || device.diameter || "",
         location: device.location || "",
+        floor: device.floor || "",
         serial: device.serial || "",
+        pressureTestDate: device.pressureTestDate || "",
+        pressureTestValidUntil: device.pressureTestValidUntil || "",
         manufactureYear: device.manufactureYear || "",
         periodicYear: device.periodicYear || device.lastPeriodicYear || "",
         result: historyItem?.result || "VÝSLEDEK CHYBÍ",
@@ -2995,7 +2998,7 @@ function App() {
 
               </section>
               <section className="pa-print-page"><h1 className="pa-print-title-large">OBSAH</h1>
-                <ol className="pa-print-toc"><li><span>1. Základní údaje</span><b>3</b></li><li><span>1.1 Osazení požárních hydrantů</span><b>3</b></li><li><span>1.2 Osazení hasicích přístrojů</span><b>3</b></li><li><span>2. Komentář</span><b>4</b></li><li><span>3. Závěr</span><b>4</b></li><li><span>4. Doklad o kontrole hasicích přístrojů</span><b>5</b></li></ol>
+                <ol className="pa-print-toc"><li><span>1. Základní údaje</span><b>3</b></li><li><span>1.1 Osazení požárních hydrantů</span><b>3</b></li><li><span>1.2 Osazení hasicích přístrojů</span><b>3</b></li><li><span>2. Komentář</span><b>4</b></li><li><span>3. Závěr</span><b>4</b></li><li><span>4. Doklad o kontrole hasicích přístrojů</span><b>5</b></li><li><span>5. Doklad o kontrole požárních hydrantů</span><b>6</b></li></ol>
               </section>
               <div className="pa-print-top">
                 <div>
@@ -3077,6 +3080,26 @@ function App() {
                     <td>{index + 1}</td><td>{item.location || "—"}</td><td>{item.type || "—"} {item.size || ""}</td>
                     <td>{item.manufacturer || "—"}</td><td>{item.serial || "—"}</td><td>{item.manufactureYear || "—"}</td>
                     <td>{item.periodicYear || "—"}</td><td>{[...(Array.isArray(item.faults) ? item.faults : []), item.note].filter(Boolean).join("; ") || "—"}</td>
+                    <td>{item.result || "—"}</td>
+                  </tr>)}
+                </tbody></table>
+                <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
+              </div>
+
+              <div className="pa-print-section pa-print-appendix">
+                <h2>5. DOKLAD O KONTROLE POŽÁRNÍCH HYDRANTŮ</h2>
+                <table className="pa-print-meta pa-print-register"><thead><tr>
+                  <td><b>Poř.</b></td><td><b>Číslo hydrantu</b></td><td><b>Umístění</b></td>
+                  <td><b>Typ hydrantu</b></td><td><b>Výrobce</b></td><td><b>Poslední tlaková zkouška hadice</b></td>
+                  <td><b>Příští tlaková zkouška hadice</b></td><td><b>Zjištěné závady / poznámka</b></td><td><b>Výsledek</b></td>
+                </tr></thead><tbody>
+                  {report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant")).map((item, index) => <tr key={item.deviceId || index}>
+                    <td>{index + 1}</td><td>{item.identifier || "—"}</td>
+                    <td>{[item.floor, item.location].filter(Boolean).join(" · ") || "—"}</td>
+                    <td>{item.hydrantType || item.size || "—"}</td><td>{item.manufacturer || "—"}</td>
+                    <td>{item.pressureTestDate ? new Date(item.pressureTestDate + "T12:00:00").toLocaleDateString("cs-CZ") : "—"}</td>
+                    <td>{item.pressureTestValidUntil ? new Date(item.pressureTestValidUntil + "T12:00:00").toLocaleDateString("cs-CZ") : "—"}</td>
+                    <td>{[...(Array.isArray(item.faults) ? item.faults : []), item.note].filter(Boolean).join("; ") || "—"}</td>
                     <td>{item.result || "—"}</td>
                   </tr>)}
                 </tbody></table>
