@@ -759,6 +759,8 @@ function App() {
         hydrantType: device.hydrantType || device.diameter || "",
         location: device.location || "",
         serial: device.serial || "",
+        manufactureYear: device.manufactureYear || "",
+        periodicYear: device.periodicYear || device.lastPeriodicYear || "",
         result: historyItem?.result || "VÝSLEDEK CHYBÍ",
         faults: historyItem?.faults || [],
         note: historyItem?.note || "",
@@ -2963,6 +2965,11 @@ function App() {
               .pa-print-meta { width:100%; border-collapse:collapse; font-size:10px; }
               .pa-print-meta td { padding:7px 9px; border:1px solid #dbe1e9; }
               .pa-print-meta td:first-child { width:25%; color:#64748b; background:#f7f8fa; font-weight:700; }
+              .pa-print-register { table-layout:fixed; font-size:8px; }
+              .pa-print-register td { padding:5px 4px; vertical-align:top; overflow-wrap:anywhere; }
+              .pa-print-register thead { display:table-header-group; }
+              .pa-print-register tr { break-inside:avoid; }
+              @media print { .pa-print-appendix { page-break-before:always; } .pa-print-register { font-size:7.5px; } }
               .pa-print-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
               .pa-print-stat { padding:10px; border:1px solid #dbe1e9; border-radius:7px; background:#fafbfc; }
               .pa-print-stat span { display:block; color:#64748b; font-size:9px; }
@@ -3061,8 +3068,17 @@ function App() {
                 <div className="pa-print-section"><h2>3. ZÁVĚR</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.conclusion || "Závěr nebyl doplněn."}</div></div>
               </section>
               <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
-                <table className="pa-print-meta"><thead><tr><td><b>Označení</b></td><td><b>Typ / velikost</b></td><td><b>Výrobce / výrobní číslo</b></td><td><b>Umístění</b></td><td><b>Výsledek</b></td></tr></thead><tbody>
-                  {report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant")).map((item, index) => <tr key={item.deviceId || index}><td>{item.identifier || "—"}</td><td>{item.type || "—"} {item.size || ""}</td><td>{item.manufacturer || "—"} / {item.serial || "—"}</td><td>{item.location || "—"}</td><td>{item.result || "—"}</td></tr>)}
+                <table className="pa-print-meta pa-print-register"><thead><tr>
+                  <td><b>Poř.</b></td><td><b>Umístění přístroje</b></td><td><b>Druh / velikost</b></td>
+                  <td><b>Výrobce a typové označení</b></td><td><b>Výrobní č.</b></td><td><b>Rok výroby</b></td>
+                  <td><b>Rok tlakové zkoušky</b></td><td><b>Zjištěné závady / dodané díly</b></td><td><b>Výsledek</b></td>
+                </tr></thead><tbody>
+                  {report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant")).map((item, index) => <tr key={item.deviceId || index}>
+                    <td>{index + 1}</td><td>{item.location || "—"}</td><td>{item.type || "—"} {item.size || ""}</td>
+                    <td>{item.manufacturer || "—"}</td><td>{item.serial || "—"}</td><td>{item.manufactureYear || "—"}</td>
+                    <td>{item.periodicYear || "—"}</td><td>{[...(Array.isArray(item.faults) ? item.faults : []), item.note].filter(Boolean).join("; ") || "—"}</td>
+                    <td>{item.result || "—"}</td>
+                  </tr>)}
                 </tbody></table>
                 <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
               </div>
