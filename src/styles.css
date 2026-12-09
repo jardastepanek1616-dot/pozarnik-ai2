@@ -562,3 +562,129 @@
   .pa-object-detail > div[style] { padding:14px!important; border-radius:16px!important; }
   .pa-object-detail > h1 { font-size:23px!important; }
 }
+
+
+/* === Redesign detailu objektu: jednotný profesionální systém === */
+.pa-object-detail { gap:18px!important; max-width:1180px!important; margin:0 auto!important; }
+.pa-detail-back { display:inline-flex!important; align-items:center; gap:8px; padding:9px 13px!important; min-height:40px!important; border:1px solid #e5e7eb!important; background:#fff!important; color:#475569!important; font-size:12px!important; font-weight:750!important; box-shadow:0 1px 3px rgba(15,23,42,.04); }
+.pa-detail-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; padding:2px 0 4px; }
+.pa-detail-eyebrow { display:block; margin-bottom:7px; color:#dc2626; font-size:10px; font-weight:850; letter-spacing:.14em; }
+.pa-detail-heading h1 { margin:0!important; font-size:clamp(25px,3vw,34px)!important; line-height:1.15!important; letter-spacing:-.045em!important; overflow-wrap:anywhere; }
+.pa-detail-identity { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding:16px 18px!important; }
+.pa-detail-identity > div { display:flex; align-items:center; gap:11px; min-width:0; }
+.pa-detail-meta-icon { display:grid; place-items:center; flex:0 0 38px; width:38px; height:38px; border-radius:12px; background:#fff1f2; color:#be123c; font-size:19px; }
+.pa-detail-identity small { display:block; margin-bottom:3px; color:#94a3b8; font-size:9px; font-weight:850; letter-spacing:.09em; }
+.pa-detail-identity b { display:block; color:#1e293b; font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+.pa-detail-stats { gap:12px!important; }
+.pa-detail-stats > * { min-height:100px; border:1px solid #e5e7eb; border-radius:17px!important; background:linear-gradient(145deg,#fff,#fafafa); box-shadow:0 2px 9px rgba(15,23,42,.035); }
+.pa-detail-status { position:relative; overflow:hidden; padding:19px!important; }
+.pa-detail-status:before { content:""; position:absolute; inset:0 auto 0 0; width:4px; background:#16a34a; }
+.pa-detail-status.is-attention:before { background:#d97706; }
+.pa-detail-status.is-empty:before { background:#94a3b8; }
+.pa-detail-status > div:first-child { align-items:center!important; }
+.pa-detail-status > div:first-child > div:first-child > div:first-child { font-size:18px!important; font-weight:850!important; }
+.pa-detail-status > div:first-child > div:last-child { font-size:28px!important; letter-spacing:-.05em; }
+.pa-detail-status > div[style*="grid"] { gap:9px!important; }
+.pa-detail-status > div[style*="grid"] > div { border:1px solid rgba(148,163,184,.16); min-height:68px; display:flex; flex-direction:column; justify-content:center; gap:4px; }
+.pa-detail-status > div[style*="grid"] > div div { font-size:11px; color:#64748b; }
+.pa-detail-panel { padding:18px!important; }
+.pa-detail-panel h2 { display:flex; align-items:center; gap:8px; margin-bottom:12px!important; }
+.pa-detail-panel > div[style*="padding: 9px"] { padding:12px 0!important; }
+.pa-detail-panel > div[style*="padding: 9px"] > div:first-child { color:#334155; font-size:13px; }
+.pa-detail-inspection { padding:19px!important; border:1px solid #bfdbfe!important; background:linear-gradient(145deg,#fff,#f8fbff)!important; }
+.pa-detail-equipment h2 { margin:0 0 4px!important; font-size:19px!important; }
+.pa-detail-equipment > div[style*="box-shadow"] { overflow:hidden; padding:5px 15px!important; }
+.pa-detail-equipment > div[style*="box-shadow"] > div { border-bottom-color:#eef2f7!important; }
+.pa-object-detail > button:not(.pa-detail-back) { min-height:48px; }
+@media (min-width:768px) {
+ .pa-detail-identity { grid-template-columns:1fr 1.4fr; }
+ .pa-detail-status > div[style*="grid"] { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
+ .pa-object-detail > button:not(.pa-detail-back) { width:auto!important; min-width:260px; align-self:flex-start; }
+}
+@media (max-width:767px) {
+ .pa-object-detail { gap:12px!important; }
+ .pa-detail-heading h1 { font-size:24px!important; }
+ .pa-detail-identity { grid-template-columns:1fr; gap:12px; padding:14px!important; }
+ .pa-detail-stats { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:8px!important; }
+ .pa-detail-stats > * { min-height:88px; }
+ .pa-detail-status { padding:15px!important; }
+ .pa-detail-status > div:first-child > div:first-child > div:first-child { font-size:15px!important; }
+ .pa-detail-status > div[style*="grid"] { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+ .pa-detail-panel,.pa-detail-inspection { padding:14px!important; }
+ .pa-detail-equipment > div[style*="box-shadow"] { padding:4px 10px!important; }
+}
+
+
+/* Samostatná pracovní stránka kontroly objektu */
+.pa-object-inspection-page { max-width: 980px; margin: 0 auto; padding-bottom: 36px; }
+.pa-inspection-page-header { margin: 18px 0 22px; }
+.pa-inspection-page-header h1 { margin: 7px 0 4px; color: #172033; font-size: clamp(26px, 4vw, 34px); letter-spacing: -.7px; }
+.pa-inspection-page-header > p { margin: 0; color: #64748b; font-size: 14px; }
+.pa-inspection-progress-card { margin-top: 20px; padding: 20px; border: 1px solid #dbe5f1; border-radius: 18px; background: linear-gradient(135deg, #f8fbff, #fff); box-shadow: 0 8px 24px rgba(15, 23, 42, .05); }
+.pa-inspection-progress-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #172033; }
+.pa-inspection-progress-top strong { font-size: 25px; letter-spacing: -.5px; }
+.pa-inspection-progress-top span { margin-left: 6px; color: #64748b; font-size: 13px; }
+.pa-inspection-progress-top > b { color: #2563eb; font-size: 20px; }
+.pa-inspection-progress-track { height: 10px; margin: 13px 0 9px; overflow: hidden; border-radius: 20px; background: #e8eef6; }
+.pa-inspection-progress-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2563eb, #16a34a); transition: width .25s ease; }
+.pa-inspection-progress-card > small { color: #64748b; font-size: 12px; }
+.pa-inspection-worklist { padding: 20px; border: 1px solid #e2e8f0; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .04); }
+.pa-inspection-worklist-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+.pa-inspection-worklist-heading h2 { margin: 0; color: #172033; font-size: 19px; }
+.pa-inspection-worklist-heading p { margin: 4px 0 0; color: #64748b; font-size: 13px; }
+.pa-inspection-worklist-heading > span { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 800; }
+.pa-inspection-device { display: flex; width: 100%; align-items: center; gap: 13px; padding: 14px 12px; border: 1px solid #e8edf4; border-radius: 13px; background: #fff; color: #172033; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+.pa-inspection-device + .pa-inspection-device { margin-top: 9px; }
+.pa-inspection-device:hover { border-color: #93b4ee; background: #f8fbff; transform: translateY(-1px); }
+.pa-inspection-device.is-done { border-color: #ccebd7; background: #f7fcf8; }
+.pa-inspection-device-number { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 11px; background: #eff4fb; color: #475569; font-size: 13px; font-weight: 800; }
+.pa-inspection-device.is-done .pa-inspection-device-number { background: #dcfce7; color: #15803d; }
+.pa-inspection-device-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
+.pa-inspection-device-copy strong { overflow: hidden; color: #172033; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.pa-inspection-device-copy small { overflow: hidden; color: #64748b; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.pa-inspection-device-status { color: #2563eb; font-size: 12px; font-weight: 750; white-space: nowrap; }
+.pa-inspection-device-status.is-done { color: #15803d; }
+.pa-inspection-device-arrow { color: #94a3b8; font-size: 20px; }
+.pa-inspection-page-actions { display: grid; gap: 10px; margin-top: 18px; }
+.pa-inspection-page-actions button { min-height: 48px; padding: 12px 16px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
+.pa-inspection-scan-button { border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+.pa-inspection-finish-button { border: 1px solid #15803d; background: #15803d; color: #fff; }
+.pa-inspection-finish-button:disabled { border-color: #cbd5e1; background: #e2e8f0; color: #64748b; cursor: not-allowed; }
+.pa-inspection-cancel-button { border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
+@media (max-width: 600px) {
+  .pa-object-inspection-page { padding-bottom: 24px; }
+  .pa-inspection-progress-card, .pa-inspection-worklist { padding: 15px; border-radius: 15px; }
+  .pa-inspection-device { gap: 9px; padding: 12px 9px; }
+  .pa-inspection-device-status { font-size: 11px; }
+  .pa-inspection-device-arrow { display: none; }
+}
+
+
+/* Členění kontrolního seznamu podle pater */
+.pa-inspection-floor { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 15px; background: #fff; }
+.pa-inspection-floor + .pa-inspection-floor { margin-top: 13px; }
+.pa-inspection-floor-heading { display: flex; align-items: center; gap: 12px; padding: 14px 15px; border-bottom: 1px solid #e8edf4; background: #f7f9fc; }
+.pa-inspection-floor-icon { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border-radius: 11px; background: #e8effa; color: #315b98; font-size: 19px; }
+.pa-inspection-floor-heading > div { display: grid; flex: 1; gap: 3px; }
+.pa-inspection-floor-heading h3 { margin: 0; color: #172033; font-size: 15px; font-weight: 800; }
+.pa-inspection-floor-heading small { color: #64748b; font-size: 12px; }
+.pa-inspection-floor-count { padding: 5px 9px; border-radius: 999px; background: #eaf1fb; color: #315b98; font-size: 12px; font-weight: 800; }
+.pa-inspection-floor-count.is-done { background: #dcfce7; color: #15803d; }
+.pa-inspection-floor-devices { display: grid; gap: 8px; padding: 10px; }
+.pa-inspection-floor-devices .pa-inspection-device { margin: 0; }
+
+
+/* Výběr patra a oddělené přesné umístění */
+.pa-objects-heading-actions { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.pa-demo-object-button { min-height:42px; padding:10px 13px; border:1px dashed #94a3b8; border-radius:12px; background:#f8fafc; color:#475569; font:inherit; font-size:12px; font-weight:750; cursor:pointer; }
+.pa-demo-object-button:hover { border-color:#64748b; background:#f1f5f9; }
+.pa-demo-data-tag { display:inline-flex; margin:0 0 7px; padding:5px 8px; border-radius:7px; background:#fff7ed; color:#9a3412; font-size:9px; font-weight:850; letter-spacing:.06em; }
+.pa-demo-warning { display:grid; gap:6px; padding:14px 16px; border:1px solid #fed7aa; border-left:4px solid #f59e0b; border-radius:13px; background:#fffbeb; color:#92400e; }
+.pa-demo-warning strong { font-size:12px; letter-spacing:.06em; }
+.pa-demo-warning span { font-size:13px; line-height:1.45; }
+.pa-demo-warning button { justify-self:start; margin-top:3px; padding:7px 10px; border:1px solid #fdba74; border-radius:9px; background:#fff; color:#9a3412; font:inherit; font-size:12px; font-weight:750; cursor:pointer; }
+@media (max-width:767px) {
+  .pa-objects-heading { flex-direction:column; }
+  .pa-objects-heading-actions { width:100%; display:grid; grid-template-columns:1fr; }
+  .pa-objects-heading-actions button { width:100%; }
+}

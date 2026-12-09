@@ -7,7 +7,7 @@ import React, {
 
 import "./styles.css";
 import AuthScreen from "./AuthScreen";
-import { getSession, loadWorkspace, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers, getWorkspaceOwnerStatus, removeWorkspaceMember, touchWorkspaceMemberPresence, updateMyWorkspaceDisplayName } from "./supabase";
+import { getSession, loadWorkspace, loadInspectionUpdates, signOut, syncWorkspace, createWorkspaceInvite, logWorkspaceActivity, getOrganizationSettings, updateOrganizationSettings, getWorkspaceMembers, getWorkspaceOwnerStatus, removeWorkspaceMember, touchWorkspaceMemberPresence, updateMyWorkspaceDisplayName } from "./supabase";
 
 import hasicakCo2 from "./assets/hasicak-co2.png";
 import hasicakPraskovy from "./assets/hasicak-praskovy.png";
@@ -309,6 +309,86 @@ function App() {
 
   useEffect(() => {
     if (!authSession || !workspaceReady) return;
+    let active = true;
+    let loading = false;
+
+    const refreshInspectionProgress = async () => {
+      if (loading) return;
+      loading = true;
+      try {
+        const remoteObjects = await loadInspectionUpdates(authSession);
+        if (!active) return;
+
+        setObjects((current) => {
+          let changed = false;
+          const merged = current.map((localObject) => {
+            const remoteObject = remoteObjects.find((item) => item.id === localObject.id);
+            if (!remoteObject) return localObject;
+
+            const localSession = localObject.inspectionSession;
+            const remoteSession = remoteObject.inspectionSession;
+            const session = localSession === null
+              ? null
+              : localSession || remoteSession
+                ? {
+                    ...(remoteSession || {}),
+                    ...(localSession || {}),
+                    completedDeviceIds: Array.from(new Set([
+                      ...(remoteSession?.completedDeviceIds || []),
+                      ...(localSession?.completedDeviceIds || []),
+                    ])),
+                  }
+                : undefined;
+
+            const remoteDevices = new Map((remoteObject.devices || []).map((device) => [device.id, device]));
+            const devices = (localObject.devices || []).map((localDevice) => {
+              const remoteDevice = remoteDevices.get(localDevice.id);
+              if (!remoteDevice) return localDevice;
+              const historyById = new Map();
+              [...(localDevice.history || []), ...(remoteDevice.history || [])].forEach((item) => {
+                if (item?.id) historyById.set(item.id, item);
+              });
+              const history = Array.from(historyById.values()).sort((a, b) =>
+                String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id))
+              );
+              const mergedDevice = {
+                ...localDevice,
+                history,
+                lastCheck: [localDevice.lastCheck, remoteDevice.lastCheck].filter(Boolean).sort().at(-1) || "",
+              };
+              if (JSON.stringify(mergedDevice) !== JSON.stringify(localDevice)) changed = true;
+              return mergedDevice;
+            });
+
+            const mergedObject = {
+              ...localObject,
+              devices,
+              ...(session ? { inspectionSession: session } : localSession === null ? { inspectionSession: null } : {}),
+            };
+            if (JSON.stringify(mergedObject.inspectionSession || null) !== JSON.stringify(localObject.inspectionSession || null)) changed = true;
+            return mergedObject;
+          });
+          return changed ? merged : current;
+        });
+      } catch (error) {
+        console.warn("Průběžná synchronizace kontrol se nepodařila:", error);
+      } finally {
+        loading = false;
+      }
+    };
+
+    refreshInspectionProgress();
+    const timer = window.setInterval(refreshInspectionProgress, 3000);
+    window.addEventListener("focus", refreshInspectionProgress);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshInspectionProgress);
+    };
+  }, [authSession, workspaceReady]);
+
+  useEffect(() => {
+    if (!authSession || !workspaceReady) return;
     const timer = setTimeout(() => {
       syncWorkspace(authSession, { customers, objects, stock, maintenance, retired })
         .then(() => setSyncError(""))
@@ -336,6 +416,13 @@ function App() {
 
   const [selectedDeviceId, setSelectedDeviceId] =
     useState(null);
+  const [inventoryDetail, setInventoryDetail] = useState(null);
+
+  const [showObjectInspection, setShowObjectInspection] =
+    useState(false);
+
+  const [inspectionFromObjectList, setInspectionFromObjectList] =
+    useState(false);
 
   const [showAddObject, setShowAddObject] =
     useState(false);
@@ -631,6 +718,7 @@ function App() {
       item.id === objectId ? { ...item, inspectionSession: session } : item
     ));
     recordActivity("Zahájena kontrola objektu", "object", objectId, object.name, { deviceCount: object.devices.length });
+    setShowObjectInspection(true);
   }
 
   function cancelObjectInspection(objectId) {
@@ -641,6 +729,10 @@ function App() {
       item.id === objectId ? { ...item, inspectionSession: null } : item
     ));
     recordActivity("Zrušena kontrola objektu", "object", objectId, object.name);
+    setShowObjectInspection(false);
+    setInspectionFromObjectList(false);
+    setSelectedDeviceId(null);
+    clearDevicePath();
   }
 
   function finishObjectInspection(objectId) {
@@ -679,6 +771,7 @@ function App() {
         : item
     ));
     recordActivity("Dokončena kontrola objektu", "object", objectId, object.name, { deviceCount: total });
+    setShowObjectInspection(false);
     alert("Kontrola objektu byla dokončena.");
   }
 
@@ -732,6 +825,13 @@ function App() {
   function closeDevice() {
     clearDevicePath();
     setSelectedDeviceId(null);
+    if (inventoryDetail) { setScreen("stock"); setInventoryDetail(null); }
+  }
+
+  function openInventoryDevice(device, source) {
+    const originalObject = objects.find((item) => item.id === device.originalObjectId);
+    const objectContext = originalObject || { id: device.originalObjectId || `inventory-${device.id}`, name: device.originalObjectName || device.retiredFrom || (source === "stock" ? "Sklad" : source === "maintenance" ? "Údržba" : "Vyřazená zařízení"), address: "", devices: [] };
+    setInventoryDetail({ device, object: objectContext }); setScreen("inventory-detail");
   }
 
   /* =======================================================
@@ -758,6 +858,72 @@ function App() {
 
     recordActivity("Přidán objekt", "object", newObject.id, newObject.name, { address: newObject.address });
     setShowAddObject(false);
+  }
+
+  function addDemoObject() {
+    if (objects.some((object) => object.isDemoData)) {
+      alert("Ukázkový objekt už v evidenci máš. Otevři ho v seznamu objektů.");
+      return;
+    }
+    const demoCustomer = customers[0] || { id: createCustomerId(), name: "Ukázková skupina – TEST" };
+    if (!customers.some((customer) => customer.id === demoCustomer.id)) setCustomers((current) => [...current, demoCustomer]);
+    const demoDevices = [
+      { type: "PRASKOVY", floor: "Suterén", location: "Výtahová šachta – spodní část", serial: "TEST-001" },
+      { type: "CO2", floor: "Suterén", location: "Technická místnost", serial: "TEST-002" },
+      { type: "VODNI", floor: "Přízemí", location: "Vstupní hala", serial: "TEST-003" },
+      { type: "HYDRANT", floor: "Přízemí", location: "Schodiště u vstupu", number: "T-01", hydrantType: "D25" },
+      { type: "PRASKOVY", floor: "1. patro", location: "Chodba u výtahu", serial: "TEST-004" },
+      { type: "HYDRANT", floor: "1. patro", location: "Schodiště", number: "T-02", hydrantType: "D25" },
+      { type: "PRASKOVY", floor: "2. patro", location: "Chodba – severní křídlo", serial: "TEST-005" },
+      { type: "VODNI", floor: "3. patro", location: "Chodba u schodiště", serial: "TEST-006" },
+      { type: "HYDRANT", floor: "3. patro", location: "Požární výklenek", number: "T-03", hydrantType: "C52" },
+      { type: "PRASKOVY", floor: "4. patro", location: "Chodba", serial: "TEST-007" },
+      { type: "CO2", floor: "5. patro", location: "Elektro rozvodna", serial: "TEST-008" },
+      { type: "PRASKOVY", floor: "6. patro", location: "Chodba u výtahu", serial: "TEST-009" },
+      { type: "HYDRANT", floor: "7. patro", location: "Schodiště", number: "T-04", hydrantType: "D25" },
+      { type: "PRASKOVY", floor: "Střecha", location: "Výtahová strojovna", serial: "TEST-010" },
+    ].map((item, index) => {
+      const isHydrant = item.type === "HYDRANT";
+      const manufactureYear = isHydrant ? null : 2021 + (index % 4);
+      return {
+        id: createDeviceId(isHydrant ? "HYD" : "POZ"),
+        ...item,
+        manufacturer: isHydrant ? "" : "Ukázkový výrobce",
+        manufactureYear,
+        status: index === 8 ? "MUSÍ NA ÚDRŽBU" : "V POŘÁDKU",
+        history: [],
+        lastCheck: null,
+        nextCheck: null,
+        lastPeriodicYear: null,
+        nextPeriodicYear: null,
+        lifeEndYear: isHydrant ? null : calculateLifeEnd(item.type, manufactureYear),
+        activeFaults: [],
+        note: "TESTOVACÍ ZÁZNAM – nejde o skutečné zařízení.",
+      };
+    });
+    const demoObject = {
+      id: createObjectId(),
+      name: "UKÁZKOVÝ OBJEKT – panelový dům (TEST)",
+      customerId: demoCustomer.id,
+      address: "Testovací adresa – fiktivní objekt",
+      isDemoData: true,
+      devices: demoDevices,
+    };
+    setObjects((current) => [...current, demoObject]);
+    recordActivity("Vložen ukázkový objekt", "object", demoObject.id, demoObject.name, { deviceCount: demoDevices.length, demoData: true });
+    setSelectedObjectId(demoObject.id);
+    setScreen("objects");
+    alert("Ukázkový objekt byl přidán. Všechna jeho data jsou označená jako TEST.");
+  }
+
+  function removeDemoObject(objectId) {
+    const object = objects.find((item) => item.id === objectId);
+    if (!object?.isDemoData) return;
+    if (!window.confirm("Opravdu odebrat ukázkový objekt a všechna jeho testovací zařízení?")) return;
+    setObjects((current) => current.filter((item) => item.id !== objectId));
+    recordActivity("Odebrán ukázkový objekt", "object", objectId, object.name, { demoData: true });
+    setSelectedObjectId(null);
+    setShowObjectInspection(false);
   }
 
   function addCustomer(name) {
@@ -891,6 +1057,7 @@ function App() {
       pressureTestValidUntil:
         data.pressureTestValidUntil || "",
 
+      floor: data.floor?.trim() || "",
       location:
         data.location?.trim() ||
         "",
@@ -1134,6 +1301,11 @@ function App() {
 
     recordActivity(hasFault ? "Provedena kontrola – závada" : "Provedena kontrola – bez závad", isHydrant ? "hydrant" : "device", selectedDevice.id, getDeviceIdentifier(selectedDevice), { object: selectedObject.name, faults: faults.map((fault) => fault.label || fault.name || fault.code || String(fault)), note: result.note?.trim() || "", hoseTestDate: result.hoseTestDate || "" });
     setShowInspection(false);
+    if (inspectionFromObjectList) {
+      setInspectionFromObjectList(false);
+      setSelectedDeviceId(null);
+      clearDevicePath();
+    }
   }
 
   /* =======================================================
@@ -2153,6 +2325,7 @@ function App() {
                   true
                 )
               }
+              onAddDemoObject={addDemoObject}
             />
           )}
 
@@ -2161,7 +2334,8 @@ function App() {
         {screen ===
           "objects" &&
           selectedObject &&
-          !selectedDevice && (
+          !selectedDevice &&
+          !showObjectInspection && (
             <ObjectDetail
               object={
                 selectedObject
@@ -2190,12 +2364,31 @@ function App() {
                 )
               }
               onStartInspection={() => startObjectInspection(selectedObject.id)}
+              onContinueInspection={() => setShowObjectInspection(true)}
               onCancelInspection={() => cancelObjectInspection(selectedObject.id)}
               onFinishInspection={() => finishObjectInspection(selectedObject.id)}
               onScanInspectionQr={() => setShowScanner(true)}
               onPrintReport={() => setPrintReportObjectId(selectedObject.id)}
+              onRemoveDemoObject={() => removeDemoObject(selectedObject.id)}
             />
           )}
+
+        {screen === "objects" && selectedObject && showObjectInspection && !selectedDevice && (
+          <ObjectInspectionScreen
+            object={selectedObject}
+            onBack={() => setShowObjectInspection(false)}
+            onOpenDevice={(deviceId) => {
+              setInspectionFromObjectList(true);
+              openDevice(selectedObject.id, deviceId);
+              setShowInspection(true);
+            }}
+            onScanQr={() => setShowScanner(true)}
+            onFinish={() => finishObjectInspection(selectedObject.id)}
+            onCancel={() => cancelObjectInspection(selectedObject.id)}
+          />
+        )}
+
+        {screen === "inventory-detail" && inventoryDetail && <DeviceDetail object={inventoryDetail.object} device={inventoryDetail.device} onBack={closeDevice} stock={stock} showActions={false} onInspect={() => {}} onEditPressureTest={() => {}} onMaintenance={() => {}} onReplace={() => {}} onMoveToStock={() => {}} onRetire={() => {}} onOrderStatusChange={() => {}} onAssignQr={assignDeviceQr} onRemoveQr={removeDeviceQr} onResolveHydrantFault={() => {}} />}
 
         {/* DETAIL HASIČÁKU */}
 
@@ -2291,6 +2484,7 @@ function App() {
             onDelete={
               permanentlyDelete
             }
+            onOpenDevice={(item, source) => openInventoryDevice(item, source)}
           />
         )}
 
@@ -2724,11 +2918,14 @@ function App() {
           device={
             selectedDevice
           }
-          onClose={() =>
-            setShowInspection(
-              false
-            )
-          }
+          onClose={() => {
+            setShowInspection(false);
+            if (inspectionFromObjectList) {
+              setInspectionFromObjectList(false);
+              setSelectedDeviceId(null);
+              clearDevicePath();
+            }
+          }}
           onSave={
             finishInspection
           }
@@ -3327,6 +3524,7 @@ function ObjectsScreen({
   customers,
   onOpenObject,
   onAddObject,
+  onAddDemoObject,
 }) {
   const [search, setSearch] = useState("");
   const [customerFilter, setCustomerFilter] = useState("ALL");
@@ -3370,9 +3568,7 @@ function ObjectsScreen({
           <h1 style={{ margin: "4px 0 5px" }}>Správa objektů</h1>
           <p className="pa-objects-description">Přehled budov, požární techniky a jejich aktuálního stavu.</p>
         </div>
-        <button onClick={onAddObject} style={primaryButtonStyle}>
-          + Přidat objekt
-        </button>
+        <div className="pa-objects-heading-actions"><button onClick={onAddDemoObject} className="pa-demo-object-button">＋ Vyzkoušet ukázkový objekt</button><button onClick={onAddObject} style={primaryButtonStyle}>+ Přidat objekt</button></div>
       </header>
 
       <div className="pa-objects-metrics">
@@ -3437,6 +3633,7 @@ function ObjectsScreen({
                   </span>
                 </div>
                 <h3>{object.name}</h3>
+                {object.isDemoData && <span className="pa-demo-data-tag">UKÁZKOVÁ DATA · TEST</span>}
                 <p className="pa-object-customer">{customer?.name || "Bez přiřazené skupiny"}</p>
                 <p className="pa-object-address"><span aria-hidden="true">⌖</span> {object.address}</p>
                 <div className="pa-object-card-divider" />
@@ -3459,6 +3656,87 @@ function ObjectsScreen({
 }
 
 /* =========================================================
+   SAMOSTATNÁ STRÁNKA KONTROLY OBJEKTU
+========================================================= */
+
+function ObjectInspectionScreen({ object, onBack, onOpenDevice, onScanQr, onFinish, onCancel }) {
+  const devices = object.devices || [];
+  const session = object.inspectionSession || {};
+  const completedIds = session.completedDeviceIds || [];
+  const completedCount = devices.filter((device) => completedIds.includes(device.id)).length;
+  const progress = devices.length ? Math.round((completedCount / devices.length) * 100) : 0;
+  const remaining = devices.length - completedCount;
+  const floorGroups = Object.values(devices.reduce((groups, device) => {
+    const floor = getInspectionFloorInfo(device);
+    if (!groups[floor.key]) groups[floor.key] = { ...floor, devices: [] };
+    groups[floor.key].devices.push(device);
+    return groups;
+  }, {})).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, "cs"));
+  let deviceNumber = 0;
+
+  return (
+    <section className="pa-object-inspection-page">
+      <button className="pa-detail-back" onClick={onBack}>← Zpět na objekt</button>
+      <header className="pa-inspection-page-header">
+        <span className="pa-detail-eyebrow">PROVÁDĚNÍ KONTROLY</span>
+        <h1>Kontrola objektu</h1>
+        <p>{object.name}{object.address ? ` · ${object.address}` : ""}</p>
+        <div className="pa-inspection-progress-card">
+          <div className="pa-inspection-progress-top">
+            <div><strong>{completedCount} z {devices.length}</strong><span> zařízení zkontrolováno</span></div>
+            <b>{progress}%</b>
+          </div>
+          <div className="pa-inspection-progress-track"><span style={{ width: `${progress}%` }} /></div>
+          <small>{remaining ? `Zbývá zkontrolovat ${remaining} zařízení` : "Všechna zařízení jsou zkontrolována"}</small>
+        </div>
+      </header>
+      <div className="pa-inspection-worklist">
+        <div className="pa-inspection-worklist-heading">
+          <div><h2>Zařízení ke kontrole</h2><p>Otevři zařízení a zaznamenej výsledek kontroly.</p></div>
+          <span>{completedCount}/{devices.length}</span>
+        </div>
+        {floorGroups.map((floor) => {
+          const floorDone = floor.devices.filter((device) => completedIds.includes(device.id)).length;
+          return (
+            <section className="pa-inspection-floor" key={floor.key}>
+              <header className="pa-inspection-floor-heading">
+                <span className="pa-inspection-floor-icon">▤</span>
+                <div><h3>{floor.label}</h3><small>{floorDone} z {floor.devices.length} zařízení hotovo</small></div>
+                <span className={`pa-inspection-floor-count ${floorDone === floor.devices.length ? "is-done" : ""}`}>{floorDone}/{floor.devices.length}</span>
+              </header>
+              <div className="pa-inspection-floor-devices">
+                {floor.devices.map((device) => {
+                  const done = completedIds.includes(device.id);
+                  deviceNumber += 1;
+                  return (
+                    <button key={device.id} className={`pa-inspection-device ${done ? "is-done" : ""}`} onClick={() => onOpenDevice(device.id)}>
+                      <span className="pa-inspection-device-number">{done ? "✓" : deviceNumber}</span>
+                      <span className="pa-inspection-device-copy">
+                        <strong>{getDeviceIcon(device)} {getDeviceIdentifier(device)}</strong>
+                        <small>{device.type === "HYDRANT" ? "Hydrant" : getTypeName(device.type)} · {device.location || "Umístění neuvedeno"}</small>
+                      </span>
+                      <span className={`pa-inspection-device-status ${done ? "is-done" : ""}`}>{done ? "Zkontrolováno" : "Zkontrolovat"}</span>
+                      <span className="pa-inspection-device-arrow">→</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      <div className="pa-inspection-page-actions">
+        <button onClick={onScanQr} className="pa-inspection-scan-button">▦ Skenovat QR kód zařízení</button>
+        <button onClick={onFinish} disabled={remaining > 0} className="pa-inspection-finish-button">
+          {remaining ? "Dokončení až po kontrole všech zařízení" : "✓ Dokončit kontrolu objektu"}
+        </button>
+        <button onClick={onCancel} className="pa-inspection-cancel-button">Zrušit rozpracovanou kontrolu</button>
+      </div>
+    </section>
+  );
+}
+
+/* =========================================================
    DETAIL OBJEKTU
 ========================================================= */
 
@@ -3469,10 +3747,12 @@ function ObjectDetail({
   onOpenDevice,
   onAddDevice,
   onStartInspection,
+  onContinueInspection,
   onCancelInspection,
   onFinishInspection,
   onScanInspectionQr,
   onPrintReport,
+  onRemoveDemoObject,
 }) {
   const extinguishers =
     object.devices.filter(
@@ -3511,54 +3791,24 @@ function ObjectDetail({
 
   return (
     <section className="pa-object-detail">
-      <button
-        onClick={
-          onBack
-        }
-        style={
-          backButtonStyle
-        }
-      >
-        ← Objekty
+      <button className="pa-detail-back" onClick={onBack} style={backButtonStyle}>
+        ← Zpět na objekty
       </button>
 
-      <h1>
-        🏢{" "}
-        {object.name}
-      </h1>
-
-      <div
-        style={
-          cardStyle
-        }
-      >
-        <div
-          style={
-            mutedStyle
-          }
-        >
-          👥{" "}
-          {customer?.name ||
-            ""}
-        </div>
-
-        <div
-          style={
-            mutedStyle
-          }
-        >
-          📍{" "}
-          {
-            object.address
-          }
+      {object.isDemoData && <div className="pa-demo-warning"><strong>TESTOVACÍ UKÁZKOVÁ DATA</strong><span>Objekt i zařízení jsou fiktivní a slouží pouze k vyzkoušení aplikace.</span><button onClick={onRemoveDemoObject}>Odebrat ukázková data</button></div>}
+      <div className="pa-detail-heading">
+        <div className="pa-detail-heading-copy">
+          <span className="pa-detail-eyebrow">KARTA OBJEKTU</span>
+          <h1>🏢 {object.name}</h1>
         </div>
       </div>
 
-      <div
-        style={
-          statsGrid
-        }
-      >
+      <div className="pa-detail-identity" style={cardStyle}>
+        <div><span className="pa-detail-meta-icon">▦</span><span><small>SPRÁVCE / ZÁKAZNÍK</small><b>{customer?.name || "Bez přiřazeného zákazníka"}</b></span></div>
+        <div><span className="pa-detail-meta-icon">⌖</span><span><small>ADRESA OBJEKTU</small><b>{object.address || "Adresa není vyplněna"}</b></span></div>
+      </div>
+
+      <div className="pa-detail-stats" style={statsGrid}>
         <Stat
           icon="🧯"
           number={
@@ -3576,22 +3826,28 @@ function ObjectDetail({
         />
       </div>
 
-      <div style={{ ...cardStyle, marginTop: 12, border: attentionDevices.length ? "1px solid #f59e0b" : "1px solid #86efac" }}>
+      <div className={`pa-detail-status ${!object.devices.length ? "is-empty" : attentionDevices.length ? "is-attention" : "is-good"}`} style={{ ...cardStyle, marginTop: 12, border: !object.devices.length ? "1px solid #cbd5e1" : attentionDevices.length ? "1px solid #f59e0b" : "1px solid #86efac" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 17, color: attentionDevices.length ? "#b45309" : "#15803d" }}>
-              {attentionDevices.length ? "⚠️ Objekt vyžaduje pozornost" : "✓ Objekt je v pořádku"}
+            <div style={{ fontWeight: 800, fontSize: 17, color: !object.devices.length ? "#475569" : attentionDevices.length ? "#b45309" : "#15803d" }}>
+              {!object.devices.length ? "＋ Zatím bez evidovaných zařízení" : attentionDevices.length ? "⚠️ Objekt vyžaduje pozornost" : "✓ Objekt je v pořádku"}
             </div>
-            <div style={smallStyle}>{attentionDevices.length ? `${attentionDevices.length} zařízení vyžaduje pozornost` : "Všechna evidovaná zařízení jsou v pořádku"}</div>
+            <div style={smallStyle}>{!object.devices.length ? "Přidejte hasicí přístroje nebo hydranty, aby bylo možné vyhodnotit stav objektu." : attentionDevices.length ? `${attentionDevices.length} zařízení vyžaduje pozornost` : "Všechna evidovaná zařízení jsou v pořádku"}</div>
           </div>
-          <div style={{ fontWeight: 800, fontSize: 22, color: attentionDevices.length ? "#b45309" : "#15803d" }}>{okCount}/{object.devices.length}</div>
+          <div style={{ fontWeight: 800, fontSize: 22, color: !object.devices.length ? "#64748b" : attentionDevices.length ? "#b45309" : "#15803d" }}>{object.devices.length ? `${okCount}/${object.devices.length}` : "—"}</div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
-          <div style={{ background: "#f0fdf4", borderRadius: 10, padding: 10 }}><b style={{ color: "#15803d" }}>{okCount}</b><div style={smallStyle}>V pořádku</div></div>
-          <div style={{ background: "#fff7ed", borderRadius: 10, padding: 10 }}><b style={{ color: "#c2410c" }}>{needsMaintenanceCount}</b><div style={smallStyle}>Musí na údržbu</div></div>
-          <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{expiredCount}</b><div style={smallStyle}>Po expiraci</div></div>
-          <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{hydrantFaultCount}</b><div style={smallStyle}>Zjištěná závada hydrantu</div></div>
-        </div>
+        {object.devices.length > 0 ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
+            <div style={{ background: "#f0fdf4", borderRadius: 10, padding: 10 }}><b style={{ color: "#15803d" }}>{okCount}</b><div style={smallStyle}>V pořádku</div></div>
+            <div style={{ background: "#fff7ed", borderRadius: 10, padding: 10 }}><b style={{ color: "#c2410c" }}>{needsMaintenanceCount}</b><div style={smallStyle}>Musí na údržbu</div></div>
+            <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{expiredCount}</b><div style={smallStyle}>Po expiraci</div></div>
+            <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{hydrantFaultCount}</b><div style={smallStyle}>Zjištěná závada hydrantu</div></div>
+          </div>
+        ) : (
+          <div style={{ marginTop: 12, padding: 12, borderRadius: 10, background: "#f8fafc", color: "#475569", fontSize: 13 }}>
+            Stav objektu se zobrazí po přidání prvního zařízení.
+          </div>
+        )}
         {attentionDevices.length > 0 && <div style={{ marginTop: 12, display: "grid", gap: 7 }}>
           <b>Co potřebuje pozornost</b>
           {attentionDevices.map((device) => <button key={device.id} onClick={() => onOpenDevice(device.id)} style={{ ...secondaryButtonStyle, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, textAlign: "left" }}>
@@ -3601,7 +3857,7 @@ function ObjectDetail({
         </div>}
       </div>
 
-      <div style={{ ...cardStyle, marginTop: 12 }}>
+      <div className="pa-detail-panel pa-detail-upcoming" style={{ ...cardStyle, marginTop: 12 }}>
         <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>📅 Nejbližší termíny</h2>
         {upcomingItems.length ? upcomingItems.map((item, index) => <div key={`${item.device.id}-${item.label}-${index}`} style={{ padding: "9px 0", borderBottom: index === upcomingItems.length - 1 ? 0 : "1px solid #e5e7eb" }}>
           <div style={{ fontWeight: 700 }}>{item.label}</div>
@@ -3610,7 +3866,7 @@ function ObjectDetail({
         </div>) : <div style={smallStyle}>Nejsou evidované žádné budoucí termíny.</div>}
       </div>
 
-      <div style={{ ...cardStyle, marginTop: 12 }}>
+      <div className="pa-detail-panel pa-detail-history" style={{ ...cardStyle, marginTop: 12 }}>
         <h2 style={{ margin: "0 0 8px", fontSize: 18 }}>🕘 Historie kontrol objektu</h2>
         {inspectionHistory.length ? inspectionHistory.slice(0, 5).map((report, index) => <div key={report.id || report.sessionId || index} style={{ padding: "9px 0", borderBottom: index === Math.min(inspectionHistory.length, 5) - 1 ? 0 : "1px solid #e5e7eb" }}>
           <b>{formatObjectDate(report.completedAt)}</b>
@@ -3624,36 +3880,13 @@ function ObjectDetail({
         </button>
       )}
 
-      {object.inspectionSession ? (
-        <div style={{ ...cardStyle, marginBottom: 18, border: "2px solid #2563eb" }}>
-          <div style={cardInnerStyle}>
-            <h2 style={{ margin: "0 0 6px" }}>📋 Probíhá kontrola objektu</h2>
-            <div style={smallStyle}>Zahájeno {new Date(object.inspectionSession.startedAt).toLocaleString("cs-CZ")}</div>
-            <div style={{ margin: "12px 0", height: 10, background: "#e5e7eb", borderRadius: 20, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.round(((object.inspectionSession.completedDeviceIds || []).length / Math.max(object.devices.length, 1)) * 100)}%`, background: "#16a34a", transition: "width .2s" }} />
-            </div>
-            <b>{(object.inspectionSession.completedDeviceIds || []).length} / {object.devices.length} zařízení zkontrolováno</b>
-            <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
-              {object.devices.map((device) => {
-                const done = (object.inspectionSession.completedDeviceIds || []).includes(device.id);
-                return (
-                  <button key={device.id} onClick={() => onOpenDevice(device.id)} style={{ ...secondaryButtonStyle, display: "flex", justifyContent: "space-between", alignItems: "center", textAlign: "left" }}>
-                    <span>{getDeviceIcon(device)} {getDeviceIdentifier(device)}<small style={{ display: "block", color: "#64748b" }}>{device.location || "Umístění neuvedeno"}</small></span>
-                    <b style={{ color: done ? "#15803d" : "#b45309" }}>{done ? "✓ Hotovo" : "Čeká"}</b>
-                  </button>
-                );
-              })}
-            </div>
-            <button onClick={onScanInspectionQr} style={{ ...primaryButtonStyle, width: "100%", marginTop: 12 }}>▦ Skenovat QR dalšího zařízení</button>
-            <button onClick={onFinishInspection} style={{ ...primaryButtonStyle, width: "100%", marginTop: 8, background: "#15803d" }}>Dokončit kontrolu objektu</button>
-            <button onClick={onCancelInspection} style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8 }}>Zrušit rozpracovanou kontrolu</button>
-          </div>
-        </div>
-      ) : (
-        <button onClick={onStartInspection} disabled={!object.devices.length} style={{ ...primaryButtonStyle, width: "100%", marginBottom: 12, opacity: object.devices.length ? 1 : 0.55 }}>
-          ▶ Zahájit kontrolu objektu
-        </button>
-      )}
+      <button
+        onClick={object.inspectionSession ? onContinueInspection : onStartInspection}
+        disabled={!object.devices.length}
+        style={{ ...primaryButtonStyle, width: "100%", marginBottom: 12, opacity: object.devices.length ? 1 : 0.55 }}
+      >
+        {object.inspectionSession ? "▶ Pokračovat v kontrole objektu" : "▶ Zahájit kontrolu objektu"}
+      </button>
 
       <button
         onClick={
@@ -3670,11 +3903,7 @@ function ObjectDetail({
       </button>
 
       {extinguishers.length > 0 && (
-        <div
-          style={{
-            marginBottom: 24,
-          }}
-        >
+        <div className="pa-detail-equipment pa-detail-extinguishers" style={{ marginBottom: 24 }}>
           <h2
             style={{
               margin: 0,
@@ -3706,7 +3935,7 @@ function ObjectDetail({
       )}
 
       {hydrants.length > 0 && (
-        <div>
+        <div className="pa-detail-equipment pa-detail-hydrants">
           <h2
             style={{
               margin: 0,
@@ -3759,6 +3988,7 @@ function DeviceDetail({
   onAssignQr,
   onRemoveQr,
   onResolveHydrantFault,
+  showActions = true,
 }) {
   const [replacementId, setReplacementId] = useState("");
   const [showReplacementPicker, setShowReplacementPicker] = useState(false);
@@ -3856,6 +4086,40 @@ function DeviceDetail({
           }{" "}
           {status}
         </div>
+
+        {(status === "MUSÍ NA ÚDRŽBU" || status === "PO EXPIRACI") && (() => {
+          const activeReasons = Array.isArray(device.activeFaults) ? device.activeFaults : [];
+          const lastFaultEntry = [...(device.history || [])].reverse().find((entry) => (entry.faults || []).length || entry.note?.trim());
+          const reasons = activeReasons.map((fault) => typeof fault === "string" ? fault : fault.label || fault.name || fault.title || fault.description || fault.code || "Zjištěná závada");
+          const today = new Date();
+          const todayIso = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
+          const periodicDate = device.pressureTestValidUntil || "";
+          const periodicDateIsDue = /^\d{4}-\d{2}-\d{2}$/.test(periodicDate) && periodicDate < todayIso;
+          const periodicYearIsDue = device.nextPeriodicYear != null && device.nextPeriodicYear !== "" && Number(device.nextPeriodicYear) <= today.getFullYear();
+          const lifeExpired = device.lifeEndYear != null && device.lifeEndYear !== "" && Number(device.lifeEndYear) <= today.getFullYear();
+          if (lifeExpired) reasons.unshift(`Přístroj je po konci životnosti – životnost skončila v roce ${device.lifeEndYear}.`);
+          if (periodicDateIsDue) reasons.unshift(`Periodická zkouška je po termínu – platnost skončila ${formatDate(periodicDate)}.`);
+          else if (periodicYearIsDue) reasons.unshift(`Periodická zkouška je po termínu – měla být provedena v roce ${device.nextPeriodicYear}.`);
+          if (device.lifeEndYear != null && Number(device.lifeEndYear) === today.getFullYear()) reasons.push(`Konec životnosti přístroje připadá na rok ${device.lifeEndYear}.`);
+          if (!reasons.length && lastFaultEntry?.faults?.length) {
+            lastFaultEntry.faults.forEach((fault) => reasons.push(typeof fault === "string" ? fault : fault.label || fault.name || fault.title || fault.description || fault.code || "Zjištěná závada"));
+          }
+          return (
+            <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: "#fff7ed", border: "1px solid #fed7aa", color: "#9a3412" }}>
+              <b style={{ display: "block", marginBottom: 6 }}>⚠️ {status === "PO EXPIRACI" ? "Důvod expirace" : "Důvod údržby"}</b>
+              {reasons.length > 0 ? (
+                <ul style={{ margin: 0, paddingLeft: 20 }}>
+                  {reasons.map((reason, index) => <li key={index}>{reason}</li>)}
+                </ul>
+              ) : lastFaultEntry?.note ? (
+                <div>{lastFaultEntry.note}</div>
+              ) : (
+                <div>Důvod není u tohoto přístroje zatím podrobně zaznamenán. Zkontroluj poslední záznam kontroly v historii.</div>
+              )}
+              {lastFaultEntry?.date && <div style={{ marginTop: 7, fontSize: 12, color: "#a16207" }}>Záznam ze dne {formatDate(lastFaultEntry.date)}</div>}
+            </div>
+          );
+        })()}
 
         <div
           style={{
@@ -3955,7 +4219,7 @@ function DeviceDetail({
         </div>
       </div>}
 
-      <div style={{ ...cardStyle, padding: 16 }}>
+      {showActions && <div style={{ ...cardStyle, padding: 16 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
           <b style={{ fontSize: 20 }}>Akce</b>
           <span style={{ fontSize: 10, letterSpacing: ".07em", color: "#64748b", fontWeight: 800 }}>ÚKONY S PŘÍSTROJEM</span>
@@ -4011,7 +4275,7 @@ function DeviceDetail({
           </button>
           </>}
         </div>
-      </div>
+      </div>}
 
       <div style={cardStyle}>
         <b>📜 Historie</b>
@@ -4946,6 +5210,7 @@ function StockScreen({
   onRestoreStock,
   onRestoreObject,
   onDelete,
+  onOpenDevice,
 }) {
   const [tab, setTab] =
     useState("stock");
@@ -4955,6 +5220,12 @@ function StockScreen({
 
   const [location, setLocation] =
     useState("");
+
+  const [openStockActionsId, setOpenStockActionsId] =
+    useState(null);
+
+  const [stockReturnItemId, setStockReturnItemId] =
+    useState(null);
 
   return (
     <>
@@ -5102,193 +5373,104 @@ function StockScreen({
             </div>
           </div>
 
-          {stock.map(
-            (item) => (
-              <div
-                key={
-                  item.id
-                }
-                style={
-                  cardStyle
-                }
-              >
-                <b>
-                  {
-                    getDeviceIcon(
-                      item
-                    )
-                  }{" "}
-                  {getDeviceIdentifier(item)}
-                </b>
-
-                <div
-                  style={
-                    smallStyle
-                  }
-                >
-                  {
-                    getTypeName(
-                      item.type
-                    )
-                  }
-                </div>
-
-                <div
-                  style={
-                    smallStyle
-                  }
-                >
-                  {getDeviceIdentifier(item)}
-                </div>
-
-                <div
-                  style={
-                    smallStyle
-                  }
-                >
-
+          {stock.map((item) => {
+            const actionsOpen = openStockActionsId === item.id;
+            const returnOpen = stockReturnItemId === item.id;
+            return (
+              <div key={item.id} style={{ ...cardStyle, padding: 16 }}>
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <button onClick={() => onOpenDevice?.(item, "stock")} style={{ display: "flex", alignItems: "center", gap: 9, padding: 0, border: 0, background: "transparent", color: "#172033", fontSize: 19, fontWeight: 800, cursor: "pointer", textAlign: "left" }}><span>{getDeviceIcon(item)}</span><span>{getDeviceIdentifier(item)}</span><span style={{ color: "#94a3b8" }}>›</span></button>
+                    <div style={{ ...smallStyle, marginTop: 5 }}>{getTypeName(item.type)}</div>
+                    <div style={{ ...mutedStyle, marginTop: 3 }}>Evidováno na skladě</div>
+                  </div>
+                  <span style={{ flex: "0 0 auto", padding: "5px 9px", borderRadius: 999, background: "#eff6ff", color: "#1d4ed8", fontSize: 11, fontWeight: 800 }}>SKLAD</span>
                 </div>
 
                 <button
                   onClick={() => {
-                    onStockMaintenance(
-                      item
-                    );
+                    setOpenStockActionsId(actionsOpen ? null : item.id);
+                    if (actionsOpen) setStockReturnItemId(null);
                   }}
-                  style={{
-                    ...secondaryButtonStyle,
-                    marginTop: 12,
-                  }}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 14, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 13px", color: "#334155", background: "#f8fafc" }}
                 >
-                  🔧 Poslat na údržbu
+                  <span>⚙️ Další akce</span>
+                  <span style={{ fontSize: 18 }}>{actionsOpen ? "⌃" : "⌄"}</span>
                 </button>
 
-                <div
-                  style={{
-                    marginTop: 10,
-                    padding: 12,
-                    background:
-                      "#f9fafb",
-                    borderRadius: 12,
-                  }}
-                >
-                  <b>
-                    🏢 Vrátit do objektu
-                  </b>
+                {actionsOpen && (
+                  <div style={{ marginTop: 10, padding: 11, borderRadius: 12, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+                    <button
+                      onClick={() => {
+                        onStockMaintenance(item);
+                        setOpenStockActionsId(null);
+                        setStockReturnItemId(null);
+                      }}
+                      style={{ ...secondaryButtonStyle, width: "100%", margin: 0, minHeight: 43, color: "#2563eb" }}
+                    >
+                      🔧 Poslat na údržbu
+                    </button>
 
-                  <select
-                    value={
-                      selectedObject
-                    }
-                    onChange={(
-                      event
-                    ) =>
-                      setSelectedObject(
-                        event.target
-                          .value
-                      )
-                    }
-                    style={{
-                      ...inputStyle,
-                      marginTop: 8,
-                      marginBottom: 8,
-                    }}
-                  >
-                    <option value="">
-                      Vyber objekt
-                    </option>
+                    <button
+                      onClick={() => setStockReturnItemId(returnOpen ? null : item.id)}
+                      style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#2563eb" }}
+                    >
+                      🏢 Vrátit do objektu {returnOpen ? "⌃" : "⌄"}
+                    </button>
 
-                    {objects.map(
-                      (
-                        object
-                      ) => (
-                        <option
-                          key={
-                            object.id
-                          }
-                          value={
-                            object.id
-                          }
+                    {returnOpen && (
+                      <div style={{ marginTop: 9, padding: 10, borderRadius: 10, background: "#fff", border: "1px solid #e2e8f0" }}>
+                        <div style={{ ...smallStyle, fontWeight: 700, marginBottom: 7 }}>Vyber cílový objekt a umístění</div>
+                        <select
+                          value={selectedObject}
+                          onChange={(event) => setSelectedObject(event.target.value)}
+                          style={{ ...inputStyle, width: "100%", marginBottom: 8 }}
                         >
-                          {
-                            object.name
-                          }
-                        </option>
-                      )
+                          <option value="">Vyber objekt</option>
+                          {objects.map((object) => (
+                            <option key={object.id} value={object.id}>{object.name}</option>
+                          ))}
+                        </select>
+                        <input
+                          value={location}
+                          onChange={(event) => setLocation(event.target.value)}
+                          placeholder="Umístění – např. 2. patro"
+                          style={{ ...inputStyle, width: "100%", marginBottom: 8 }}
+                        />
+                        <button
+                          onClick={() => {
+                            if (!selectedObject) {
+                              alert("Vyber objekt.");
+                              return;
+                            }
+                            onReturn(item, selectedObject, location || item.originalLocation);
+                            setSelectedObject("");
+                            setLocation("");
+                            setStockReturnItemId(null);
+                            setOpenStockActionsId(null);
+                          }}
+                          style={{ ...primaryButtonStyle, width: "100%", minHeight: 43 }}
+                        >
+                          Potvrdit vrácení
+                        </button>
+                      </div>
                     )}
-                  </select>
 
-                  <input
-                    value={
-                      location
-                    }
-                    onChange={(
-                      event
-                    ) =>
-                      setLocation(
-                        event.target
-                          .value
-                      )
-                    }
-                    placeholder="Umístění – např. 2. patro"
-                    style={{
-                      ...inputStyle,
-                      marginBottom: 8,
-                    }}
-                  />
-
-                  <button
-                    onClick={() => {
-                      if (
-                        !selectedObject
-                      ) {
-                        alert(
-                          "Vyber objekt."
-                        );
-                        return;
-                      }
-
-                      onReturn(
-                        item,
-                        selectedObject,
-                        location ||
-                          item.originalLocation
-                      );
-
-                      setSelectedObject(
-                        ""
-                      );
-
-                      setLocation(
-                        ""
-                      );
-                    }}
-                    style={
-                      secondaryButtonStyle
-                    }
-                  >
-                    🏢 Vrátit do objektu
-                  </button>
-                </div>
-
-                <button
-                  onClick={() =>
-                    onRetire(
-                      item
-                    )
-                  }
-                  style={{
-                    ...secondaryButtonStyle,
-                    marginTop: 10,
-                    color:
-                      "#b91c1c",
-                  }}
-                >
-                  🗄️ Vyřadit
-                </button>
+                    <button
+                      onClick={() => {
+                        onRetire(item);
+                        setOpenStockActionsId(null);
+                        setStockReturnItemId(null);
+                      }}
+                      style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#b91c1c", background: "#fff7f7", border: "1px solid #fecaca" }}
+                    >
+                      🗄️ Vyřadit přístroj
+                    </button>
+                  </div>
+                )}
               </div>
-            )
-          )}
+            );
+          })}
 
           {stock.length ===
             0 && (
@@ -5319,6 +5501,7 @@ function StockScreen({
           onRetire={
             onMaintenanceRetire
           }
+          onOpenDevice={onOpenDevice}
         />
       )}
 
@@ -5337,6 +5520,7 @@ function StockScreen({
           onDelete={
             onDelete
           }
+          onOpenDevice={onOpenDevice}
         />
       )}
     </>
@@ -5353,299 +5537,92 @@ function MaintenanceTab({
   onReturn,
   onToStock,
   onRetire,
+  onOpenDevice,
 }) {
-  const [selectedObject, setSelectedObject] =
-    useState("");
-
-  const [location, setLocation] =
-    useState("");
+  const [selectedObject, setSelectedObject] = useState("");
+  const [location, setLocation] = useState("");
+  const [openActionsId, setOpenActionsId] = useState(null);
+  const [openAssignId, setOpenAssignId] = useState(null);
 
   return (
     <>
-      <div
-        style={
-          cardStyle
-        }
-      >
-        <b>
-          🔧 Hasičáky na údržbě
-        </b>
-
-        <div
-          style={{
-            fontSize: 34,
-            fontWeight: 800,
-            marginTop: 6,
-          }}
-        >
-          {
-            maintenance.length
-          }
-        </div>
-
-        <div
-          style={
-            mutedStyle
-          }
-        >
-          přesný počet kusů
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-            gap: 8,
-            marginTop: 12,
-          }}
-        >
-          {[["🧯", "Práškové", "PRASKOVY"], ["❄️", "CO₂", "CO2"], ["💧", "Vodní", "VODNI"]].map(([icon, label, type]) => (
-            <div key={type} style={miniStatStyle}>
-              <div>{icon}</div>
-              <b>{maintenance.filter((item) => item.type === type).length}</b>
-              <span>{label}</span>
-            </div>
+      <div style={cardStyle}>
+        <b>🔧 Hasičáky na údržbě</b>
+        <div style={{ fontSize: 34, fontWeight: 800, marginTop: 6 }}>{maintenance.length}</div>
+        <div style={mutedStyle}>přesný počet kusů</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
+          {[[ "🧯", "Práškové", "PRASKOVY" ], [ "❄️", "CO₂", "CO2" ], [ "💧", "Vodní", "VODNI" ]].map(([icon, label, type]) => (
+            <div key={type} style={miniStatStyle}><div>{icon}</div><b>{maintenance.filter((item) => item.type === type).length}</b><span>{label}</span></div>
           ))}
         </div>
       </div>
 
-      {maintenance.map(
-        (item) => (
-          <div
-            key={
-              item.id
-            }
-            style={
-              cardStyle
-            }
-          >
-            <b>
-              🔧{" "}
-              {getDeviceIdentifier(item)}
-            </b>
-
-            <div
-              style={
-                smallStyle
-              }
-            >
-              {
-                getTypeName(
-                  item.type
-                )
-              }
+      {maintenance.map((item) => {
+        const actionsOpen = openActionsId === item.id;
+        const assignOpen = openAssignId === item.id;
+        return (
+          <div key={item.id} style={{ ...cardStyle, padding: 16 }}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ minWidth: 0 }}>
+                <button onClick={() => onOpenDevice?.(item, "maintenance")} style={{ display: "flex", alignItems: "center", gap: 9, padding: 0, border: 0, background: "transparent", color: "#172033", fontSize: 19, fontWeight: 800, cursor: "pointer", textAlign: "left" }}><span>🔧</span><span>{getDeviceIdentifier(item)}</span><span style={{ color: "#94a3b8" }}>›</span></button>
+                <div style={{ ...smallStyle, marginTop: 5 }}>{getTypeName(item.type)}</div>
+                <div style={{ ...mutedStyle, marginTop: 7 }}>Původní objekt: {item.originalObjectName || "—"}</div>
+                <div style={mutedStyle}>Původní umístění: {item.originalLocation || "—"}</div>
+                <div style={{ ...smallStyle, marginTop: 7, fontWeight: 700 }}>Důvod: {item.maintenanceReason || "Údržba"}</div>
+                <div style={mutedStyle}>Na údržbě od: {formatDate(item.maintenanceSince)}</div>
+              </div>
+              <span style={{ flex: "0 0 auto", padding: "5px 9px", borderRadius: 999, background: "#fff7ed", color: "#c2410c", fontSize: 11, fontWeight: 800 }}>ÚDRŽBA</span>
             </div>
 
-            <div
-              style={
-                smallStyle
-              }
-            >
-              Původní objekt:{" "}
-              {
-                item.originalObjectName ||
-                "—"
-              }
-            </div>
-
-            <div
-              style={
-                smallStyle
-              }
-            >
-              Původní umístění:{" "}
-              {
-                item.originalLocation ||
-                "—"
-              }
-            </div>
-
-            <div
-              style={{
-                marginTop: 9,
-                fontWeight: 700,
-              }}
-            >
-              Důvod:{" "}
-              {
-                item.maintenanceReason ||
-                "Údržba"
-              }
-            </div>
-
-            <div
-              style={
-                smallStyle
-              }
-            >
-              Na údržbě od:{" "}
-              {formatDate(
-                item.maintenanceSince
-              )}
-            </div>
-
-            <button
-              onClick={() =>
-                onReturn(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 12,
-              }}
-            >
-              🏢 Vrátit na původní místo
+            <button onClick={() => { setOpenActionsId(actionsOpen ? null : item.id); if (actionsOpen) setOpenAssignId(null); }}
+              style={{ ...secondaryButtonStyle, width: "100%", marginTop: 14, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 13px", color: "#334155", background: "#f8fafc" }}>
+              <span>⚙️ Další akce</span><span style={{ fontSize: 18 }}>{actionsOpen ? "⌃" : "⌄"}</span>
             </button>
 
-            <div
-              style={{
-                marginTop: 10,
-                padding: 12,
-                background:
-                  "#f9fafb",
-                borderRadius: 12,
-              }}
-            >
-              <b>
-                🏢 Nebo vrátit jinam
-              </b>
+            {actionsOpen && (
+              <div style={{ marginTop: 10, padding: 11, borderRadius: 12, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+                <button onClick={() => { onReturn(item); setOpenActionsId(null); setOpenAssignId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", margin: 0, minHeight: 43, color: "#2563eb" }}>
+                  🏢 Vrátit na původní místo
+                </button>
+                <button onClick={() => setOpenAssignId(assignOpen ? null : item.id)}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#2563eb" }}>
+                  🏢 Vrátit do jiného objektu {assignOpen ? "⌃" : "⌄"}
+                </button>
 
-              <select
-                value={
-                  selectedObject
-                }
-                onChange={(
-                  event
-                ) =>
-                  setSelectedObject(
-                    event.target
-                      .value
-                  )
-                }
-                style={{
-                  ...inputStyle,
-                  marginTop: 8,
-                  marginBottom: 8,
-                }}
-              >
-                <option value="">
-                  Vyber objekt
-                </option>
-
-                {objects.map(
-                  (
-                    object
-                  ) => (
-                    <option
-                      key={
-                        object.id
-                      }
-                      value={
-                        object.id
-                      }
-                    >
-                      {
-                        object.name
-                      }
-                    </option>
-                  )
+                {assignOpen && (
+                  <div style={{ marginTop: 9, padding: 10, borderRadius: 10, background: "#fff", border: "1px solid #e2e8f0" }}>
+                    <div style={{ ...smallStyle, fontWeight: 700, marginBottom: 7 }}>Vyber cílový objekt a umístění</div>
+                    <select value={selectedObject} onChange={(event) => setSelectedObject(event.target.value)} style={{ ...inputStyle, width: "100%", marginBottom: 8 }}>
+                      <option value="">Vyber objekt</option>
+                      {objects.map((object) => <option key={object.id} value={object.id}>{object.name}</option>)}
+                    </select>
+                    <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Umístění – např. 3. patro" style={{ ...inputStyle, width: "100%", marginBottom: 8 }} />
+                    <button onClick={() => {
+                      if (!selectedObject) { alert("Vyber objekt."); return; }
+                      onReturn(item, selectedObject, location);
+                      setSelectedObject(""); setLocation(""); setOpenAssignId(null); setOpenActionsId(null);
+                    }} style={{ ...primaryButtonStyle, width: "100%", minHeight: 43 }}>
+                      Potvrdit přiřazení
+                    </button>
+                  </div>
                 )}
-              </select>
 
-              <input
-                value={
-                  location
-                }
-                onChange={(
-                  event
-                ) =>
-                  setLocation(
-                    event.target
-                      .value
-                  )
-                }
-                placeholder="Např. 3. patro"
-                style={{
-                  ...inputStyle,
-                  marginBottom: 8,
-                }}
-              />
-
-              <button
-                onClick={() => {
-                  if (
-                    !selectedObject
-                  ) {
-                    alert(
-                      "Vyber objekt."
-                    );
-                    return;
-                  }
-
-                  onReturn(
-                    item,
-                    selectedObject,
-                    location
-                  );
-
-                  setSelectedObject(
-                    ""
-                  );
-
-                  setLocation(
-                    ""
-                  );
-                }}
-                style={
-                  secondaryButtonStyle
-                }
-              >
-                🏢 Přiřadit
-              </button>
-            </div>
-
-            <button
-              onClick={() =>
-                onToStock(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 10,
-              }}
-            >
-              📦 Dát na sklad
-            </button>
-
-            <button
-              onClick={() =>
-                onRetire(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 8,
-                color:
-                  "#b91c1c",
-              }}
-            >
-              🗄️ Vyřadit
-            </button>
+                <button onClick={() => { onToStock(item); setOpenActionsId(null); setOpenAssignId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#2563eb" }}>
+                  📦 Dát na sklad
+                </button>
+                <button onClick={() => { onRetire(item); setOpenActionsId(null); setOpenAssignId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#b91c1c", background: "#fff7f7", border: "1px solid #fecaca" }}>
+                  🗄️ Vyřadit přístroj
+                </button>
+              </div>
+            )}
           </div>
-        )
-      )}
+        );
+      })}
 
-      {maintenance.length ===
-        0 && (
-        <EmptyBox
-          icon="🔧"
-          title="Údržba je prázdná"
-          text="Aktuálně není žádný hasicí přístroj na údržbě."
-        />
-      )}
+      {maintenance.length === 0 && <EmptyBox icon="🔧" title="Údržba je prázdná" text="Aktuálně není žádný hasicí přístroj na údržbě." />}
     </>
   );
 }
@@ -5659,163 +5636,63 @@ function RetiredTab({
   onRestoreStock,
   onRestoreObject,
   onDelete,
+  onOpenDevice,
 }) {
+  const [openActionsId, setOpenActionsId] = useState(null);
+
   return (
     <>
-      <div
-        style={
-          cardStyle
-        }
-      >
-        <b>
-          🗄️ Vyřazené hasičáky
-        </b>
-
-        <div
-          style={{
-            fontSize: 34,
-            fontWeight: 800,
-            marginTop: 6,
-          }}
-        >
-          {
-            retired.length
-          }
-        </div>
-
-        <div
-          style={
-            mutedStyle
-          }
-        >
-          přesný počet vyřazených kusů
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-            gap: 8,
-            marginTop: 12,
-          }}
-        >
-          {[["🧯", "Práškové", "PRASKOVY"], ["❄️", "CO₂", "CO2"], ["💧", "Vodní", "VODNI"]].map(([icon, label, type]) => (
-            <div key={type} style={miniStatStyle}>
-              <div>{icon}</div>
-              <b>{retired.filter((item) => item.type === type).length}</b>
-              <span>{label}</span>
-            </div>
+      <div style={cardStyle}>
+        <b>🗄️ Vyřazené hasičáky</b>
+        <div style={{ fontSize: 34, fontWeight: 800, marginTop: 6 }}>{retired.length}</div>
+        <div style={mutedStyle}>přesný počet vyřazených kusů</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
+          {[[ "🧯", "Práškové", "PRASKOVY" ], [ "❄️", "CO₂", "CO2" ], [ "💧", "Vodní", "VODNI" ]].map(([icon, label, type]) => (
+            <div key={type} style={miniStatStyle}><div>{icon}</div><b>{retired.filter((item) => item.type === type).length}</b><span>{label}</span></div>
           ))}
         </div>
       </div>
 
-      {retired.map(
-        (item) => (
-          <div
-            key={
-              item.id
-            }
-            style={
-              cardStyle
-            }
-          >
-            <b>
-              🗄️{" "}
-              {
-                item.id
-              }
-            </b>
-
-            <div
-              style={
-                smallStyle
-              }
-            >
-              {
-                getTypeName(
-                  item.type
-                )
-              }
+      {retired.map((item) => {
+        const actionsOpen = openActionsId === item.id;
+        return (
+          <div key={item.id} style={{ ...cardStyle, padding: 16 }}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ minWidth: 0 }}>
+                <button onClick={() => onOpenDevice?.(item, "retired")} style={{ display: "flex", alignItems: "center", gap: 9, padding: 0, border: 0, background: "transparent", color: "#172033", fontSize: 19, fontWeight: 800, cursor: "pointer", textAlign: "left" }}><span>🗄️</span><span>{getDeviceIdentifier(item)}</span><span style={{ color: "#94a3b8" }}>›</span></button>
+                <div style={{ ...smallStyle, marginTop: 5 }}>{getTypeName(item.type)}</div>
+                <div style={{ ...mutedStyle, marginTop: 7 }}>Vyřazeno: {formatDate(item.retiredAt)}</div>
+                <div style={mutedStyle}>Vyřazeno z: {item.retiredFrom || "—"}</div>
+              </div>
+              <span style={{ flex: "0 0 auto", padding: "5px 9px", borderRadius: 999, background: "#f1f5f9", color: "#475569", fontSize: 11, fontWeight: 800 }}>VYŘAZENO</span>
             </div>
 
-            <div
-              style={
-                smallStyle
-              }
-            >
-              Vyřazeno:{" "}
-              {formatDate(
-                item.retiredAt
-              )}
-            </div>
-
-            <div
-              style={
-                smallStyle
-              }
-            >
-              Vyřazeno z:{" "}
-              {
-                item.retiredFrom ||
-                "—"
-              }
-            </div>
-
-            <button
-              onClick={() =>
-                onRestoreObject(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 10,
-              }}
-            >
-              ♻️ Obnovit do objektu
+            <button onClick={() => setOpenActionsId(actionsOpen ? null : item.id)}
+              style={{ ...secondaryButtonStyle, width: "100%", marginTop: 14, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 13px", color: "#334155", background: "#f8fafc" }}>
+              <span>⚙️ Další akce</span><span style={{ fontSize: 18 }}>{actionsOpen ? "⌃" : "⌄"}</span>
             </button>
 
-            <button
-              onClick={() =>
-                onRestoreStock(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 8,
-              }}
-            >
-              📦 Vrátit na sklad
-            </button>
-
-            <button
-              onClick={() =>
-                onDelete(
-                  item
-                )
-              }
-              style={{
-                ...secondaryButtonStyle,
-                marginTop: 8,
-                color:
-                  "#b91c1c",
-              }}
-            >
-              🗑️ Trvale smazat
-            </button>
+            {actionsOpen && (
+              <div style={{ marginTop: 10, padding: 11, borderRadius: 12, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+                <button onClick={() => { onRestoreObject(item); setOpenActionsId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", margin: 0, minHeight: 43, color: "#2563eb" }}>
+                  ♻️ Obnovit do objektu
+                </button>
+                <button onClick={() => { onRestoreStock(item); setOpenActionsId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#2563eb" }}>
+                  📦 Vrátit na sklad
+                </button>
+                <button onClick={() => { onDelete(item); setOpenActionsId(null); }}
+                  style={{ ...secondaryButtonStyle, width: "100%", marginTop: 8, minHeight: 43, color: "#b91c1c", background: "#fff7f7", border: "1px solid #fecaca" }}>
+                  🗑️ Trvale smazat
+                </button>
+              </div>
+            )}
           </div>
-        )
-      )}
+        );
+      })}
 
-      {retired.length ===
-        0 && (
-        <EmptyBox
-          icon="🗄️"
-          title="Nic není vyřazené"
-          text="Historie vyřazených zařízení je prázdná."
-        />
-      )}
+      {retired.length === 0 && <EmptyBox icon="🗄️" title="Nic není vyřazené" text="Historie vyřazených zařízení je prázdná." />}
     </>
   );
 }
@@ -6799,6 +6676,8 @@ function AddDeviceModal({
   const [pressureTestDate, setPressureTestDate] = useState("");
   const [pressureTestValidUntil, setPressureTestValidUntil] = useState("");
 
+  const [floor, setFloor] = useState("Přízemí");
+  const [customFloor, setCustomFloor] = useState("");
   const [location, setLocation] =
     useState("");
 
@@ -6832,8 +6711,13 @@ function AddDeviceModal({
       return;
     }
 
+    if (floor === "JINÉ" && !customFloor.trim()) {
+      alert("Doplň označení patra nebo úrovně.");
+      return;
+    }
     onSave({
       type,
+      floor: floor === "JINÉ" ? customFloor.trim() : floor,
       serial,
       number,
       manufacturer,
@@ -7017,28 +6901,17 @@ function AddDeviceModal({
         </>
       )}
 
-      <label
-        style={
-          labelStyle
-        }
-      >
-        Umístění
-      </label>
-
-      <input
-        value={
-          location
-        }
-        onChange={(e) =>
-          setLocation(
-            e.target.value
-          )
-        }
-        placeholder="Např. 2. patro"
-        style={
-          inputStyle
-        }
-      />
+      <label style={labelStyle}>Patro / úroveň</label>
+      <select value={floor} onChange={(e) => setFloor(e.target.value)} style={inputStyle}>
+        <option value="Suterén">Suterén</option>
+        <option value="Přízemí">Přízemí</option>
+        {Array.from({ length: 7 }, (_, index) => <option key={index + 1} value={`${index + 1}. patro`}>{index + 1}. patro</option>)}
+        <option value="Střecha">Střecha</option>
+        <option value="JINÉ">Jiné / mezipatro</option>
+      </select>
+      {floor === "JINÉ" && <input value={customFloor} onChange={(e) => setCustomFloor(e.target.value)} placeholder="Např. mezipatro, technické podlaží" style={inputStyle} />}
+      <label style={labelStyle}>Přesné umístění</label>
+      <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Např. chodba, schodiště, výtahová šachta…" style={inputStyle} />
 
       <label
         style={
@@ -7434,12 +7307,7 @@ function InspectionModal({
     <Modal>
       <ModalHeader
         title="📋 Kontrola"
-        subtitle={`${getDeviceIcon(
-          device
-        )} ${
-          device?.id ||
-          ""
-        }`}
+        subtitle={`${getDeviceIcon(device)} ${getDeviceIdentifier(device)}`}
         onClose={
           onClose
         }
@@ -8030,6 +7898,21 @@ function EmptyBox({
 /* =========================================================
    POMOCNÉ FUNKCE
 ========================================================= */
+
+function getInspectionFloorInfo(device) {
+  const raw = String(device?.floor || device?.location || "").trim();
+  const value = raw.toLocaleLowerCase("cs");
+  if (/suter[eé]n|\bpodzemn[ií]\s*podla[zž][ií]|\b1?pp\b/.test(value)) return { key: "basement", label: "Suterén", order: -1 };
+  if (/p[rř][ií]zem[ií]|\b0\s*\.?\s*np\b|\b1\s*\.?\s*np\b/.test(value)) return { key: "ground", label: "Přízemí", order: 0 };
+  if (/st[rř]echa|st[rř]e[sš]n[ií]/.test(value)) return { key: "roof", label: "Střecha", order: 8 };
+  const floorMatch = value.match(/(?:^|\b)([1-7])\s*\.?\s*(?:patro|np)\b|\b([1-7])\s*\.\s*patro\b/);
+  if (floorMatch) {
+    const number = Number(floorMatch[1] || floorMatch[2]);
+    return { key: `floor-${number}`, label: `${number}. patro`, order: number };
+  }
+  if (device?.floor) return { key: `custom-${value}`, label: raw, order: 9 };
+  return { key: "unspecified", label: "Ostatní / bez určeného patra", order: 10 };
+}
 
 function getDeviceIdentifier(device) {
   if (!device) return "—";
