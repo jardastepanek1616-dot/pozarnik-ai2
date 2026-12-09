@@ -2219,11 +2219,11 @@ function App() {
           }}
         >
           <div>
-            <div style={{ display: "flex", alignItems: "center" }}>
+            <div style={{ width: 112, height: 112, position: "relative", overflow: "hidden", flex: "0 0 112px" }}>
               <img
                 src="/icons/pozarnik-logo-512.png"
                 alt="Požárník"
-                style={{ width: 112, height: 112, objectFit: "contain", display: "block" }}
+                style={{ position: "absolute", width: 132, height: 132, maxWidth: "none", left: -10, top: -10, objectFit: "cover", display: "block" }}
               />
             </div>
           </div>
