@@ -781,12 +781,12 @@
   border-color:#d1d5db !important;
 }
 .pozarnik-app .pozarnik-nav {
-  background:#fff !important;
-  border-top:1px solid #e5e7eb !important;
-  box-shadow:0 -4px 18px rgba(15,23,42,.06) !important;
+  background:#14243c !important;
+  border-top:1px solid #253954 !important;
+  box-shadow:0 -4px 18px rgba(15,23,42,.16) !important;
   backdrop-filter:none !important;
 }
-.pozarnik-app .pozarnik-nav button { color:#64748b !important; }
+.pozarnik-app .pozarnik-nav button { color:#aab8cb !important; }
 .pozarnik-app .pozarnik-nav button small { color:inherit !important; }
 .pozarnik-app .pozarnik-nav button[style*="#dc2626"] {
   background:#dc2626 !important;
