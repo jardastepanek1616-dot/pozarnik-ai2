@@ -2218,14 +2218,12 @@ function App() {
             gap: 10,
           }}
         >
-          <div>
-            <div style={{ width: 112, height: 112, position: "relative", overflow: "hidden", flex: "0 0 112px" }}>
-              <img
-                src="/icons/pozarnik-logo-512.png"
-                alt="Požárník"
-                style={{ position: "absolute", width: 132, height: 132, maxWidth: "none", left: -10, top: -10, objectFit: "cover", display: "block" }}
-              />
-            </div>
+          <div style={{ flex: "0 1 340px", minWidth: 0 }}>
+            <img
+              src="/pozarnik-web-logo.png?v=1"
+              alt="Požárník"
+              style={{ display: "block", width: "min(100%, 340px)", height: "auto", maxHeight: 116, objectFit: "contain", objectPosition: "left center" }}
+            />
           </div>
 
           <button
