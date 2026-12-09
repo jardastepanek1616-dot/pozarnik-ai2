@@ -165,22 +165,13 @@ export function getDeviceStatus(device) {
     return "PO EXPIRACI";
   }
 
-  // Prošlá tlaková zkouška vyžaduje údržbu, neznamená konec životnosti.
-  if (isPressureTestDue(device)) {
-    return "MUSÍ NA ÚDRŽBU";
+  // Prošlá tlaková zkouška má vlastní stav, oddělený od běžné údržby.
+  if (isPressureTestDue(device) || isPeriodicDue(device)) {
+    return "PO TERMÍNU TLAKOVÉ ZKOUŠKY";
   }
 
-  // Ručně zadaná závada nebo nutná údržba.
+  // Ručně zadaná závada nebo jiná nutná údržba.
   if (device.status === "MUSÍ NA ÚDRŽBU") {
-    return "MUSÍ NA ÚDRŽBU";
-  }
-
-  // Upozorni už v roce konce životnosti.
-  if (isLifeEndingThisYear(device)) {
-    return "MUSÍ NA ÚDRŽBU";
-  }
-
-  if (isPeriodicDue(device)) {
     return "MUSÍ NA ÚDRŽBU";
   }
 
@@ -196,6 +187,7 @@ export function getStatusIcon(status) {
       return "🔴";
 
     case "MUSÍ NA ÚDRŽBU":
+    case "PO TERMÍNU TLAKOVÉ ZKOUŠKY":
       return "🟠";
 
     default:
