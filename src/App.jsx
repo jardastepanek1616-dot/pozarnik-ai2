@@ -3768,6 +3768,7 @@ function ObjectDetail({
   const attentionDevices = object.devices.filter((device) => deviceStatus(device) !== "V POŘÁDKU");
   const okCount = object.devices.length - attentionDevices.length;
   const needsMaintenanceCount = extinguishers.filter((device) => deviceStatus(device) === "MUSÍ NA ÚDRŽBU").length;
+  const periodicDueCount = extinguishers.filter((device) => deviceStatus(device) === "PO TERMÍNU TLAKOVÉ ZKOUŠKY").length;
   const expiredCount = extinguishers.filter((device) => deviceStatus(device) === "PO EXPIRACI").length;
   const hydrantFaultCount = hydrants.filter((device) => deviceStatus(device) === "ZJIŠTĚNA ZÁVADA").length;
   const upcomingItems = object.devices.flatMap((device) => {
@@ -3836,6 +3837,7 @@ function ObjectDetail({
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
             <div style={{ background: "#f0fdf4", borderRadius: 10, padding: 10 }}><b style={{ color: "#15803d" }}>{okCount}</b><div style={smallStyle}>V pořádku</div></div>
             <div style={{ background: "#fff7ed", borderRadius: 10, padding: 10 }}><b style={{ color: "#c2410c" }}>{needsMaintenanceCount}</b><div style={smallStyle}>Musí na údržbu</div></div>
+            <div style={{ background: "#fff7ed", borderRadius: 10, padding: 10 }}><b style={{ color: "#c2410c" }}>{periodicDueCount}</b><div style={smallStyle}>Po termínu tlakové zkoušky</div></div>
             <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{expiredCount}</b><div style={smallStyle}>Po expiraci</div></div>
             <div style={{ background: "#fef2f2", borderRadius: 10, padding: 10 }}><b style={{ color: "#b91c1c" }}>{hydrantFaultCount}</b><div style={smallStyle}>Zjištěná závada hydrantu</div></div>
           </div>
