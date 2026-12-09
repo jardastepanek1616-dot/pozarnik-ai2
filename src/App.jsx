@@ -2219,16 +2219,12 @@ function App() {
           }}
         >
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{ width: 72, height: 72, display: "block", position: "relative", overflow: "hidden", flex: "0 0 72px" }}>
-                <img
-                  src="/icons/pozarnik-logo-512.png"
-                  alt=""
-                  aria-hidden="true"
-                  style={{ position: "absolute", width: 132px, height: 132px, maxWidth: "none", left: -30, top: -17, objectFit: "cover" }}
-                />
-              </span>
-              <span style={{ fontSize: 27, fontWeight: 850, letterSpacing: "-0.7px", color: "#d43b32" }}>Požárník</span>
+            <div style={{ display: "flex", alignItems: "center" }}>
+              <img
+                src="/icons/pozarnik-logo-512.png"
+                alt="Požárník"
+                style={{ width: 112, height: 112, objectFit: "contain", display: "block" }}
+              />
             </div>
           </div>
 
