@@ -2509,6 +2509,17 @@ function App() {
               return { ...item, objectInspectionReports: nextReports, ...(item.lastObjectInspection && (item.lastObjectInspection.id || item.lastObjectInspection.sessionId) === reportId ? { lastObjectInspection: latest } : {}) };
             }))}
             onPrintReport={(objectId, report) => { setPrintReportSnapshot(report); setPrintReportObjectId(objectId); }}
+            onDeleteReport={(objectId, reportId) => setObjects((current) => current.map((item) => {
+              if (item.id !== objectId) return item;
+              const reports = Array.isArray(item.objectInspectionReports) ? item.objectInspectionReports : (item.lastObjectInspection ? [item.lastObjectInspection] : []);
+              const nextReports = reports.filter((report) => (report.id || report.sessionId) !== reportId);
+              const nextObject = { ...item, objectInspectionReports: nextReports };
+              if (item.lastObjectInspection && (item.lastObjectInspection.id || item.lastObjectInspection.sessionId) === reportId) {
+                if (nextReports.length) nextObject.lastObjectInspection = nextReports[0];
+                else delete nextObject.lastObjectInspection;
+              }
+              return nextObject;
+            }))}
           />
         )}
 
@@ -6319,7 +6330,7 @@ function ControlsScreen({
    ZPRÁVY
 ========================================================= */
 
-function ReportsScreen({ objects, onSaveReport, onPrintReport }) {
+function ReportsScreen({ objects, onSaveReport, onPrintReport, onDeleteReport }) {
   const [editing, setEditing] = useState(null);
   const objectReports = [];
   (objects || []).forEach((object) => {
@@ -6356,6 +6367,7 @@ function ReportsScreen({ objects, onSaveReport, onPrintReport }) {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
               <button type="button" className="pa-report-print" onClick={() => onPrintReport(report.object.id, report)}>📄 Otevřít / tisk PDF</button>
               <button type="button" className="pa-report-print" onClick={() => setEditing({ objectId: report.object.id, reportId: report.id, draft: { comment: report.comment || "", conclusion: report.conclusion || "", documentsPresented: report.documentsPresented || "", waterSupplySource: report.waterSupplySource || "", dryRiser: report.dryRiser || "", externalWaterPoint: report.externalWaterPoint || "", inspectionPeriod: report.inspectionPeriod || "", nextInspection: report.nextInspection || "", results: (report.results || []).map((item) => ({ ...item, faults: Array.isArray(item.faults) ? item.faults.join(", ") : item.faults || "" })) } })}>✏️ Upravit protokol</button>
+              <button type="button" className="pa-report-print" style={{ background: "#fff1f2", color: "#b91c1c", borderColor: "#fecaca" }} onClick={() => { if (window.confirm("Opravdu chceš trvale smazat tuto zprávu? Smazání nelze vrátit zpět.")) onDeleteReport(report.object.id, report.id); }}>🗑️ Smazat zprávu</button>
             </div>
           </article>)}
         </div>
