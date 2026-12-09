@@ -2219,20 +2219,12 @@ function App() {
           }}
         >
           <div>
-            <b
-              style={{
-                fontSize: 21,
-              }}
-            >
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 9, color: "#d43b32" }}><img src="/icons/pozarnik-logo-512.png" alt="" aria-hidden="true" style={{ width: 31, height: 38, objectFit: "contain" }} /> Požárník</span>
-            </b>
-
-            <div
-              style={
-                mutedStyle
-              }
-            >
-              Centrální evidence požární techniky
+            <div style={{ display: "flex", alignItems: "center" }}>
+              <img
+                src="/icons/pozarnik-logo-512.png"
+                alt="Požárník"
+                style={{ width: 104, height: 104, objectFit: "contain", display: "block" }}
+              />
             </div>
           </div>
 
