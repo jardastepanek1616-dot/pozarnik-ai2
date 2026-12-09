@@ -90,7 +90,7 @@ export default function AuthScreen({ onAuthenticated }) {
       <div className="pa-auth-glow pa-auth-glow-two" />
       <form className="pa-auth-card" onSubmit={submit}>
         <div className="pa-auth-brand">
-          <img src="/pozarnik-web-logo.png?v=2" alt="Požárník" />
+          <img src="/pozarnik-web-logo.png?v=3" alt="Požárník" />
         </div>
         <div className="pa-auth-eyebrow"><span /> BEZPEČNOST POD KONTROLOU</div>
         <h1>{title}</h1>
