@@ -4285,110 +4285,57 @@ function DeviceDetail({
         </div>
       </div>}
 
-      <div style={cardStyle}>
-        <b>📜 Historie</b>
+      <section className="pa-device-history">
+        <div className="pa-device-history-heading">
+          <div>
+            <span className="pa-device-history-eyebrow">EVIDENCE ZAŘÍZENÍ</span>
+            <h2>Historie kontrol</h2>
+            <p>Kompletní přehled zaznamenaných kontrol a servisních zásahů.</p>
+          </div>
+          <span className="pa-device-history-count">{(device.history || []).length} záznamů</span>
+        </div>
 
-        {!device.history?.length ? (
-          <div
-            style={
-              mutedStyle
-            }
-          >
-            Zatím bez historie.
+        {!(device.history || []).length ? (
+          <div className="pa-device-history-empty">
+            <span>📋</span>
+            <b>Zatím bez historie</b>
+            <p>Po první provedené kontrole se zde zobrazí její výsledek a případné závady.</p>
           </div>
         ) : (
-          [
-            ...device.history,
-          ]
-            .reverse()
-            .map(
-              (item) => (
-                <div
-                  key={
-                    item.id
-                  }
-                  style={{
-                    borderBottom:
-                      "1px solid #eee",
-                    padding:
-                      "12px 0",
-                  }}
-                >
-                  <b>
-                    {formatDate(
-                      item.date
+          <div className="pa-device-history-list">
+            {[...(device.history || [])].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).map((item, index) => {
+              const faults = (item.faults || []).map((fault) => typeof fault === "string" ? fault : fault.label || fault.name || fault.title || fault.description || fault.code || "Zjištěná závada");
+              const isFault = item.result === "ZÁVADA" || faults.length > 0;
+              const title = item.type || (isHydrant ? "Kontrola hydrantu" : "Kontrola hasicího přístroje");
+              return (
+                <article className="pa-device-history-item" key={item.id || `${item.date}-${index}`}>
+                  <div className="pa-device-history-marker"><span /></div>
+                  <div className="pa-device-history-content">
+                    <div className="pa-device-history-top">
+                      <div>
+                        <span className="pa-device-history-date">{formatDate(item.date)}</span>
+                        <h3>{title}</h3>
+                      </div>
+                      <span className={`pa-device-history-result ${isFault ? "is-fault" : "is-good"}`}>{item.result || "ZÁZNAM"}</span>
+                    </div>
+                    {faults.length > 0 && (
+                      <div className="pa-device-history-faults">
+                        <b>Zjištěné závady</b>
+                        <ul>{faults.map((fault, faultIndex) => <li key={faultIndex}>{fault}</li>)}</ul>
+                      </div>
                     )}
-                  </b>
-
-                  <div
-                    style={
-                      smallStyle
-                    }
-                  >
-                    {
-                      item.result
-                    }
+                    {item.hoseTestDate && (
+                      <div className="pa-device-history-meta">Tlaková zkouška hadice: <b>{formatDate(item.hoseTestDate)}</b>{item.hoseTestValidUntil ? <> · Platnost do <b>{formatDate(item.hoseTestValidUntil)}</b></> : null}</div>
+                    )}
+                    {item.note && <p className="pa-device-history-note">📝 {item.note}</p>}
+                    {item.photo && <img className="pa-device-history-photo" src={item.photo} alt="Fotografie závady" />}
                   </div>
-
-                  {item.faults?.length >
-                    0 && (
-                    <div
-                      style={{
-                        marginTop: 5,
-                        color:
-                          "#b91c1c",
-                      }}
-                    >
-                      {item.faults
-                        .map(
-                          (
-                            fault
-                          ) =>
-                            fault.label
-                        )
-                        .join(
-                          ", "
-                        )}
-                    </div>
-                  )}
-
-                  {item.note && (
-                    <div
-                      style={{
-                        marginTop: 5,
-                      }}
-                    >
-                      📝{" "}
-                      {
-                        item.note
-                      }
-                    </div>
-                  )}
-
-                  {item.photo && (
-                    <img
-                      src={
-                        item.photo
-                      }
-                      alt="Fotografie závady"
-                      style={{
-                        width:
-                          "100%",
-                        maxHeight:
-                          220,
-                        objectFit:
-                          "cover",
-                        borderRadius:
-                          12,
-                        marginTop: 10,
-                      }}
-                    />
-                  )}
-                </div>
-              )
-            )
+                </article>
+              );
+            })}
+          </div>
         )}
-      </div>
+      </section>
     </>
   );
 }
