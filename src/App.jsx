@@ -2980,26 +2980,22 @@ function App() {
             `}</style>
             <div className="pa-print-report">
               <section className="pa-print-cover">
-                <div className="pa-print-cover-brand">POŽÁRNÍK <span>AI</span></div>
                 <div className="pa-print-cover-rule"></div>
                 <div className="pa-print-cover-kicker">ZPRÁVA</div>
                 <h1>O kontrole provozuschopnosti zařízení pro zásobování požární vodou a hasicích přístrojů</h1>
                 <div className="pa-print-cover-object">Objekt {reportObject.objectNumber || reportObject.code || "—"}<strong>{reportObject.name || "—"}</strong>{reportObject.address || ""}</div>
                 <div className="pa-print-cover-date">{dateLabel}</div>
-                <div className="pa-print-cover-footer">{company.companyName || "Požárník AI"} · Protokol {report.sessionId || "—"}</div>
+
               </section>
               <section className="pa-print-page"><h1 className="pa-print-title-large">OBSAH</h1>
                 <ol className="pa-print-toc"><li><span>1. Základní údaje</span><b>3</b></li><li><span>1.1 Osazení požárních hydrantů</span><b>3</b></li><li><span>1.2 Osazení hasicích přístrojů</span><b>3</b></li><li><span>2. Komentář</span><b>4</b></li><li><span>3. Závěr</span><b>4</b></li><li><span>4. Doklad o kontrole hasicích přístrojů</span><b>5</b></li></ol>
               </section>
               <div className="pa-print-top">
-                <div className="pa-print-brand">
-                  <div className="pa-print-mark">🧯</div>
-                  <div>
-                    <div className="pa-print-eyebrow">POŽÁRNÍK · EVIDENCE A KONTROLY</div>
-                    <h1 className="pa-print-title">Protokol o kontrole objektu</h1>
-                  </div>
+                <div>
+                  <div className="pa-print-eyebrow">ZÁKLADNÍ ÚDAJE</div>
+                  <h1 className="pa-print-title">Zpráva o kontrole provozuschopnosti</h1>
                 </div>
-                <div className="pa-print-number">ČÍSLO PROTOKOLU<strong>{report.sessionId || "—"}</strong></div>
+                <div className="pa-print-number">ČÍSLO ZPRÁVY<strong>{report.sessionId || "—"}</strong></div>
               </div>
 
               {(company.companyName || company.ico || company.dic || company.address || company.phone || company.email || company.website) && <div className="pa-print-section">
@@ -3028,7 +3024,7 @@ function App() {
 
               <div className="pa-print-section"><h2>1. ZÁKLADNÍ ÚDAJE</h2>
                 <table className="pa-print-meta"><tbody>
-                  <tr><td>Dodavatel</td><td>{company.companyName || "—"}{company.address ? ", " + company.address : ""}{company.ico ? " · IČO: " + company.ico : ""}{company.dic ? " · DIČ: " + company.dic : ""}</td></tr>
+                  <tr><td>Dodavatel</td><td>{company.companyName || "Neuvedeno"}{company.address ? ", " + company.address : ""}{company.ico ? " · IČO: " + company.ico : ""}{company.dic ? " · DIČ: " + company.dic : ""}</td></tr>
                   <tr><td>Technik</td><td>{technician}</td></tr>
                   <tr><td>Předložené podklady</td><td>{report.documentsPresented || "Neuvedeno"}</td></tr>
                   <tr><td>Zdroj zásobování vodou</td><td>{report.waterSupplySource || "Neuvedeno"}</td></tr>
@@ -3095,7 +3091,7 @@ function App() {
                 <div className="pa-print-signature">Podpis a jméno technika<br/><br/>{technician}</div>
                 <div className="pa-print-signature">Podpis zástupce zákazníka / správce</div>
               </div>
-              <div className="pa-print-foot"><span>Vytvořeno aplikací Požárník</span><span>Protokol {report.sessionId || "—"}</span></div>
+              <div className="pa-print-foot"><span>{company.companyName || ""}</span><span>Číslo zprávy {report.sessionId || "—"}</span></div>
             </div>
           </section>
         );
