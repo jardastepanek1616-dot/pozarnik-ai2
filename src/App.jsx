@@ -2953,7 +2953,6 @@ function App() {
         const dateLabel = Number.isNaN(completedDate.getTime()) ? "—" : completedDate.toLocaleDateString("cs-CZ");
         const timeLabel = Number.isNaN(completedDate.getTime()) ? "" : completedDate.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
         const technician = "Jaroslav Štěpánek";
-        const company = organizationInfo || {};
         return (
           <section className="print-report" style={{ display: "none", background: "#fff", color: "#172033", fontFamily: "Arial, Helvetica, sans-serif", fontSize: 11 }}>
             <style>{`
@@ -3116,7 +3115,7 @@ function App() {
                 <div className="pa-print-signature">Podpis a jméno technika<br/><br/>{technician}</div>
                 <div className="pa-print-signature">Podpis zástupce zákazníka / správce</div>
               </div>
-              <div className="pa-print-foot"><span>{company.companyName || ""}</span><span>Číslo zprávy {report.sessionId || "—"}</span></div>
+              <div className="pa-print-foot"><span>H.P.M. Servis s.r.o.</span><span>Číslo zprávy {report.sessionId || "—"}</span></div>
             </div>
           </section>
         );
@@ -5845,17 +5844,6 @@ function MoreScreen({
   return (
     <>
       <h1>••• Více</h1>
-
-      <div style={{ ...cardStyle, marginBottom: 14 }}>
-        <div style={{ fontSize: 24 }}>🏢</div>
-        <b>Údaje servisní firmy</b>
-        <div style={smallStyle}>Tyto údaje se budou automaticky tisknout v hlavičce protokolu. Jsou společné pro celý pracovní prostor.</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 9, marginTop: 12 }}>
-          {[["companyName", "Název firmy"], ["ico", "IČO"], ["dic", "DIČ"], ["phone", "Telefon"], ["email", "E-mail"], ["website", "Webové stránky"], ["address", "Adresa sídla"]].map(([key, label]) => <label key={key} style={{ ...smallStyle, display: "grid", gap: 4, gridColumn: key === "address" ? "1 / -1" : undefined }}>{label}<input value={companyForm[key] || ""} onChange={(event) => setCompanyForm((current) => ({ ...current, [key]: event.target.value }))} placeholder={label} style={{ ...inputStyle, width: "100%", minWidth: 0 }} /></label>)}
-        </div>
-        <button disabled={companySaving} onClick={async () => { setCompanySaving(true); setCompanyMessage(""); try { await onSaveOrganizationInfo(companyForm); setCompanyMessage("Údaje firmy byly uloženy."); } catch (error) { setCompanyMessage(error.message || "Údaje se nepodařilo uložit."); } finally { setCompanySaving(false); } }} style={{ ...primaryButtonStyle, width: "100%", marginTop: 12, opacity: companySaving ? 0.65 : 1 }}>{companySaving ? "Ukládám…" : "Uložit údaje firmy"}</button>
-        {companyMessage && <div role="status" style={{ ...smallStyle, marginTop: 8, color: companyMessage.includes("uloženy") ? "#15803d" : "#b91c1c" }}>{companyMessage}</div>}
-      </div>
 
       <button type="button" onClick={() => setShowHistoryPage(true)} style={{ ...cardStyle, width: "100%", textAlign: "left", cursor: "pointer", marginBottom: 14 }}>
         <div style={{ fontSize: 24 }}>🕘</div>
