@@ -3090,18 +3090,19 @@ function App() {
                 <h2>5. DOKLAD O KONTROLE POŽÁRNÍCH HYDRANTŮ</h2>
                 <table className="pa-print-meta pa-print-register"><thead><tr>
                   <td><b>Poř.</b></td><td><b>Číslo hydrantu</b></td><td><b>Umístění</b></td>
-                  <td><b>Typ hydrantu</b></td><td><b>Výrobce</b></td><td><b>Poslední tlaková zkouška hadice</b></td>
+                  <td><b>Typ hydrantu</b></td><td><b>Poslední tlaková zkouška hadice</b></td>
                   <td><b>Příští tlaková zkouška hadice</b></td><td><b>Zjištěné závady / poznámka</b></td><td><b>Výsledek</b></td>
                 </tr></thead><tbody>
                   {report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant")).map((item, index) => <tr key={item.deviceId || index}>
                     <td>{index + 1}</td><td>{item.identifier || "—"}</td>
                     <td>{[item.floor, item.location].filter(Boolean).join(" · ") || "—"}</td>
-                    <td>{item.hydrantType || item.size || "—"}</td><td>{item.manufacturer || "—"}</td>
+                    <td>{item.hydrantType || item.size || "—"}</td>
                     <td>{item.pressureTestDate ? new Date(item.pressureTestDate + "T12:00:00").toLocaleDateString("cs-CZ") : "—"}</td>
                     <td>{item.pressureTestValidUntil ? new Date(item.pressureTestValidUntil + "T12:00:00").toLocaleDateString("cs-CZ") : "—"}</td>
                     <td>{[...(Array.isArray(item.faults) ? item.faults : []), item.note].filter(Boolean).join("; ") || "—"}</td>
                     <td>{item.result || "—"}</td>
                   </tr>)}
+                  {report.results.every((item) => !String(item.type || "").toLowerCase().includes("hydrant")) && <tr><td colSpan={8}>V objektu nejsou evidovány žádné hydranty.</td></tr>}
                 </tbody></table>
                 <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
               </div>
