@@ -69,9 +69,9 @@ function getHydrantOrdinal(object, device) {
     const value = `${item.floor || ""} ${item.location || ""}`.toLocaleLowerCase("cs-CZ");
     if (/suter[eé]n|sklep|podzem/.test(value)) return -100;
     if (/p[rř][ií]zem[ií]|vstup/.test(value)) return 0;
-    const match = value.match(/(-?\\d+)\\s*\\.?\\s*(patro|np|n\\.p\\.)/);
+    const match = value.match(/(-?\d+)\\s*\\.?\\s*(patro|np|n\\.p\\.)/);
     if (match) return Number(match[1]);
-    const number = value.match(/(-?\\d+)/);
+    const number = value.match(/(-?\d+)/);
     return number ? Number(number[1]) : 999;
   };
   const sorted = [...hydrants].sort((left, right) => floorRank(left) - floorRank(right) || String(left.location || "").localeCompare(String(right.location || ""), "cs"));
