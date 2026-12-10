@@ -880,16 +880,7 @@ function App() {
         checkedAt: historyItem?.date || completedAt.slice(0, 10),
       };
     });
-    const hydrantResults = results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant"));
-    const hasHydrants = hydrantResults.length > 0;
-    const isResultOk = (item) => String(item.result || "").toLocaleUpperCase("cs-CZ").includes("V POŘÁDKU") && !(item.faults || []).length;
-    const allHydrantsOk = hasHydrants && hydrantResults.every(isResultOk);
-    const hydrantFindings = hydrantResults.filter((item) => !isResultOk(item));
-    const formatFinding = (item) => {
-      const identifier = item.identifier && item.identifier !== "—" ? item.identifier : item.deviceId;
-      const reasons = (item.faults || []).filter(Boolean);
-      return `Hydrant č. ${identifier}: ${reasons.length ? reasons.join("; ") : (item.result || "Výsledek kontroly není v pořádku.")}`;
-    };
+    const hasHydrants = results.some((item) => String(item.type || "").toLowerCase().includes("hydrant"));
     const hydrantComment = [
       "Komentář ke stavu požárních hydrantů",
       "2.1 Doporučení k vybavení hydrantů",
@@ -904,52 +895,8 @@ function App() {
       "Vyhlášku č. 246/2001 Sb., o požární prevenci.",
       "Příslušné technické požadavky a normy, včetně ČSN 75 5409."
     ].join("\n\n");
-    const hydrantConclusion = allHydrantsOk
-      ? "Při provedené kontrole byly kontrolované požární hydranty vyhodnoceny jako provozuschopné. V rámci zaznamenaných kontrolních úkonů nebyly zjištěny závady, které by bránily jejich použití. Zařízení je nutné udržovat přístupná a dodržovat stanovené termíny dalších kontrol a údržby."
-      : "U některých kontrolovaných požárních hydrantů byly zaznamenány závady, upozornění nebo neúplné výsledky. Konkrétní zjištění jsou uvedena u jednotlivých zařízení v této zprávě. Zjištěné nedostatky je třeba odstranit a následně ověřit provozuschopnost dotčených zařízení.";
-    const extinguisherResults = results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant"));
-    const hasExtinguishers = extinguisherResults.length > 0;
-    const allExtinguishersOk = hasExtinguishers && extinguisherResults.every(isResultOk);
-    const extinguisherFindings = extinguisherResults.filter((item) => !isResultOk(item));
-    const formatExtinguisherFinding = (item) => {
-      const identifier = item.identifier && item.identifier !== "—" ? item.identifier : item.deviceId;
-      const reasons = (item.faults || []).filter(Boolean);
-      return `Hasicí přístroj ${identifier}: ${reasons.length ? reasons.join("; ") : (item.result || "Výsledek kontroly není v pořádku.")}`;
-    };
-    const extinguisherComment = [
-      "Kontrola hasicích přístrojů se provádí v rozsahu stanoveném právními předpisy, normativními požadavky a průvodní dokumentací výrobce. Provozuschopnost se dokládá příslušným dokladem o kontrole, kontrolním štítkem a plombou spouštěcí armatury.",
-      "Provozovatel musí zajistit, aby hasicí přístroje byly umístěny na určených a přístupných místech, byly viditelně označeny a nebyl omezen přístup k jejich použití. Zjištěné nedostatky v umístění, označení, přístupnosti nebo technickém stavu je třeba odstranit.",
-      "Podle § 9 vyhlášky č. 246/2001 Sb. se kontrola hasicího přístroje provádí nejméně jednou za rok, pokud dokumentace výrobce nebo příslušná dokumentace nestanoví lhůtu kratší; dále po každém použití nebo při pochybnosti o jeho provozuschopnosti. Periodická zkouška se provádí u vodních a pěnových přístrojů jednou za 3 roky a u ostatních jednou za 5 let.",
-      "Povinnosti právnických osob a podnikajících fyzických osob při zajišťování požární ochrany stanoví zejména zákon č. 133/1985 Sb., o požární ochraně. Podrobnosti ke kontrolám a údržbě hasicích přístrojů stanoví vyhláška č. 246/2001 Sb., zejména § 9. Při provádění kontrol je nutné respektovat také normativní požadavky a pokyny výrobce."
-    ].join("\n\n");
-    const extinguisherConclusion = allExtinguishersOk
-      ? "Na základě provedené kontroly byly kontrolované hasicí přístroje vyhodnoceny jako provozuschopné. U kontrolovaných kusů nebyly podle zaznamenaných výsledků zjištěny nedostatky, které by bránily jejich použití. Provozuschopnost je doložena příslušnými záznamy o kontrole; další kontroly, údržbu a periodické zkoušky je nutné provádět ve stanovených lhůtách."
-      : "U některých kontrolovaných hasicích přístrojů byly zaznamenány závady, upozornění nebo neúplné výsledky. Konkrétní zjištění a stav jednotlivých přístrojů jsou uvedeny v této zprávě. U přístrojů se závadou je nutné zajistit odpovídající nápravu, případně servis nebo výměnu, a následně ověřit jejich provozuschopnost.";
-    const hydrantFindingsText = hydrantFindings.length
-      ? ["Zjištěné závady a nedostatky u hydrantů:", ...hydrantFindings.map(formatFinding)].join("\n\n")
-      : "";
-    const extinguisherFindingsText = extinguisherFindings.length
-      ? ["Zjištěné závady a nedostatky u hasicích přístrojů:", ...extinguisherFindings.map(formatExtinguisherFinding)].join("\n\n")
-      : "";
-    const combinedComment = [
-      hasHydrants ? hydrantComment : "",
-      hasExtinguishers ? extinguisherComment : "",
-      hydrantFindingsText,
-      extinguisherFindingsText
-    ].filter(Boolean).join("\n\n");
-    const detailedFaultConclusion = (hydrantFindings.length || extinguisherFindings.length)
-      ? [
-          "Konkrétní zařízení vyžadující nápravu:",
-          ...hydrantFindings.map(formatFinding),
-          ...extinguisherFindings.map(formatExtinguisherFinding),
-          "Uvedené nedostatky je nutné odstranit odpovídajícím servisním zásahem nebo jiným nápravným opatřením. Po odstranění závad je třeba ověřit provozuschopnost dotčených zařízení a provést o tom záznam."
-        ].join("\n\n")
-      : "";
-    const combinedConclusion = [
-      hasHydrants ? hydrantConclusion : "",
-      hasExtinguishers ? extinguisherConclusion : "",
-      detailedFaultConclusion
-    ].filter(Boolean).join("\n\n");
+    const combinedComment = hasHydrants ? hydrantComment : "";
+    const combinedConclusion = "";
     setObjects((current) => current.map((item) =>
       item.id === objectId
         ? (() => { const report = { id: session.id, completedAt, deviceCount: total, sessionId: session.id, reportNumber, results, comment: combinedComment, conclusion: combinedConclusion }; const history = Array.isArray(item.objectInspectionReports) ? item.objectInspectionReports : (item.lastObjectInspection ? [item.lastObjectInspection] : []); return { ...item, inspectionSession: null, lastObjectInspection: report, objectInspectionReports: [...history.filter((entry) => (entry.id || entry.sessionId) !== report.id), report] }; })()
