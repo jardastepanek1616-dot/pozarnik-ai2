@@ -3081,7 +3081,7 @@ function App() {
                 <div className="pa-print-cover-kicker">ZPRÁVA</div>
                 <h1>O kontrole provozuschopnosti zařízení pro zásobování požární vodou a hasicích přístrojů</h1>
                 <div className="pa-print-cover-object"><strong>{reportObject.name || "—"}</strong>{reportObject.address || ""}</div>
-                <div className="pa-print-cover-date">{completedDateTimeLabel}</div>
+                <div className="pa-print-cover-date">{dateLabel}</div>
 
               </section>
               <section className="pa-print-page pa-print-toc-page" style={{ pageBreakAfter: "always", breakAfter: "page" }}><h1 className="pa-print-title-large">OBSAH</h1>
