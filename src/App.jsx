@@ -3086,7 +3086,11 @@ function App() {
               </div>}
               {extinguisherResults.length > 0 && <div className="pa-print-section"><h2>1.2 OSAZENÍ HASICÍCH PŘÍSTROJŮ</h2>
                 <table className="pa-print-meta"><thead><tr><td><b>Typ hasicího přístroje</b></td><td><b>Množství</b></td></tr></thead><tbody>
-                  {["PRÁŠKOVÝ","VODNÍ","SNĚHOVÝ"].map((kind) => <tr key={kind}><td>{kind}</td><td>{extinguisherResults.filter((item) => String(item.type || "").toUpperCase().includes(kind)).length}</td></tr>)}
+                  {[
+                    { label: "PRÁŠKOVÝ", matches: (item) => ["PRASKOVY", "PRÁŠKOVÝ"].includes(String(item.type || "").toUpperCase()) },
+                    { label: "VODNÍ", matches: (item) => ["VODNI", "VODNÍ"].includes(String(item.type || "").toUpperCase()) },
+                    { label: "CO₂", matches: (item) => ["CO2", "CO₂", "SNEHOVY", "SNĚHOVÝ"].includes(String(item.type || "").toUpperCase()) },
+                  ].map((kind) => <tr key={kind.label}><td>{kind.label}</td><td>{extinguisherResults.filter(kind.matches).length}</td></tr>)}
                   <tr><td><b>Celkem hasicích přístrojů</b></td><td><b>{extinguisherResults.length}</b></td></tr>
                 </tbody></table>
               </div>}
