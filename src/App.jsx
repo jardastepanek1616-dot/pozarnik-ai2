@@ -63,6 +63,22 @@ function getQrUrl(deviceId) {
   return `${baseUrl}/device/${encodeURIComponent(deviceId)}`;
 }
 
+function getHydrantOrdinal(object, device) {
+  const hydrants = (object?.devices || []).filter((item) => item.type === "HYDRANT");
+  const floorRank = (item) => {
+    const value = `${item.floor || ""} ${item.location || ""}`.toLocaleLowerCase("cs-CZ");
+    if (/suter[eé]n|sklep|podzem/.test(value)) return -100;
+    if (/p[rř][ií]zem[ií]|vstup/.test(value)) return 0;
+    const match = value.match(/(-?\\d+)\\s*\\.?\\s*(patro|np|n\\.p\\.)/);
+    if (match) return Number(match[1]);
+    const number = value.match(/(-?\\d+)/);
+    return number ? Number(number[1]) : 999;
+  };
+  const sorted = [...hydrants].sort((left, right) => floorRank(left) - floorRank(right) || String(left.location || "").localeCompare(String(right.location || ""), "cs"));
+  const index = sorted.findIndex((item) => item.id === device?.id);
+  return index >= 0 ? index + 1 : null;
+}
+
 function getIdFromQrValue(value) {
   const clean = String(value || "").trim();
 
@@ -428,6 +444,7 @@ function App() {
     }
 
     const printable = reportElement.cloneNode(true);
+    printable.classList.add("pozarnik-app");
     printable.style.display = "block";
     const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
       .map((node) => node.outerHTML).join("\\n");
@@ -800,7 +817,7 @@ function App() {
       );
       return {
         deviceId: device.id,
-        identifier: device.type === "HYDRANT" ? (device.number || device.hydrantNumber || getDeviceIdentifier(device)) : getDeviceIdentifier(device),
+        identifier: device.type === "HYDRANT" ? String(getHydrantOrdinal(object, device) || device.number || device.hydrantNumber || "—") : getDeviceIdentifier(device),
         type: device.type === "HYDRANT" ? "Hydrant" : getTypeName(device.type),
         manufacturer: device.manufacturer || "",
         size: device.size || device.weight || "",
@@ -3062,7 +3079,7 @@ function App() {
                 <div className="pa-print-cover-rule"></div>
                 <div className="pa-print-cover-kicker">ZPRÁVA</div>
                 <h1>O kontrole provozuschopnosti zařízení pro zásobování požární vodou a hasicích přístrojů</h1>
-                <div className="pa-print-cover-object">Objekt {reportObject.objectNumber || reportObject.code || "—"}<strong>{reportObject.name || "—"}</strong>{reportObject.address || ""}</div>
+                <div className="pa-print-cover-object"><strong>{reportObject.name || "—"}</strong>{reportObject.address || ""}</div>
                 <div className="pa-print-cover-date">{completedDateTimeLabel}</div>
 
               </section>
@@ -3116,10 +3133,10 @@ function App() {
                 </div>
               </div>
 
-              <section className="pa-print-page pa-print-comment-page">
+              <div className="pa-print-comment-page">
                 <div className="pa-print-section"><h2>2. KOMENTÁŘ</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.comment || "Komentář nebyl doplněn."}</div></div>
                 <div className="pa-print-section"><h2>3. ZÁVĚR</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.conclusion || "Závěr nebyl doplněn."}</div></div>
-              </section>
+              </div>
               {extinguisherResults.length > 0 && <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
                 <table className="pa-print-meta pa-print-register"><thead><tr>
                   <td><b>Poř.</b></td><td><b>Umístění přístroje</b></td><td><b>Druh / velikost</b></td>
@@ -3143,8 +3160,8 @@ function App() {
                   <td><b>Typ hydrantu</b></td><td><b>Poslední tlaková zkouška hadice</b></td>
                   <td><b>Příští tlaková zkouška hadice</b></td><td><b>Zjištěné závady / poznámka</b></td><td><b>Výsledek</b></td>
                 </tr></thead><tbody>
-                  {report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant")).map((item, index) => <tr key={item.deviceId || index}>
-                    <td>{index + 1}</td><td>{item.identifier || "—"}</td>
+                  {[...report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant"))].sort((left, right) => (getHydrantOrdinal(reportObject, reportObject.devices?.find((device) => device.id === left.deviceId)) || 999) - (getHydrantOrdinal(reportObject, reportObject.devices?.find((device) => device.id === right.deviceId)) || 999)).map((item, index) => <tr key={item.deviceId || index}>
+                    <td>{index + 1}</td><td>{item.identifier || index + 1}</td>
                     <td>{[item.floor, item.location].filter(Boolean).join(" · ") || "—"}</td>
                     <td>{item.hydrantType || item.size || "—"}</td>
                     <td>{item.pressureTestDate ? item.pressureTestDate.slice(0, 4) : "—"}</td>
@@ -3164,7 +3181,7 @@ function App() {
                   return (
                     <div className="pa-print-device" key={item.deviceId || index}>
                       <div className="pa-print-device-head">
-                        <div className="pa-print-device-title">{index + 1}. {item.identifier || "Bez označení"} · {item.type || "Zařízení"}</div>
+                        <div className="pa-print-device-title">{index + 1}. {String(item.type || "").toLowerCase().includes("hydrant") ? `Hydrant č. ${item.identifier || index + 1}` : (item.identifier || "Bez označení")} · {item.type || "Zařízení"}</div>
                         <span className="pa-print-pill" style={{color:isFault?"#b91c1c":isOk?"#15803d":"#92400e",background:isFault?"#fef2f2":isOk?"#f0fdf4":"#fffbeb"}}>{item.result || "VÝSLEDEK CHYBÍ"}</span>
                       </div>
                       <div className="pa-print-device-meta">Umístění: {item.location || "neuvedeno"}{item.serial ? " · Výrobní číslo: " + item.serial : ""} · Datum: {item.checkedAt || "—"}</div>
@@ -4141,7 +4158,7 @@ function DeviceDetail({
 
       <h1>
         {getDeviceIcon(device)}{" "}
-        {isHydrant ? `Hydrant č. ${device.number || "—"}` : (device.serial && device.manufactureYear
+        {isHydrant ? `Hydrant č. ${getHydrantOrdinal(object, device) || device.number || device.hydrantNumber || "—"}` : (device.serial && device.manufactureYear
           ? `${device.serial}/${device.manufactureYear}`
           : device.serial || device.id)}
       </h1>
@@ -4280,7 +4297,7 @@ function DeviceDetail({
         )}
         {isHydrant && <>
           <div>Typ hydrantu: <b>{device.hydrantType || "Neuveden"}</b></div>
-          <div>Číslo hydrantu: <b>{device.number || "—"}</b></div>
+          <div>Číslo hydrantu: <b>{getHydrantOrdinal(object, device) || device.number || device.hydrantNumber || "—"}</b></div>
           {device.note?.trim() && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: "#f8fafc", color: "#475569" }}>📝 <b>Poznámka:</b> {device.note}</div>}
           <div>Poslední tlaková zkouška hadice: <b>{formatDate(device.pressureTestDate)}</b></div>
           <div>Příští tlaková zkouška hadice: <b>{formatDate(device.pressureTestValidUntil)}</b></div>
