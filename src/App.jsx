@@ -475,6 +475,9 @@ function App() {
     appWrapper.className = "pozarnik-app";
     appWrapper.appendChild(printable);
     printWindow.document.body.appendChild(appWrapper);
+    const safePart = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
+    const printAddress = printObject?.address || printObject?.name || "Objekt";
+    printWindow.document.title = safePart(printAddress) + "_" + safePart(printReport?.reportNumber || "Protokol");
     printWindowRef.current = null;
 
     const cleanup = () => {
@@ -3042,7 +3045,14 @@ function App() {
         const hydrantResults = report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant"));
         const extinguisherResults = report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant")).sort((left, right) => getFloorRank(left) - getFloorRank(right) || String(left.location || "").localeCompare(String(right.location || ""), "cs"));
         const completedDate = report.completedAt ? new Date(report.completedAt) : new Date();
-        const displayReportNumber = report.reportNumber || ("POZ-" + completedDate.getFullYear() + "-DOPLNIT");
+        const allYearReports = new Map();
+        objects.forEach((entry) => [...(entry.objectInspectionReports || []), ...(entry.lastObjectInspection ? [entry.lastObjectInspection] : [])].forEach((saved) => {
+          const key = saved && (saved.id || saved.sessionId);
+          if (key) allYearReports.set(key, saved);
+        }));
+        const yearlyOrderedReports = Array.from(allYearReports.values()).filter((saved) => new Date(saved.completedAt || 0).getFullYear() === completedDate.getFullYear()).sort((left, right) => String(left.completedAt || "").localeCompare(String(right.completedAt || "")));
+        const legacyIndex = yearlyOrderedReports.findIndex((saved) => (saved.id || saved.sessionId) === (report.id || report.sessionId));
+        const displayReportNumber = report.reportNumber || ("POZ-" + completedDate.getFullYear() + "-" + String(legacyIndex >= 0 ? legacyIndex + 1 : 1).padStart(3, "0"));
         const dateLabel = Number.isNaN(completedDate.getTime()) ? "—" : completedDate.toLocaleDateString("cs-CZ");
         const timeLabel = Number.isNaN(completedDate.getTime()) ? "" : completedDate.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
         const completedDateTimeLabel = timeLabel ? `${dateLabel}, ${timeLabel}` : dateLabel;
@@ -3180,7 +3190,7 @@ function App() {
                   <td><b>Výrobce a typové označení</b></td><td><b>Výrobní č.</b></td><td><b>Rok výroby</b></td>
                   <td><b>Rok tlakové zkoušky</b></td><td><b>Zjištěné závady / dodané díly</b></td><td><b>Výsledek</b></td>
                 </tr></thead><tbody>
-                  {report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant")).map((item, index) => <tr key={item.deviceId || index}>
+                  {extinguisherResults.map((item, index) => <tr key={item.deviceId || index}>
                     <td>{index + 1}</td><td>{[item.floor, item.location].filter(Boolean).join(" · ") || "—"}</td><td>{item.type || "—"} {item.size || ""}</td>
                     <td>{item.manufacturer || "—"}</td><td>{item.serial || "—"}</td><td>{item.manufactureYear || "—"}</td>
                     <td>{item.pressureTestDate ? item.pressureTestDate.slice(0, 4) : item.periodicYear || "—"}</td><td>{[...(Array.isArray(item.faults) ? item.faults : []), item.note].filter(Boolean).join("; ") || "—"}</td>
@@ -3212,7 +3222,7 @@ function App() {
 
               <div className="pa-print-section pa-print-detail-results">
                 <h2>Detailní výsledky kontroly</h2>
-                {report.results.map((item, index) => {
+                {[...report.results].sort((left, right) => getFloorRank(left) - getFloorRank(right) || String(left.location || "").localeCompare(String(right.location || ""), "cs")).map((item, index) => {
                   const isFault = item.result === "ZÁVADA";
                   const isOk = item.result === "V POŘÁDKU";
                   return (
