@@ -458,7 +458,7 @@ function App() {
     const printable = reportElement.cloneNode(true);
     printable.style.display = "block";
     const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
-      .map((node) => node.outerHTML).join("\\n");
+      .map((node) => node.outerHTML).join("\n");
     printWindow.document.open();
     printWindow.document.write(`<!doctype html>
       <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -891,7 +891,7 @@ function App() {
       "Doporučujeme pravidelně ověřovat funkčnost a pohyblivost uzávěrů zařízení pro zásobování požární vodou.",
       "2.4 Právní a technické předpisy",
       "Požární ochranu je nutné zajišťovat v souladu zejména se zákonem č. 133/1985 Sb., o požární ochraně (§ 5), vyhláškou č. 246/2001 Sb., o požární prevenci, a příslušnými technickými normami, včetně ČSN 75 5409."
-    ].join("\\n\\n");
+    ].join("\n\n");
     const combinedComment = hasHydrants ? hydrantComment : "";
     const combinedConclusion = "";
     setObjects((current) => current.map((item) =>
@@ -3221,7 +3221,7 @@ function App() {
               </div>
 
               <div className="pa-print-comment-page">
-                <div className="pa-print-section"><h2>2. KOMENTÁŘ</h2><div className="pa-print-comment-text">{(report.comment || "Komentář nebyl doplněn.").split("\\n\\n").map((paragraph, index) => <p key={index} className={paragraph.startsWith("2.") ? "pa-print-comment-subheading" : paragraph.startsWith("Komentář ke stavu") ? "pa-print-comment-heading" : ""}>{paragraph}</p>)}</div></div>
+                <div className="pa-print-section"><h2>2. KOMENTÁŘ</h2><div className="pa-print-comment-text">{(report.comment || "Komentář nebyl doplněn.").split("\n\n").map((paragraph, index) => <p key={index} className={paragraph.startsWith("2.") ? "pa-print-comment-subheading" : paragraph.startsWith("Komentář ke stavu") ? "pa-print-comment-heading" : ""}>{paragraph}</p>)}</div></div>
                 <div className="pa-print-section"><h2>3. ZÁVĚR</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.conclusion || "Závěr nebyl doplněn."}</div></div>
               </div>
               {extinguisherResults.length > 0 && <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
