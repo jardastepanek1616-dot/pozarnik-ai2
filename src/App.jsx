@@ -63,6 +63,18 @@ function getQrUrl(deviceId) {
   return `${baseUrl}/device/${encodeURIComponent(deviceId)}`;
 }
 
+function getFloorRank(item) {
+  const value = String((item && item.floor) || '') + ' ' + String((item && item.location) || '');
+  const normalized = value.toLocaleLowerCase('cs-CZ');
+  if (/st[rř]echa|podkrov[ií]/.test(normalized)) return 10000;
+  if (/suter[eé]n|sklep|podzem/.test(normalized)) return -100;
+  if (/p[rř][ií]zem[ií]|vstup/.test(normalized)) return 0;
+  const match = normalized.match(/(-?\d+)\s*\.?\s*(patro|np|n\.p\.)/);
+  if (match) return Number(match[1]);
+  const number = normalized.match(/(-?\d+)/);
+  return number ? Number(number[1]) : 5000;
+}
+
 function getHydrantOrdinal(object, device) {
   const hydrants = (object?.devices || []).filter((item) => item.type === "HYDRANT");
   const floorRank = (item) => {
@@ -810,6 +822,19 @@ function App() {
       return;
     }
     const completedAt = new Date().toISOString();
+    const reportYear = new Date(completedAt).getFullYear();
+    const knownReports = new Map();
+    objects.forEach((entry) => {
+      [...(entry.objectInspectionReports || []), ...(entry.lastObjectInspection ? [entry.lastObjectInspection] : [])].forEach((savedReport) => {
+        const key = savedReport && (savedReport.id || savedReport.sessionId);
+        if (key) knownReports.set(key, savedReport);
+      });
+    });
+    const yearReportCount = Array.from(knownReports.values()).filter((savedReport) => {
+      const date = new Date(savedReport.completedAt || 0);
+      return !Number.isNaN(date.getTime()) && date.getFullYear() === reportYear;
+    }).length;
+    const reportNumber = 'POZ-' + reportYear + '-' + String(yearReportCount + 1).padStart(3, '0');
     const results = (object.devices || []).map((device) => {
       const historyItem = [...(device.history || [])].reverse().find(
         (entry) => entry.objectInspectionSessionId === session.id
@@ -837,7 +862,7 @@ function App() {
     });
     setObjects((current) => current.map((item) =>
       item.id === objectId
-        ? (() => { const report = { id: session.id, completedAt, deviceCount: total, sessionId: session.id, results, comment: "", conclusion: "" }; const history = Array.isArray(item.objectInspectionReports) ? item.objectInspectionReports : (item.lastObjectInspection ? [item.lastObjectInspection] : []); return { ...item, inspectionSession: null, lastObjectInspection: report, objectInspectionReports: [...history.filter((entry) => (entry.id || entry.sessionId) !== report.id), report] }; })()
+        ? (() => { const report = { id: session.id, completedAt, deviceCount: total, sessionId: session.id, reportNumber, results, comment: "", conclusion: "" }; const history = Array.isArray(item.objectInspectionReports) ? item.objectInspectionReports : (item.lastObjectInspection ? [item.lastObjectInspection] : []); return { ...item, inspectionSession: null, lastObjectInspection: report, objectInspectionReports: [...history.filter((entry) => (entry.id || entry.sessionId) !== report.id), report] }; })()
         : item
     ));
     recordActivity("Dokončena kontrola objektu", "object", objectId, object.name, { deviceCount: total });
@@ -3015,8 +3040,9 @@ function App() {
         const faultCount = report.results.filter((item) => item.result === "ZÁVADA").length;
         const missingCount = report.results.length - okCount - faultCount;
         const hydrantResults = report.results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant"));
-        const extinguisherResults = report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant"));
+        const extinguisherResults = report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant")).sort((left, right) => getFloorRank(left) - getFloorRank(right) || String(left.location || "").localeCompare(String(right.location || ""), "cs"));
         const completedDate = report.completedAt ? new Date(report.completedAt) : new Date();
+        const displayReportNumber = report.reportNumber || ("POZ-" + completedDate.getFullYear() + "-DOPLNIT");
         const dateLabel = Number.isNaN(completedDate.getTime()) ? "—" : completedDate.toLocaleDateString("cs-CZ");
         const timeLabel = Number.isNaN(completedDate.getTime()) ? "" : completedDate.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
         const completedDateTimeLabel = timeLabel ? `${dateLabel}, ${timeLabel}` : dateLabel;
@@ -3032,7 +3058,11 @@ function App() {
               .pa-print-title { margin:4px 0 0; font-size:23px; line-height:1.15; }
               .pa-print-number { text-align:right; color:#64748b; font-size:10px; }
               .pa-print-number strong { display:block; color:#172033; font-size:13px; margin-top:4px; }
-              .pa-print-section { margin-top:12px; break-inside:auto; page-break-inside:auto; }
+              .pa-print-section { margin-top:18px; break-inside:auto; page-break-inside:auto; }
+              .pa-print-comment-page .pa-print-section { margin-top:22px; }
+              .pa-print-comment-page .pa-print-section > div { line-height:1.7 !important; }
+              .pa-print-stats { margin-top:10px; margin-bottom:8px; }
+              .pa-print-register td { padding:8px 7px; }
               .pa-print-section > h2 { break-after:avoid-page; page-break-after:avoid; }
               .pa-print-detail-results { break-inside:auto !important; page-break-inside:auto !important; }
               .pa-print-device { break-inside:avoid; page-break-inside:avoid; }
@@ -3097,7 +3127,7 @@ function App() {
                   <div className="pa-print-eyebrow">ZÁKLADNÍ ÚDAJE</div>
                   <h1 className="pa-print-title">Zpráva o kontrole provozuschopnosti</h1>
                 </div>
-                <div className="pa-print-number">ČÍSLO ZPRÁVY<strong>{report.sessionId || "—"}</strong></div>
+                <div className="pa-print-number">ČÍSLO ZPRÁVY<strong>{displayReportNumber}</strong></div>
               </div>
 
               <div className="pa-print-section">
@@ -3157,7 +3187,7 @@ function App() {
                     <td>{item.result || "—"}</td>
                   </tr>)}
                 </tbody></table>
-                <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
+                <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {displayReportNumber}</div>
               </div>}
 
               {hydrantResults.length > 0 && <div className="pa-print-section pa-print-appendix">
@@ -3205,7 +3235,7 @@ function App() {
                 <div className="pa-print-signature">Podpis a jméno technika<br/><br/>{technician}</div>
                 <div className="pa-print-signature">Podpis zástupce zákazníka / správce</div>
               </div>
-              <div className="pa-print-foot"><span>H.P.M. Servis s.r.o.</span><span>Číslo zprávy {report.sessionId || "—"}</span></div>
+              <div className="pa-print-foot"><span>H.P.M. Servis s.r.o.</span><span>Číslo zprávy {displayReportNumber}</span></div>
             </div>
           </section>
         );
