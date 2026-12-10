@@ -877,9 +877,21 @@ function App() {
         checkedAt: historyItem?.date || completedAt.slice(0, 10),
       };
     });
+    const hydrantResults = results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant"));
+    const hasHydrants = hydrantResults.length > 0;
+    const allHydrantsOk = hasHydrants && hydrantResults.every((item) => String(item.result || "").toLocaleUpperCase("cs-CZ").includes("V POŘÁDKU"));
+    const hydrantComment = [
+      "Za účelem omezení případných škod způsobených vodou při zásahu se doporučuje posoudit vhodnost stávajících proudnic. Výměna za moderní proudnice s hliníkovými spojkami a kulovým uzávěrem může umožnit rychlé uzavření proudu vody a jeho bezpečné nasměrování až po zamíření na místo požáru.",
+      "Hydrantové skříně a jejich bezprostřední okolí musí zůstat volně přístupné. Z hydrantů a jejich okolí je třeba odstranit rostliny, provázky, cedule a další předměty, které nesouvisejí s jejich provozem nebo mohou komplikovat přístup ke skříni a použití hydrantu.",
+      "Doporučuje se pravidelně ověřovat funkčnost a pohyblivost uzávěrů zařízení pro zásobování požární vodou. Podkladový text uvádí přezkoušení nejméně třikrát ročně dle ČSN 75 5409; konkrétní požadovanou četnost je vhodné ověřit podle aktuálně platných technických požadavků.",
+      "Doporučuje se průběžně dokumentovat stav objektu a evidovat případné závady či nedostatky včetně návrhu nápravných opatření. Při zajišťování požární ochrany je nutné dodržovat příslušné povinnosti podle zákona č. 133/1985 Sb. a prováděcí vyhlášky č. 246/2001 Sb., zejména zajistit řádné označení prostředků požární ochrany a volný přístup k nim."
+    ].join("\\n\\n");
+    const hydrantConclusion = allHydrantsOk
+      ? "Při provedené kontrole byly kontrolované požární hydranty vyhodnoceny jako provozuschopné. V rámci zaznamenaných kontrolních úkonů nebyly zjištěny závady, které by bránily jejich běžnému použití. Hydrantové skříně, uzávěry a další kontrolované části odpovídají výsledkům uvedeným v této zprávě. Zařízení je nutné udržovat přístupná a dodržovat stanovené termíny dalších kontrol a zkoušek."
+      : "Při kontrole byly u některých požárních hydrantů zaznamenány závady, upozornění nebo neúplné výsledky. Jejich konkrétní popis je uveden u jednotlivých zařízení v této zprávě. Zjištěné nedostatky je nutné odstranit a následně ověřit provozuschopnost dotčených zařízení.";
     setObjects((current) => current.map((item) =>
       item.id === objectId
-        ? (() => { const report = { id: session.id, completedAt, deviceCount: total, sessionId: session.id, reportNumber, results, comment: "", conclusion: "" }; const history = Array.isArray(item.objectInspectionReports) ? item.objectInspectionReports : (item.lastObjectInspection ? [item.lastObjectInspection] : []); return { ...item, inspectionSession: null, lastObjectInspection: report, objectInspectionReports: [...history.filter((entry) => (entry.id || entry.sessionId) !== report.id), report] }; })()
+        ? (() => { const report = { id: session.id, completedAt, deviceCount: total, sessionId: session.id, reportNumber, results, comment: hasHydrants ? hydrantComment : "", conclusion: hasHydrants ? hydrantConclusion : "" }; const history = Array.isArray(item.objectInspectionReports) ? item.objectInspectionReports : (item.lastObjectInspection ? [item.lastObjectInspection] : []); return { ...item, inspectionSession: null, lastObjectInspection: report, objectInspectionReports: [...history.filter((entry) => (entry.id || entry.sessionId) !== report.id), report] }; })()
         : item
     ));
     recordActivity("Dokončena kontrola objektu", "object", objectId, object.name, { deviceCount: total });
