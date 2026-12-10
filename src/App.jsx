@@ -3099,7 +3099,7 @@ function App() {
             <style>{`
               .pa-print-report { color:#172033; font-family:Arial,Helvetica,sans-serif; }
               .pa-print-top { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:0 0 17px; border-bottom:4px solid #dc2626; }
-              .pa-print-basic-start { page-break-before:always !important; break-before:page !important; page-break-inside:auto !important; break-inside:auto !important; }
+              .pa-print-basic-start { page-break-before:auto !important; break-before:auto !important; page-break-inside:auto !important; break-inside:auto !important; }
               .pa-print-basic-start .pa-print-top { page-break-before:auto !important; break-before:auto !important; page-break-after:avoid !important; break-after:avoid !important; }
               .pa-print-brand { display:flex; align-items:center; gap:11px; }
               .pa-print-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:11px; background:#dc2626; color:#fff; font-size:25px; }
