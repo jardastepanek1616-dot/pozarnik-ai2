@@ -443,7 +443,10 @@ function App() {
         @media print{body{padding:0}}
       </style></head><body></body></html>`);
     printWindow.document.close();
-    printWindow.document.body.appendChild(printable);
+    const appWrapper = printWindow.document.createElement("div");
+    appWrapper.className = "pozarnik-app";
+    appWrapper.appendChild(printable);
+    printWindow.document.body.appendChild(appWrapper);
     printWindowRef.current = null;
 
     const cleanup = () => {
