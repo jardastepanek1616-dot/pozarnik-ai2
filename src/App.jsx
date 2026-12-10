@@ -2220,7 +2220,7 @@ function App() {
         >
           <div style={{ flex: "0 1 340px", minWidth: 0 }}>
             <img
-              src="/pozarnik-web-logo.png?v=6"
+              src="/pozarnik-web-logo-deploy.png?v=1"
               alt="Požárník"
               style={{ display: "block", width: "min(100%, 340px)", height: "auto", maxHeight: 116, objectFit: "contain", objectPosition: "left center" }}
             />
