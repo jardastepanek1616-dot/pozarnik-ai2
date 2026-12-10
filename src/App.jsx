@@ -444,7 +444,6 @@ function App() {
     }
 
     const printable = reportElement.cloneNode(true);
-    printable.classList.add("pozarnik-app");
     printable.style.display = "block";
     const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
       .map((node) => node.outerHTML).join("\\n");
