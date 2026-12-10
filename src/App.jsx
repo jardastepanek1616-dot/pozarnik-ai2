@@ -871,7 +871,10 @@ function App() {
         manufactureYear: device.manufactureYear || "",
         periodicYear: device.periodicYear || device.lastPeriodicYear || "",
         result: historyItem?.result || "VÝSLEDEK CHYBÍ",
-        faults: historyItem?.faults || [],
+        faults: Array.from(new Set([
+          ...(Array.isArray(historyItem?.faults) ? historyItem.faults : []),
+          ...(Array.isArray(device.activeFaults) ? device.activeFaults : [])
+        ].map((fault) => typeof fault === "string" ? fault : (fault?.label || fault?.name || fault?.code || String(fault))).filter(Boolean))),
         note: historyItem?.note || "",
         photo: historyItem?.includePhotoInReport ? (historyItem.photo || null) : null,
         checkedAt: historyItem?.date || completedAt.slice(0, 10),
@@ -879,7 +882,17 @@ function App() {
     });
     const hydrantResults = results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant"));
     const hasHydrants = hydrantResults.length > 0;
-    const allHydrantsOk = hasHydrants && hydrantResults.every((item) => String(item.result || "").toLocaleUpperCase("cs-CZ").includes("V POŘÁDKU"));
+    const isResultOk = (item) => String(item.result || "").toLocaleUpperCase("cs-CZ").includes("V POŘÁDKU") && !(item.faults || []).length;
+    const allHydrantsOk = hasHydrants && hydrantResults.every(isResultOk);
+    const hydrantFindings = hydrantResults.filter((item) => !isResultOk(item));
+    const formatFinding = (item) => {
+      const identifier = item.identifier && item.identifier !== "—" ? item.identifier : item.deviceId;
+      const reasons = [
+        ...(item.faults || []),
+        ...(item.note ? [item.note] : [])
+      ].filter(Boolean);
+      return `Hydrant č. ${identifier}: ${reasons.length ? reasons.join("; ") : (item.result || "Výsledek kontroly není v pořádku.")}`;
+    };
     const hydrantComment = [
       "Komentář ke stavu požárních hydrantů",
       "2.1 Doporučení k vybavení hydrantů",
@@ -899,7 +912,16 @@ function App() {
       : "U některých kontrolovaných požárních hydrantů byly zaznamenány závady, upozornění nebo neúplné výsledky. Konkrétní zjištění jsou uvedena u jednotlivých zařízení v této zprávě. Zjištěné nedostatky je třeba odstranit a následně ověřit provozuschopnost dotčených zařízení.";
     const extinguisherResults = results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant"));
     const hasExtinguishers = extinguisherResults.length > 0;
-    const allExtinguishersOk = hasExtinguishers && extinguisherResults.every((item) => String(item.result || "").toLocaleUpperCase("cs-CZ").includes("V POŘÁDKU"));
+    const allExtinguishersOk = hasExtinguishers && extinguisherResults.every(isResultOk);
+    const extinguisherFindings = extinguisherResults.filter((item) => !isResultOk(item));
+    const formatExtinguisherFinding = (item) => {
+      const identifier = item.identifier && item.identifier !== "—" ? item.identifier : item.deviceId;
+      const reasons = [
+        ...(item.faults || []),
+        ...(item.note ? [item.note] : [])
+      ].filter(Boolean);
+      return `Hasicí přístroj ${identifier}: ${reasons.length ? reasons.join("; ") : (item.result || "Výsledek kontroly není v pořádku.")}`;
+    };
     const extinguisherComment = [
       "Kontrola hasicích přístrojů se provádí v rozsahu stanoveném právními předpisy, normativními požadavky a průvodní dokumentací výrobce. Provozuschopnost se dokládá příslušným dokladem o kontrole, kontrolním štítkem a plombou spouštěcí armatury.",
       "Provozovatel musí zajistit, aby hasicí přístroje byly umístěny na určených a přístupných místech, byly viditelně označeny a nebyl omezen přístup k jejich použití. Zjištěné nedostatky v umístění, označení, přístupnosti nebo technickém stavu je třeba odstranit.",
@@ -909,7 +931,18 @@ function App() {
     const extinguisherConclusion = allExtinguishersOk
       ? "Na základě provedené kontroly byly kontrolované hasicí přístroje vyhodnoceny jako provozuschopné. U kontrolovaných kusů nebyly podle zaznamenaných výsledků zjištěny nedostatky, které by bránily jejich použití. Provozuschopnost je doložena příslušnými záznamy o kontrole; další kontroly, údržbu a periodické zkoušky je nutné provádět ve stanovených lhůtách."
       : "U některých kontrolovaných hasicích přístrojů byly zaznamenány závady, upozornění nebo neúplné výsledky. Konkrétní zjištění a stav jednotlivých přístrojů jsou uvedeny v této zprávě. U přístrojů se závadou je nutné zajistit odpovídající nápravu, případně servis nebo výměnu, a následně ověřit jejich provozuschopnost.";
-    const combinedComment = [hasHydrants ? hydrantComment : "", hasExtinguishers ? extinguisherComment : ""].filter(Boolean).join("\n\n");
+    const hydrantFindingsText = hydrantFindings.length
+      ? ["Zjištěné závady a nedostatky u hydrantů:", ...hydrantFindings.map(formatFinding)].join("\n\n")
+      : "";
+    const extinguisherFindingsText = extinguisherFindings.length
+      ? ["Zjištěné závady a nedostatky u hasicích přístrojů:", ...extinguisherFindings.map(formatExtinguisherFinding)].join("\n\n")
+      : "";
+    const combinedComment = [
+      hasHydrants ? hydrantComment : "",
+      hasExtinguishers ? extinguisherComment : "",
+      hydrantFindingsText,
+      extinguisherFindingsText
+    ].filter(Boolean).join("\n\n");
     const combinedConclusion = [
       hasHydrants ? hydrantConclusion : "",
       hasExtinguishers ? extinguisherConclusion : ""
