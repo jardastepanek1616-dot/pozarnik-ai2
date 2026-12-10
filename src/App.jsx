@@ -881,10 +881,18 @@ function App() {
     const hasHydrants = hydrantResults.length > 0;
     const allHydrantsOk = hasHydrants && hydrantResults.every((item) => String(item.result || "").toLocaleUpperCase("cs-CZ").includes("V POŘÁDKU"));
     const hydrantComment = [
-      "Za účelem omezení případných škod způsobených vodou při zásahu se doporučuje posoudit vhodnost stávajících proudnic. Výměna za moderní proudnice s hliníkovými spojkami a kulovým uzávěrem může umožnit rychlé uzavření proudu vody a jeho bezpečné nasměrování až po zamíření na místo požáru.",
-      "Hydrantové skříně a jejich bezprostřední okolí musí zůstat volně přístupné. Z hydrantů a jejich okolí je třeba odstranit rostliny, provázky, cedule a další předměty, které nesouvisejí s jejich provozem nebo mohou komplikovat přístup ke skříni a použití hydrantu.",
-      "Doporučuje se pravidelně ověřovat funkčnost a pohyblivost uzávěrů zařízení pro zásobování požární vodou. Podkladový text uvádí přezkoušení nejméně třikrát ročně dle ČSN 75 5409; konkrétní požadovanou četnost je vhodné ověřit podle aktuálně platných technických požadavků.",
-      "Doporučuje se průběžně dokumentovat stav objektu a evidovat případné závady či nedostatky včetně návrhu nápravných opatření. Při zajišťování požární ochrany je nutné dodržovat příslušné povinnosti podle zákona č. 133/1985 Sb. a prováděcí vyhlášky č. 246/2001 Sb., zejména zajistit řádné označení prostředků požární ochrany a volný přístup k nim."
+      "Komentář ke stavu požárních hydrantů",
+      "2.1 Doporučení k vybavení hydrantů",
+      "Za účelem minimalizace rozsahu případných škod způsobených vodou při zásahu se doporučuje posoudit vhodnost stávajících proudnic. Doporučujeme zvážit jejich výměnu za moderní proudnice s hliníkovými spojkami a kulovým uzávěrem. Toto řešení umožňuje rychlé uzavření proudu vody a jeho bezpečné nasměrování při zásahu.",
+      "2.2 Přístupnost hydrantových zařízení",
+      "U některých hydrantů se mohou vyskytovat rostliny, provázky, cedule nebo jiné předměty, které nesouvisejí s jejich provozem. Tyto předměty je nutné odstranit, aby byl zajištěn volný přístup k hydrantové skříni a nebyl komplikován případný zásah.",
+      "2.3 Kontrola funkčnosti a údržba",
+      "Doporučuje se pravidelně ověřovat funkčnost a pohyblivost uzávěrů zařízení pro zásobování požární vodou.",
+      "2.4 Právní a technické předpisy",
+      "Při zajišťování požární ochrany je třeba respektovat zejména:",
+      "Zákon č. 133/1985 Sb., o požární ochraně, zejména § 5.",
+      "Vyhlášku č. 246/2001 Sb., o požární prevenci.",
+      "Příslušné technické požadavky a normy, včetně ČSN 75 5409."
     ].join("\n\n");
     const hydrantConclusion = allHydrantsOk
       ? "Při provedené kontrole byly kontrolované požární hydranty vyhodnoceny jako provozuschopné. V rámci zaznamenaných kontrolních úkonů nebyly zjištěny závady, které by bránily jejich použití. Zařízení je nutné udržovat přístupná a dodržovat stanovené termíny dalších kontrol a údržby."
