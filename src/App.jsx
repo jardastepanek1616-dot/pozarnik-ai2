@@ -3108,8 +3108,10 @@ function App() {
               .pa-print-number { text-align:right; color:#64748b; font-size:10px; }
               .pa-print-number strong { display:block; color:#172033; font-size:13px; margin-top:4px; }
               .pa-print-section { margin-top:18px; break-inside:auto; page-break-inside:auto; }
-              .pa-print-comment-page .pa-print-section { margin-top:16px; }
-              .pa-print-comment-text { color:#172033; font-size:10px; line-height:1.42; }
+              .pa-print-comment-page { page-break-before:always !important; break-before:page !important; page-break-inside:avoid !important; break-inside:avoid !important; }
+              .pa-print-comment-page .pa-print-section { margin-top:12px; }
+              .pa-print-comment-page .pa-print-section:first-child { margin-top:0; }
+              .pa-print-comment-text { color:#172033; font-size:9.5px; line-height:1.35; }
               .pa-print-comment-text p { margin:0 0 7px; }
               .pa-print-comment-text .pa-print-comment-heading { margin:0 0 10px; font-size:11px; font-weight:700; color:#172033; }
               .pa-print-comment-text .pa-print-comment-subheading { margin:8px 0 3px; font-size:10px; font-weight:700; color:#111827; }
