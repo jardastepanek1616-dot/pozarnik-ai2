@@ -3001,6 +3001,7 @@ function App() {
         const completedDate = report.completedAt ? new Date(report.completedAt) : new Date();
         const dateLabel = Number.isNaN(completedDate.getTime()) ? "—" : completedDate.toLocaleDateString("cs-CZ");
         const timeLabel = Number.isNaN(completedDate.getTime()) ? "" : completedDate.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+        const completedDateTimeLabel = timeLabel ? `${dateLabel}, ${timeLabel}` : dateLabel;
         const technician = "Jaroslav Štěpánek";
         return (
           <section className="print-report" style={{ display: "none", background: "#fff", color: "#172033", fontFamily: "Arial, Helvetica, sans-serif", fontSize: 11 }}>
@@ -3013,7 +3014,7 @@ function App() {
               .pa-print-title { margin:4px 0 0; font-size:23px; line-height:1.15; }
               .pa-print-number { text-align:right; color:#64748b; font-size:10px; }
               .pa-print-number strong { display:block; color:#172033; font-size:13px; margin-top:4px; }
-              .pa-print-section { margin-top:19px; }
+              .pa-print-section { margin-top:12px; break-inside:avoid-page; page-break-inside:avoid; }
               .pa-print-section h2 { margin:0 0 8px; color:#172033; font-size:13px; letter-spacing:.2px; }
               .pa-print-meta { width:100%; border-collapse:collapse; font-size:10px; }
               .pa-print-meta td { padding:6px 8px; border:1px solid #dbe1e9; }
@@ -3021,13 +3022,15 @@ function App() {
               .pa-print-register { table-layout:fixed; width:100%; font-size:9px; }
               .pa-print-register td { padding:6px 6px; vertical-align:top; overflow-wrap:anywhere; word-break:normal; line-height:1.35; }
               .pa-print-register td:first-child { width:auto; }
-              .pa-print-appendix { page: appendix; margin-top:22px; }
+              .pa-print-appendix { page: appendix; margin-top:12px; page-break-before:auto; break-before:auto; }
               @page appendix { size:A4 landscape; margin:12mm; }
               .pa-print-appendix h2 { margin:0 0 12px; line-height:1.3; }
               .pa-print-register thead { display:table-header-group; }
-              .pa-print-register tr { break-inside:avoid; }
+              .pa-print-register, .pa-print-appendix { page-break-inside:avoid; break-inside:avoid-page; }
+              .pa-print-register tr { page-break-inside:avoid; break-inside:avoid; }
               @media print {
-                .pa-print-appendix { page-break-before:auto; break-before:auto; margin-top:16px; }
+                .pa-print-appendix { page-break-before:auto; break-before:auto; margin-top:10px; }
+                .pa-print-appendix table { page-break-inside:avoid; break-inside:avoid-page; }
                 .pa-print-appendix h2 { page-break-after:avoid; break-after:avoid-page; margin-bottom:7px; }
                 .pa-print-appendix table { page-break-before:avoid; break-before:avoid-page; }
                 .pa-print-register { font-size:7.5px; }
@@ -3055,7 +3058,7 @@ function App() {
                 <div className="pa-print-cover-kicker">ZPRÁVA</div>
                 <h1>O kontrole provozuschopnosti zařízení pro zásobování požární vodou a hasicích přístrojů</h1>
                 <div className="pa-print-cover-object">Objekt {reportObject.objectNumber || reportObject.code || "—"}<strong>{reportObject.name || "—"}</strong>{reportObject.address || ""}</div>
-                <div className="pa-print-cover-date">{dateLabel}</div>
+                <div className="pa-print-cover-date">{completedDateTimeLabel}</div>
 
               </section>
               <section className="pa-print-page"><h1 className="pa-print-title-large">OBSAH</h1>
@@ -3078,7 +3081,7 @@ function App() {
                   <tr><td>Zdroj zásobování vodou:</td><td>{report.waterSupplySource || "Neuvedeno"}</td></tr>
                   <tr><td>Suchovod:</td><td>{report.dryRiser || "Neuvedeno"}</td></tr>
                   <tr><td>Vnější odběrné místo:</td><td>{report.externalWaterPoint || "Neuvedeno"}</td></tr>
-                  <tr><td>Termín provedení kontroly:</td><td>{report.inspectionPeriod || dateLabel}</td></tr>
+                  <tr><td>Termín provedení kontroly:</td><td>{report.inspectionPeriod || completedDateTimeLabel}</td></tr>
                   <tr><td>Termín příští kontroly:</td><td>{report.nextInspection || "Doplnit"}</td></tr>
                 </tbody></table>
               </div>
@@ -6426,7 +6429,7 @@ function ReportsScreen({ objects, onSaveReport, onPrintReport, onDeleteReport })
         <label>Zdroj zásobování vodou</label><input value={editing.draft.waterSupplySource} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, waterSupplySource: e.target.value } }))} />
         <label>Suchovod</label><input value={editing.draft.dryRiser} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, dryRiser: e.target.value } }))} />
         <label>Vnější odběrné místo</label><input value={editing.draft.externalWaterPoint} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, externalWaterPoint: e.target.value } }))} />
-        <label>Termín provedení kontroly</label><input value={editing.draft.inspectionPeriod} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, inspectionPeriod: e.target.value } }))} placeholder="Např. 04/2026" />
+        <label>Termín provedení kontroly</label><input value={editing.draft.inspectionPeriod} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, inspectionPeriod: e.target.value } }))} placeholder="Např. 10. 12. 2026, 16:15" />
         <label>Termín příští kontroly</label><input value={editing.draft.nextInspection} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, nextInspection: e.target.value } }))} placeholder="Např. 04/2027" />
         <label>Komentář technika</label>
         <textarea value={editing.draft.comment} onChange={(e) => setEditing((current) => ({ ...current, draft: { ...current.draft, comment: e.target.value } }))} placeholder="Popiš průběh kontroly, stav zařízení, zjištění a doporučení…" />
