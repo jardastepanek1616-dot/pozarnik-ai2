@@ -3095,7 +3095,7 @@ function App() {
               .pa-print-report { color:#172033; font-family:Arial,Helvetica,sans-serif; }
               .pa-print-top { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:0 0 17px; border-bottom:4px solid #dc2626; }
               .pa-print-basic-start { page-break-before:always !important; break-before:page !important; page-break-inside:auto !important; break-inside:auto !important; }
-              .pa-print-top { page-break-before:auto !important; break-before:auto !important; }
+              .pa-print-basic-start .pa-print-top { page-break-before:auto !important; break-before:auto !important; page-break-after:avoid !important; break-after:avoid !important; }
               .pa-print-brand { display:flex; align-items:center; gap:11px; }
               .pa-print-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:11px; background:#dc2626; color:#fff; font-size:25px; }
               .pa-print-eyebrow { color:#dc2626; font-size:9px; font-weight:800; letter-spacing:2px; }
@@ -3128,7 +3128,6 @@ function App() {
               .pa-print-register tr { page-break-inside:avoid; break-inside:avoid; }
               @media print {
                 .pozarnik-app .pa-print-toc-page { page-break-after:always !important; break-after:page !important; }
-                .pozarnik-app .pa-print-top { page-break-before:always !important; break-before:page !important; }
                 .pa-print-appendix { page-break-before:auto; break-before:auto; margin-top:10px; }
                 .pa-print-appendix table { page-break-inside:avoid; break-inside:avoid-page; }
                 .pa-print-appendix h2 { page-break-after:avoid; break-after:avoid-page; margin-bottom:7px; }
@@ -3167,8 +3166,7 @@ function App() {
               <section className="pa-print-page pa-print-toc-page" style={{ pageBreakAfter: "always", breakAfter: "page" }}><h1 className="pa-print-title-large">OBSAH</h1>
                 <ol className="pa-print-toc"><li><span>1. Základní údaje</span><b>3</b></li>{hydrantResults.length > 0 && <li><span>1.1 Osazení požárních hydrantů</span><b>3</b></li>}{extinguisherResults.length > 0 && <li><span>1.2 Osazení hasicích přístrojů</span><b>3</b></li>}<li><span>2. Komentář</span><b>4</b></li><li><span>3. Závěr</span><b>4</b></li>{extinguisherResults.length > 0 && <li><span>4. Doklad o kontrole hasicích přístrojů</span><b>5</b></li>}{hydrantResults.length > 0 && <li><span>5. Doklad o kontrole požárních hydrantů</span><b>6</b></li>}</ol>
               </section>
-              <div aria-hidden="true" style={{ display: "block", height: 0, margin: 0, padding: 0, border: 0, pageBreakBefore: "always", breakBefore: "page" }}></div>
-              <div className="pa-print-basic-start" style={{ display: "block" }}>
+              <section className="pa-print-page pa-print-basic-start">
               <div className="pa-print-top">
                 <div>
                   <div className="pa-print-eyebrow">ZÁKLADNÍ ÚDAJE</div>
@@ -3190,7 +3188,7 @@ function App() {
                   <tr><td>Termín příští kontroly:</td><td>{report.nextInspection || "Doplnit"}</td></tr>
                 </tbody></table>
               </div>
-              </div>
+              </section>
               {hydrantResults.length > 0 && <div className="pa-print-section"><h2>1.1 OSAZENÍ POŽÁRNÍCH HYDRANTŮ</h2>
                 <table className="pa-print-meta"><thead><tr><td><b>Typ hydrantu</b></td><td><b>Množství</b></td></tr></thead><tbody>
                   {["D25","C52"].map((kind) => <tr key={kind}><td>{kind}</td><td>{hydrantResults.filter((item) => String(item.hydrantType || "").toUpperCase().includes(kind)).length}</td></tr>)}
