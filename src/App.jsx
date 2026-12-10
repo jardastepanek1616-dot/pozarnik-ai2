@@ -468,9 +468,23 @@ function App() {
         body{padding:12mm;font-family:Arial,Helvetica,sans-serif}
         .print-report{display:block!important}
         @page{size:A4;margin:12mm}
-        @media print{body{padding:0}}
+        .pa-print-toolbar{position:sticky;top:0;z-index:9999;display:flex;justify-content:center;gap:10px;padding:12px;background:#172033;color:#fff;font:600 14px Arial,sans-serif}
+        .pa-print-toolbar button{border:0;border-radius:9px;padding:11px 18px;background:#dc2626;color:#fff;font-weight:700;font-size:14px}
+        .pa-print-toolbar span{align-self:center;font-size:12px;font-weight:400;opacity:.85}
+        @media print{body{padding:0}.pa-print-toolbar{display:none!important}}
       </style></head><body></body></html>`);
     printWindow.document.close();
+    const toolbar = printWindow.document.createElement("div");
+    toolbar.className = "pa-print-toolbar";
+    const printButton = printWindow.document.createElement("button");
+    printButton.type = "button";
+    printButton.textContent = "Tisknout / Uložit jako PDF";
+    printButton.addEventListener("click", () => { printWindow.focus(); printWindow.print(); });
+    const toolbarHint = printWindow.document.createElement("span");
+    toolbarHint.textContent = "Pokud se tisk neotevře automaticky, klepněte na tlačítko.";
+    toolbar.appendChild(printButton);
+    toolbar.appendChild(toolbarHint);
+    printWindow.document.body.appendChild(toolbar);
     const appWrapper = printWindow.document.createElement("div");
     appWrapper.className = "pozarnik-app";
     appWrapper.appendChild(printable);
