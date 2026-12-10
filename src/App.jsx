@@ -800,7 +800,7 @@ function App() {
       );
       return {
         deviceId: device.id,
-        identifier: getDeviceIdentifier(device),
+        identifier: device.type === "HYDRANT" ? (device.number || device.hydrantNumber || getDeviceIdentifier(device)) : getDeviceIdentifier(device),
         type: device.type === "HYDRANT" ? "Hydrant" : getTypeName(device.type),
         manufacturer: device.manufacturer || "",
         size: device.size || device.weight || "",
@@ -3115,9 +3115,9 @@ function App() {
                   <td><b>Rok tlakové zkoušky</b></td><td><b>Zjištěné závady / dodané díly</b></td><td><b>Výsledek</b></td>
                 </tr></thead><tbody>
                   {report.results.filter((item) => !String(item.type || "").toLowerCase().includes("hydrant")).map((item, index) => <tr key={item.deviceId || index}>
-                    <td>{index + 1}</td><td>{item.location || "—"}</td><td>{item.type || "—"} {item.size || ""}</td>
+                    <td>{index + 1}</td><td>{[item.floor, item.location].filter(Boolean).join(" · ") || "—"}</td><td>{item.type || "—"} {item.size || ""}</td>
                     <td>{item.manufacturer || "—"}</td><td>{item.serial || "—"}</td><td>{item.manufactureYear || "—"}</td>
-                    <td>{item.periodicYear || "—"}</td><td>{[...(Array.isArray(item.faults) ? item.faults : []), item.note].filter(Boolean).join("; ") || "—"}</td>
+                    <td>{item.pressureTestDate ? item.pressureTestDate.slice(0, 4) : item.periodicYear || "—"}</td><td>{[...(Array.isArray(item.faults) ? item.faults : []), item.note].filter(Boolean).join("; ") || "—"}</td>
                     <td>{item.result || "—"}</td>
                   </tr>)}
                 </tbody></table>
@@ -3135,8 +3135,8 @@ function App() {
                     <td>{index + 1}</td><td>{item.identifier || "—"}</td>
                     <td>{[item.floor, item.location].filter(Boolean).join(" · ") || "—"}</td>
                     <td>{item.hydrantType || item.size || "—"}</td>
-                    <td>{item.pressureTestDate ? new Date(item.pressureTestDate + "T12:00:00").toLocaleDateString("cs-CZ") : "—"}</td>
-                    <td>{item.pressureTestValidUntil ? new Date(item.pressureTestValidUntil + "T12:00:00").toLocaleDateString("cs-CZ") : "—"}</td>
+                    <td>{item.pressureTestDate ? item.pressureTestDate.slice(0, 4) : "—"}</td>
+                    <td>{item.pressureTestValidUntil ? item.pressureTestValidUntil.slice(0, 4) : "—"}</td>
                     <td>{[...(Array.isArray(item.faults) ? item.faults : []), item.note].filter(Boolean).join("; ") || "—"}</td>
                     <td>{item.result || "—"}</td>
                   </tr>)}
