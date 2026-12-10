@@ -885,7 +885,7 @@ function App() {
       "Hydrantové skříně a jejich bezprostřední okolí musí zůstat volně přístupné. Z hydrantů a jejich okolí je třeba odstranit rostliny, provázky, cedule a další předměty, které nesouvisejí s jejich provozem nebo mohou komplikovat přístup ke skříni a použití hydrantu.",
       "Doporučuje se pravidelně ověřovat funkčnost a pohyblivost uzávěrů zařízení pro zásobování požární vodou. Podkladový text uvádí přezkoušení nejméně třikrát ročně dle ČSN 75 5409; konkrétní požadovanou četnost je vhodné ověřit podle aktuálně platných technických požadavků.",
       "Doporučuje se průběžně dokumentovat stav objektu a evidovat případné závady či nedostatky včetně návrhu nápravných opatření. Při zajišťování požární ochrany je nutné dodržovat příslušné povinnosti podle zákona č. 133/1985 Sb. a prováděcí vyhlášky č. 246/2001 Sb., zejména zajistit řádné označení prostředků požární ochrany a volný přístup k nim."
-    ].join("\\n\\n");
+    ].join("\n\n");
     const hydrantConclusion = allHydrantsOk
       ? "Při provedené kontrole byly kontrolované požární hydranty vyhodnoceny jako provozuschopné. V rámci zaznamenaných kontrolních úkonů nebyly zjištěny závady, které by bránily jejich použití. Zařízení je nutné udržovat přístupná a dodržovat stanovené termíny dalších kontrol a údržby."
       : "U některých kontrolovaných požárních hydrantů byly zaznamenány závady, upozornění nebo neúplné výsledky. Konkrétní zjištění jsou uvedena u jednotlivých zařízení v této zprávě. Zjištěné nedostatky je třeba odstranit a následně ověřit provozuschopnost dotčených zařízení.";
