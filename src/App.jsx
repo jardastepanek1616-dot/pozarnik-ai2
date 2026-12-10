@@ -3072,6 +3072,9 @@ function App() {
               .pa-print-comment-page .pa-print-section { margin-top:22px; }
               .pa-print-comment-page .pa-print-section > div { line-height:1.7 !important; }
               .pa-print-stats { margin-top:10px; margin-bottom:8px; }
+              .pa-print-summary { break-inside:avoid !important; page-break-inside:avoid !important; }
+              .pa-print-summary > h2 { break-after:avoid !important; page-break-after:avoid !important; }
+              .pa-print-summary .pa-print-stats, .pa-print-summary .pa-print-stat { break-inside:avoid !important; page-break-inside:avoid !important; }
               .pa-print-register td { padding:8px 7px; }
               .pa-print-section > h2 { break-after:avoid-page; page-break-after:avoid; }
               .pa-print-detail-results { break-inside:auto !important; page-break-inside:auto !important; }
@@ -3170,7 +3173,7 @@ function App() {
                   <tr><td><b>Celkem hasicích přístrojů</b></td><td><b>{extinguisherResults.length}</b></td></tr>
                 </tbody></table>
               </div>}
-              <div className="pa-print-section">
+              <div className="pa-print-section pa-print-summary">
                 <h2>Souhrn výsledků</h2>
                 <div className="pa-print-stats">
                   <div className="pa-print-stat"><span>Celkem zařízení</span><strong>{report.deviceCount ?? report.results.length}</strong></div>
@@ -3217,7 +3220,7 @@ function App() {
                     <td>{item.result || "—"}</td>
                   </tr>)}
                 </tbody></table>
-                <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
+                <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {displayReportNumber}</div>
               </div>}
 
               <div className="pa-print-section pa-print-detail-results">
