@@ -3057,11 +3057,19 @@ function App() {
         const timeLabel = Number.isNaN(completedDate.getTime()) ? "" : completedDate.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
         const completedDateTimeLabel = timeLabel ? `${dateLabel}, ${timeLabel}` : dateLabel;
         const technician = "Jaroslav Štěpánek";
+        const reportScopeTitle = extinguisherResults.length > 0 && hydrantResults.length > 0
+          ? "zařízení pro zásobování požární vodou a hasicích přístrojů"
+          : hydrantResults.length > 0
+            ? "požárních hydrantů"
+            : "hasicích přístrojů";
+        const reportTitle = `O kontrole provozuschopnosti ${reportScopeTitle}`;
         return (
           <section className="print-report" style={{ display: "none", background: "#fff", color: "#172033", fontFamily: "Arial, Helvetica, sans-serif", fontSize: 11 }}>
             <style>{`
               .pa-print-report { color:#172033; font-family:Arial,Helvetica,sans-serif; }
               .pa-print-top { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:0 0 17px; border-bottom:4px solid #dc2626; }
+              .pa-print-basic-start { page-break-before:always !important; break-before:page !important; page-break-inside:auto !important; break-inside:auto !important; }
+              .pa-print-top { page-break-before:auto !important; break-before:auto !important; }
               .pa-print-brand { display:flex; align-items:center; gap:11px; }
               .pa-print-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:11px; background:#dc2626; color:#fff; font-size:25px; }
               .pa-print-eyebrow { color:#dc2626; font-size:9px; font-weight:800; letter-spacing:2px; }
@@ -3125,7 +3133,7 @@ function App() {
               <section className="pa-print-cover">
                 <div className="pa-print-cover-rule"></div>
                 <div className="pa-print-cover-kicker">ZPRÁVA</div>
-                <h1>O kontrole provozuschopnosti zařízení pro zásobování požární vodou a hasicích přístrojů</h1>
+                <h1>{reportTitle}</h1>
                 <div className="pa-print-cover-object"><strong>{reportObject.name || "—"}</strong>{reportObject.address || ""}</div>
                 <div className="pa-print-cover-date">{dateLabel}</div>
 
@@ -3134,11 +3142,11 @@ function App() {
                 <ol className="pa-print-toc"><li><span>1. Základní údaje</span><b>3</b></li>{hydrantResults.length > 0 && <li><span>1.1 Osazení požárních hydrantů</span><b>3</b></li>}{extinguisherResults.length > 0 && <li><span>1.2 Osazení hasicích přístrojů</span><b>3</b></li>}<li><span>2. Komentář</span><b>4</b></li><li><span>3. Závěr</span><b>4</b></li>{extinguisherResults.length > 0 && <li><span>4. Doklad o kontrole hasicích přístrojů</span><b>5</b></li>}{hydrantResults.length > 0 && <li><span>5. Doklad o kontrole požárních hydrantů</span><b>6</b></li>}</ol>
               </section>
               <div aria-hidden="true" style={{ display: "block", height: 0, margin: 0, padding: 0, border: 0, pageBreakBefore: "always", breakBefore: "page" }}></div>
-              <div className="pa-print-basic-start" style={{ display: "block", pageBreakInside: "avoid", breakInside: "avoid" }}>
+              <div className="pa-print-basic-start" style={{ display: "block" }}>
               <div className="pa-print-top">
                 <div>
                   <div className="pa-print-eyebrow">ZÁKLADNÍ ÚDAJE</div>
-                  <h1 className="pa-print-title">Zpráva o kontrole provozuschopnosti</h1>
+                  <h1 className="pa-print-title">Zpráva o kontrole provozuschopnosti {hydrantResults.length > 0 && extinguisherResults.length === 0 ? "požárních hydrantů" : extinguisherResults.length > 0 && hydrantResults.length === 0 ? "hasicích přístrojů" : "zařízení"}</h1>
                 </div>
                 <div className="pa-print-number">ČÍSLO ZPRÁVY<strong>{displayReportNumber}</strong></div>
               </div>
