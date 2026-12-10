@@ -884,17 +884,14 @@ function App() {
     const hydrantComment = [
       "Komentář ke stavu požárních hydrantů",
       "2.1 Doporučení k vybavení hydrantů",
-      "Za účelem minimalizace rozsahu případných škod způsobených vodou při zásahu se doporučuje posoudit vhodnost stávajících proudnic. Doporučujeme zvážit jejich výměnu za moderní proudnice s hliníkovými spojkami a kulovým uzávěrem. Toto řešení umožňuje rychlé uzavření proudu vody a jeho bezpečné nasměrování při zásahu.",
+      "Za účelem omezení případných škod způsobených vodou při zásahu doporučujeme zvážit výměnu stávajících proudnic za moderní proudnice s hliníkovými spojkami a kulovým uzávěrem. Toto řešení umožňuje rychlé uzavření proudu vody a jeho bezpečné nasměrování.",
       "2.2 Přístupnost hydrantových zařízení",
-      "U některých hydrantů se mohou vyskytovat rostliny, provázky, cedule nebo jiné předměty, které nesouvisejí s jejich provozem. Tyto předměty je nutné odstranit, aby byl zajištěn volný přístup k hydrantové skříni a nebyl komplikován případný zásah.",
+      "Z okolí hydrantových skříní je nutné odstranit rostliny, provázky, cedule a jiné předměty, které nesouvisejí s jejich provozem. Musí být zajištěn trvale volný přístup k hydrantové skříni.",
       "2.3 Kontrola funkčnosti a údržba",
-      "Doporučuje se pravidelně ověřovat funkčnost a pohyblivost uzávěrů zařízení pro zásobování požární vodou.",
+      "Doporučujeme pravidelně ověřovat funkčnost a pohyblivost uzávěrů zařízení pro zásobování požární vodou.",
       "2.4 Právní a technické předpisy",
-      "Při zajišťování požární ochrany je třeba respektovat zejména:",
-      "Zákon č. 133/1985 Sb., o požární ochraně, zejména § 5.",
-      "Vyhlášku č. 246/2001 Sb., o požární prevenci.",
-      "Příslušné technické požadavky a normy, včetně ČSN 75 5409."
-    ].join("\n\n");
+      "Požární ochranu je nutné zajišťovat v souladu zejména se zákonem č. 133/1985 Sb., o požární ochraně (§ 5), vyhláškou č. 246/2001 Sb., o požární prevenci, a příslušnými technickými normami, včetně ČSN 75 5409."
+    ].join("\\n\\n");
     const combinedComment = hasHydrants ? hydrantComment : "";
     const combinedConclusion = "";
     setObjects((current) => current.map((item) =>
@@ -3111,8 +3108,11 @@ function App() {
               .pa-print-number { text-align:right; color:#64748b; font-size:10px; }
               .pa-print-number strong { display:block; color:#172033; font-size:13px; margin-top:4px; }
               .pa-print-section { margin-top:18px; break-inside:auto; page-break-inside:auto; }
-              .pa-print-comment-page .pa-print-section { margin-top:22px; }
-              .pa-print-comment-page .pa-print-section > div { line-height:1.7 !important; }
+              .pa-print-comment-page .pa-print-section { margin-top:16px; }
+              .pa-print-comment-text { color:#172033; font-size:10px; line-height:1.42; }
+              .pa-print-comment-text p { margin:0 0 7px; }
+              .pa-print-comment-text .pa-print-comment-heading { margin:0 0 10px; font-size:11px; font-weight:700; color:#172033; }
+              .pa-print-comment-text .pa-print-comment-subheading { margin:8px 0 3px; font-size:10px; font-weight:700; color:#111827; }
               .pa-print-stats { margin-top:10px; margin-bottom:8px; }
               .pa-print-summary { break-inside:avoid !important; page-break-inside:avoid !important; }
               .pa-print-summary > h2 { break-after:avoid !important; page-break-after:avoid !important; }
@@ -3171,9 +3171,6 @@ function App() {
                 <div className="pa-print-cover-date">{dateLabel}</div>
 
               </section>
-              <section className="pa-print-page pa-print-toc-page" style={{ pageBreakAfter: "always", breakAfter: "page" }}><h1 className="pa-print-title-large">OBSAH</h1>
-                <ol className="pa-print-toc"><li><span>1. Základní údaje</span><b>3</b></li>{hydrantResults.length > 0 && <li><span>1.1 Osazení požárních hydrantů</span><b>3</b></li>}{extinguisherResults.length > 0 && <li><span>1.2 Osazení hasicích přístrojů</span><b>3</b></li>}<li><span>2. Komentář</span><b>4</b></li><li><span>3. Závěr</span><b>4</b></li>{extinguisherResults.length > 0 && <li><span>4. Doklad o kontrole hasicích přístrojů</span><b>5</b></li>}{hydrantResults.length > 0 && <li><span>5. Doklad o kontrole požárních hydrantů</span><b>6</b></li>}</ol>
-              </section>
               <section className="pa-print-page pa-print-basic-start">
               <div className="pa-print-top">
                 <div>
@@ -3224,7 +3221,7 @@ function App() {
               </div>
 
               <div className="pa-print-comment-page">
-                <div className="pa-print-section"><h2>2. KOMENTÁŘ</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.comment || "Komentář nebyl doplněn."}</div></div>
+                <div className="pa-print-section"><h2>2. KOMENTÁŘ</h2><div className="pa-print-comment-text">{(report.comment || "Komentář nebyl doplněn.").split("\\n\\n").map((paragraph, index) => <p key={index} className={paragraph.startsWith("2.") ? "pa-print-comment-subheading" : paragraph.startsWith("Komentář ke stavu") ? "pa-print-comment-heading" : ""}>{paragraph}</p>)}</div></div>
                 <div className="pa-print-section"><h2>3. ZÁVĚR</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.conclusion || "Závěr nebyl doplněn."}</div></div>
               </div>
               {extinguisherResults.length > 0 && <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
