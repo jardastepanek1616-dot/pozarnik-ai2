@@ -3047,7 +3047,8 @@ function App() {
               .pa-print-register, .pa-print-appendix { page-break-inside:avoid; break-inside:avoid-page; }
               .pa-print-register tr { page-break-inside:avoid; break-inside:avoid; }
               @media print {
-                .pa-print-toc-page { page-break-after:always !important; break-after:page !important; }
+                .pozarnik-app .pa-print-toc-page { page-break-after:always !important; break-after:page !important; }
+                .pozarnik-app .pa-print-top { page-break-before:always !important; break-before:page !important; }
                 .pa-print-appendix { page-break-before:auto; break-before:auto; margin-top:10px; }
                 .pa-print-appendix table { page-break-inside:avoid; break-inside:avoid-page; }
                 .pa-print-appendix h2 { page-break-after:avoid; break-after:avoid-page; margin-bottom:7px; }
