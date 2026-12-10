@@ -402,16 +402,61 @@ function App() {
 
   const [printReportObjectId, setPrintReportObjectId] = useState(null);
   const [printReportSnapshot, setPrintReportSnapshot] = useState(null);
+  const printWindowRef = useRef(null);
+
+  // Okno otevřeme přímo v reakci na klepnutí. iOS PWA totiž nemusí
+  // povolit window.print() vyvolané až z React useEffect.
+  const openReportPrint = (objectId, report = null) => {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      window.alert("Pro tisk povol otevření nového okna a zkus to znovu.");
+      return;
+    }
+    printWindowRef.current = printWindow;
+    setPrintReportSnapshot(report);
+    setPrintReportObjectId(objectId);
+  };
 
   useEffect(() => {
-    if (!printReportObjectId) return;
-    const handleAfterPrint = () => { setPrintReportObjectId(null); setPrintReportSnapshot(null); };
-    window.addEventListener("afterprint", handleAfterPrint);
-    const timer = window.setTimeout(() => window.print(), 300);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("afterprint", handleAfterPrint);
+    if (!printReportObjectId || !printWindowRef.current) return;
+    const printWindow = printWindowRef.current;
+    const reportElement = document.querySelector(".print-report");
+    if (!reportElement) {
+      printWindow.close();
+      printWindowRef.current = null;
+      return;
+    }
+
+    const printable = reportElement.cloneNode(true);
+    printable.style.display = "block";
+    const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+      .map((node) => node.outerHTML).join("\\n");
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+      <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Protokol Požárník</title>${styles}
+      <style>
+        html,body{background:#fff!important;color:#111827!important;margin:0;padding:0}
+        body{padding:12mm;font-family:Arial,Helvetica,sans-serif}
+        .print-report{display:block!important}
+        @page{size:A4;margin:12mm}
+        @media print{body{padding:0}}
+      </style></head><body></body></html>`);
+    printWindow.document.close();
+    printWindow.document.body.appendChild(printable);
+    printWindowRef.current = null;
+
+    const cleanup = () => {
+      setPrintReportObjectId(null);
+      setPrintReportSnapshot(null);
     };
+    printWindow.addEventListener("afterprint", cleanup, { once: true });
+    printWindow.addEventListener("pagehide", cleanup, { once: true });
+    const timer = printWindow.setTimeout(() => {
+      printWindow.focus();
+      printWindow.print();
+    }, 500);
+    return () => printWindow.clearTimeout(timer);
   }, [printReportObjectId, printReportSnapshot]);
 
   const [selectedDeviceId, setSelectedDeviceId] =
@@ -2365,7 +2410,7 @@ function App() {
               onCancelInspection={() => cancelObjectInspection(selectedObject.id)}
               onFinishInspection={() => finishObjectInspection(selectedObject.id)}
               onScanInspectionQr={() => setShowScanner(true)}
-              onPrintReport={() => setPrintReportObjectId(selectedObject.id)}
+              onPrintReport={() => openReportPrint(selectedObject.id)}
               onRemoveDemoObject={() => removeDemoObject(selectedObject.id)}
             />
           )}
@@ -2498,7 +2543,7 @@ function App() {
               const latest = nextReports.find((report) => (report.id || report.sessionId) === reportId);
               return { ...item, objectInspectionReports: nextReports, ...(item.lastObjectInspection && (item.lastObjectInspection.id || item.lastObjectInspection.sessionId) === reportId ? { lastObjectInspection: latest } : {}) };
             }))}
-            onPrintReport={(objectId, report) => { setPrintReportSnapshot(report); setPrintReportObjectId(objectId); }}
+            onPrintReport={(objectId, report) => openReportPrint(objectId, report)}
             onDeleteReport={(objectId, reportId) => setObjects((current) => current.map((item) => {
               if (item.id !== objectId) return item;
               const reports = Array.isArray(item.objectInspectionReports) ? item.objectInspectionReports : (item.lastObjectInspection ? [item.lastObjectInspection] : []);
