@@ -3018,8 +3018,12 @@ function App() {
               .pa-print-meta { width:100%; border-collapse:collapse; font-size:10px; }
               .pa-print-meta td { padding:6px 8px; border:1px solid #dbe1e9; }
               .pa-print-meta td:first-child { width:25%; color:#64748b; background:#f7f8fa; font-weight:700; }
-              .pa-print-register { table-layout:fixed; font-size:8px; }
-              .pa-print-register td { padding:4px 4px; vertical-align:top; overflow-wrap:anywhere; line-height:1.25; }
+              .pa-print-register { table-layout:fixed; width:100%; font-size:9px; }
+              .pa-print-register td { padding:6px 6px; vertical-align:top; overflow-wrap:anywhere; word-break:normal; line-height:1.35; }
+              .pa-print-register td:first-child { width:auto; }
+              .pa-print-appendix { page: appendix; margin-top:22px; }
+              @page appendix { size:A4 landscape; margin:12mm; }
+              .pa-print-appendix h2 { margin:0 0 12px; line-height:1.3; }
               .pa-print-register thead { display:table-header-group; }
               .pa-print-register tr { break-inside:avoid; }
               @media print {
