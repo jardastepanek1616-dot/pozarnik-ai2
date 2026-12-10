@@ -815,7 +815,7 @@ function App() {
         result: historyItem?.result || "VÝSLEDEK CHYBÍ",
         faults: historyItem?.faults || [],
         note: historyItem?.note || "",
-        photo: historyItem?.photo || null,
+        photo: historyItem?.includePhotoInReport ? (historyItem.photo || null) : null,
         checkedAt: historyItem?.date || completedAt.slice(0, 10),
       };
     });
@@ -1257,6 +1257,7 @@ function App() {
       photo:
         result.photo ||
         null,
+      includePhotoInReport: Boolean(result.includePhotoInReport),
 
       type: isHydrant
         ? "KONTROLA HYDRANTU"
@@ -7238,6 +7239,8 @@ function InspectionModal({
   const [photo, setPhoto] =
     useState(null);
 
+  const [includePhotoInReport, setIncludePhotoInReport] = useState(false);
+
   const [periodicYear, setPeriodicYear] =
     useState(
       device?.lastPeriodicYear ||
@@ -7323,6 +7326,7 @@ function InspectionModal({
         selectedFaults,
       note,
       photo,
+      includePhotoInReport,
       periodicYear,
       planningAction,
       hoseTestDate: isHydrant && performHoseTest ? hoseTestDate : "",
@@ -7525,6 +7529,7 @@ function InspectionModal({
       />
 
       {photo && (
+        <>
         <img
           src={photo}
           alt="Náhled"
@@ -7540,6 +7545,11 @@ function InspectionModal({
             marginBottom: 12,
           }}
         />
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 9, margin: "4px 0 14px", padding: 11, border: "1px solid #e2e8f0", borderRadius: 10, background: "#f8fafc", fontSize: 13, lineHeight: 1.4 }}>
+          <input type="checkbox" checked={includePhotoInReport} onChange={(e) => setIncludePhotoInReport(e.target.checked)} style={{ marginTop: 2 }} />
+          <span><b>Přidat fotografii do zprávy</b><span style={{ display: "block", color: "#64748b", marginTop: 2 }}>Když políčko nezaškrtneš, fotografie zůstane pouze v detailu zařízení.</span></span>
+        </label>
+        </>
       )}
 
       <button
