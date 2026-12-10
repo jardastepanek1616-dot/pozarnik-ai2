@@ -482,17 +482,19 @@
 .pozarnik-app .pa-print-cover-object strong { display: block; color: #172033; font-size: 21px; }
 .pozarnik-app .pa-print-cover-date { margin-top: 22mm; font-weight: 800; font-size: 15px; }
 .pozarnik-app .pa-print-cover-footer { margin-top: auto; padding-top: 15mm; color: #64748b; font-size: 9px; }
-.pozarnik-app .pa-print-page { min-height: 255mm; box-sizing: border-box; page-break-after: always; break-after: page; padding-top: 10mm; }
-.pozarnik-app .pa-print-title-large { font-size: 22px; letter-spacing: 1px; margin: 0 0 18mm; }
+.pozarnik-app .pa-print-page { min-height: 0; box-sizing: border-box; page-break-after: auto; break-after: auto; padding-top: 4mm; }
+.pozarnik-app .pa-print-title-large { font-size: 22px; letter-spacing: 1px; margin: 0 0 8mm; }
 .pozarnik-app .pa-print-toc { list-style: none; padding: 0; margin: 0; }
-.pozarnik-app .pa-print-toc li { display: flex; justify-content: space-between; gap: 20px; padding: 12px 4px; border-bottom: 1px dotted #94a3b8; font-size: 13px; }
-.pozarnik-app .pa-print-appendix { page-break-before: always; break-before: page; }
+.pozarnik-app .pa-print-toc li { display: flex; justify-content: space-between; gap: 20px; padding: 7px 4px; border-bottom: 1px dotted #94a3b8; font-size: 13px; }
+.pozarnik-app .pa-print-appendix { page-break-before: auto; break-before: auto; margin-top: 10px; page-break-inside: avoid; break-inside: avoid-page; }
 .pozarnik-app .pa-print-meta { table-layout: auto; }
 .pozarnik-app .pa-print-meta th, .pozarnik-app .pa-print-meta td { overflow-wrap: anywhere; }
 @media print {
   .pozarnik-app .pa-print-cover,
-  .pozarnik-app .pa-print-page { page-break-after: always !important; break-after: page !important; }
-  .pozarnik-app .pa-print-appendix { page-break-before: always !important; break-before: page !important; }
+  .pozarnik-app .pa-print-page { page-break-after: auto !important; break-after: auto !important; }
+  .pozarnik-app .pa-print-appendix { page-break-before: auto !important; break-before: auto !important; page-break-inside: avoid; break-inside: avoid-page; }
+  .pozarnik-app .pa-print-appendix table { page-break-inside: avoid; break-inside: avoid-page; }
+  .pozarnik-app .pa-print-register tr { page-break-inside: avoid; break-inside: avoid; }
   .pozarnik-app .pa-print-device { page-break-inside: avoid; break-inside: avoid; }
 }
 
