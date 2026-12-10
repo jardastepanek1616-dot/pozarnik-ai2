@@ -815,6 +815,7 @@ function App() {
         result: historyItem?.result || "VÝSLEDEK CHYBÍ",
         faults: historyItem?.faults || [],
         note: historyItem?.note || "",
+        photo: historyItem?.photo || null,
         checkedAt: historyItem?.date || completedAt.slice(0, 10),
       };
     });
