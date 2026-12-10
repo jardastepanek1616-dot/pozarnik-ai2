@@ -943,9 +943,18 @@ function App() {
       hydrantFindingsText,
       extinguisherFindingsText
     ].filter(Boolean).join("\n\n");
+    const detailedFaultConclusion = (hydrantFindings.length || extinguisherFindings.length)
+      ? [
+          "Konkrétní zařízení vyžadující nápravu:",
+          ...hydrantFindings.map(formatFinding),
+          ...extinguisherFindings.map(formatExtinguisherFinding),
+          "Uvedené nedostatky je nutné odstranit odpovídajícím servisním zásahem nebo jiným nápravným opatřením. Po odstranění závad je třeba ověřit provozuschopnost dotčených zařízení a provést o tom záznam."
+        ].join("\n\n")
+      : "";
     const combinedConclusion = [
       hasHydrants ? hydrantConclusion : "",
-      hasExtinguishers ? extinguisherConclusion : ""
+      hasExtinguishers ? extinguisherConclusion : "",
+      detailedFaultConclusion
     ].filter(Boolean).join("\n\n");
     setObjects((current) => current.map((item) =>
       item.id === objectId
