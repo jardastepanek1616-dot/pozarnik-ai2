@@ -887,10 +887,7 @@ function App() {
     const hydrantFindings = hydrantResults.filter((item) => !isResultOk(item));
     const formatFinding = (item) => {
       const identifier = item.identifier && item.identifier !== "—" ? item.identifier : item.deviceId;
-      const reasons = [
-        ...(item.faults || []),
-        ...(item.note ? [item.note] : [])
-      ].filter(Boolean);
+      const reasons = (item.faults || []).filter(Boolean);
       return `Hydrant č. ${identifier}: ${reasons.length ? reasons.join("; ") : (item.result || "Výsledek kontroly není v pořádku.")}`;
     };
     const hydrantComment = [
@@ -916,10 +913,7 @@ function App() {
     const extinguisherFindings = extinguisherResults.filter((item) => !isResultOk(item));
     const formatExtinguisherFinding = (item) => {
       const identifier = item.identifier && item.identifier !== "—" ? item.identifier : item.deviceId;
-      const reasons = [
-        ...(item.faults || []),
-        ...(item.note ? [item.note] : [])
-      ].filter(Boolean);
+      const reasons = (item.faults || []).filter(Boolean);
       return `Hasicí přístroj ${identifier}: ${reasons.length ? reasons.join("; ") : (item.result || "Výsledek kontroly není v pořádku.")}`;
     };
     const extinguisherComment = [
