@@ -3032,7 +3032,10 @@ function App() {
               .pa-print-title { margin:4px 0 0; font-size:23px; line-height:1.15; }
               .pa-print-number { text-align:right; color:#64748b; font-size:10px; }
               .pa-print-number strong { display:block; color:#172033; font-size:13px; margin-top:4px; }
-              .pa-print-section { margin-top:12px; break-inside:avoid-page; page-break-inside:avoid; }
+              .pa-print-section { margin-top:12px; break-inside:auto; page-break-inside:auto; }
+              .pa-print-section > h2 { break-after:avoid-page; page-break-after:avoid; }
+              .pa-print-detail-results { break-inside:auto !important; page-break-inside:auto !important; }
+              .pa-print-device { break-inside:avoid; page-break-inside:avoid; }
               .pa-print-section h2 { margin:0 0 8px; color:#172033; font-size:13px; letter-spacing:.2px; }
               .pa-print-meta { width:100%; border-collapse:collapse; font-size:10px; }
               .pa-print-meta td { padding:6px 8px; border:1px solid #dbe1e9; }
@@ -3044,7 +3047,7 @@ function App() {
               @page appendix { size:A4 landscape; margin:12mm; }
               .pa-print-appendix h2 { margin:0 0 12px; line-height:1.3; }
               .pa-print-register thead { display:table-header-group; }
-              .pa-print-register, .pa-print-appendix { page-break-inside:avoid; break-inside:avoid-page; }
+              .pa-print-register, .pa-print-appendix { page-break-inside:auto; break-inside:auto; }
               .pa-print-register tr { page-break-inside:avoid; break-inside:avoid; }
               @media print {
                 .pozarnik-app .pa-print-toc-page { page-break-after:always !important; break-after:page !important; }
@@ -3177,7 +3180,7 @@ function App() {
                 <div className="pa-print-foot">Kontrolu provedl: {technician} · Protokol {report.sessionId || "—"}</div>
               </div>}
 
-              <div className="pa-print-section">
+              <div className="pa-print-section pa-print-detail-results">
                 <h2>Detailní výsledky kontroly</h2>
                 {report.results.map((item, index) => {
                   const isFault = item.result === "ZÁVADA";
