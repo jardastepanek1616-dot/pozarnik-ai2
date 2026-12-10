@@ -3087,7 +3087,8 @@ function App() {
               <section className="pa-print-page pa-print-toc-page" style={{ pageBreakAfter: "always", breakAfter: "page" }}><h1 className="pa-print-title-large">OBSAH</h1>
                 <ol className="pa-print-toc"><li><span>1. Základní údaje</span><b>3</b></li>{hydrantResults.length > 0 && <li><span>1.1 Osazení požárních hydrantů</span><b>3</b></li>}{extinguisherResults.length > 0 && <li><span>1.2 Osazení hasicích přístrojů</span><b>3</b></li>}<li><span>2. Komentář</span><b>4</b></li><li><span>3. Závěr</span><b>4</b></li>{extinguisherResults.length > 0 && <li><span>4. Doklad o kontrole hasicích přístrojů</span><b>5</b></li>}{hydrantResults.length > 0 && <li><span>5. Doklad o kontrole požárních hydrantů</span><b>6</b></li>}</ol>
               </section>
-              <div className="pa-print-top" style={{ pageBreakBefore: "always", breakBefore: "page" }}>
+              <div className="pa-print-basic-start" style={{ display: "block", pageBreakBefore: "always", breakBefore: "page" }}>
+              <div className="pa-print-top">
                 <div>
                   <div className="pa-print-eyebrow">ZÁKLADNÍ ÚDAJE</div>
                   <h1 className="pa-print-title">Zpráva o kontrole provozuschopnosti</h1>
@@ -3107,6 +3108,7 @@ function App() {
                   <tr><td>Termín provedení kontroly:</td><td>{report.inspectionPeriod || completedDateTimeLabel}</td></tr>
                   <tr><td>Termín příští kontroly:</td><td>{report.nextInspection || "Doplnit"}</td></tr>
                 </tbody></table>
+              </div>
               </div>
               {hydrantResults.length > 0 && <div className="pa-print-section"><h2>1.1 OSAZENÍ POŽÁRNÍCH HYDRANTŮ</h2>
                 <table className="pa-print-meta"><thead><tr><td><b>Typ hydrantu</b></td><td><b>Množství</b></td></tr></thead><tbody>
