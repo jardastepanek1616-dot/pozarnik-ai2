@@ -3048,6 +3048,9 @@ function App() {
               .pa-print-pill { display:inline-block; padding:4px 7px; border-radius:99px; font-size:9px; font-weight:800; white-space:nowrap; background:#f1f5f9; }
               .pa-print-device-meta { color:#64748b; font-size:9px; margin-top:5px; line-height:1.5; }
               .pa-print-detail { margin-top:6px; font-size:10px; line-height:1.45; }
+               .pa-print-photo-wrap { margin-top:9px; }
+               .pa-print-photo-label { display:block; margin-bottom:5px; color:#64748b; font-size:9px; font-weight:700; }
+               .pa-print-photo { display:block; max-width:100%; width:auto; max-height:72mm; object-fit:contain; object-position:left top; border:1px solid #dbe1e9; border-radius:5px; }
               .pa-print-signatures { display:grid; grid-template-columns:1fr 1fr; gap:35px; margin-top:48px; break-inside:avoid; }
               .pa-print-signature { border-top:1px solid #64748b; padding-top:7px; color:#475569; font-size:9px; }
               .pa-print-foot { margin-top:22px; padding-top:8px; border-top:1px solid #e2e8f0; color:#94a3b8; font-size:8px; display:flex; justify-content:space-between; }
@@ -3166,7 +3169,8 @@ function App() {
                       <div className="pa-print-device-meta">Umístění: {item.location || "neuvedeno"}{item.serial ? " · Výrobní číslo: " + item.serial : ""} · Datum: {item.checkedAt || "—"}</div>
                       {item.faults?.length > 0 && <div className="pa-print-detail"><strong>Zjištěné závady:</strong> {item.faults.join(", ")}</div>}
                       {item.note && <div className="pa-print-detail"><strong>Poznámka technika:</strong> {item.note}</div>}
-                      {!item.faults?.length && !item.note && <div className="pa-print-device-meta">Bez zapsané závady nebo poznámky.</div>}
+                      {item.photo && <div className="pa-print-photo-wrap"><span className="pa-print-photo-label">FOTODOKUMENTACE</span><img className="pa-print-photo" src={item.photo} alt={`Fotografie zařízení ${item.identifier || ""}`} /></div>}
+                      {!item.faults?.length && !item.note && !item.photo && <div className="pa-print-device-meta">Bez zapsané závady, poznámky nebo fotografie.</div>}
                     </div>
                   );
                 })}
