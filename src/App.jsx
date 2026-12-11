@@ -3108,7 +3108,7 @@ function App() {
               .pa-print-number { text-align:right; color:#64748b; font-size:10px; }
               .pa-print-number strong { display:block; color:#172033; font-size:13px; margin-top:4px; }
               .pa-print-section { margin-top:18px; break-inside:auto; page-break-inside:auto; }
-              .pa-print-comment-page { page-break-before:always !important; break-before:page !important; page-break-inside:avoid !important; break-inside:avoid !important; }
+              .pa-print-comment-page { display:block !important; page-break-before:always !important; break-before:page !important; page-break-inside:auto !important; break-inside:auto !important; margin-top:0 !important; }
               .pa-print-comment-page .pa-print-section { margin-top:12px; }
               .pa-print-comment-page .pa-print-section:first-child { margin-top:0; }
               .pa-print-comment-text { color:#172033; font-size:9.5px; line-height:1.35; }
@@ -3222,10 +3222,9 @@ function App() {
                 </div>
               </div>
 
-              <div className="pa-print-comment-page">
-                <div className="pa-print-section"><h2>2. KOMENTÁŘ</h2><div className="pa-print-comment-text">{(report.comment || "Komentář nebyl doplněn.").split("\n\n").map((paragraph, index) => <p key={index} className={paragraph.startsWith("2.") ? "pa-print-comment-subheading" : paragraph.startsWith("Komentář ke stavu") ? "pa-print-comment-heading" : ""}>{paragraph}</p>)}</div></div>
-                <div className="pa-print-section"><h2>3. ZÁVĚR</h2><div style={{whiteSpace:"pre-wrap",lineHeight:1.6}}>{report.conclusion || "Závěr nebyl doplněn."}</div></div>
-              </div>
+              {report.comment && <section className="pa-print-comment-page" style={{ display:"block", pageBreakBefore:"always", breakBefore:"page" }}>
+                <div className="pa-print-section" style={{ marginTop:0 }}><h2>2. KOMENTÁŘ</h2><div className="pa-print-comment-text">{report.comment.split("\n\n").map((paragraph, index) => <p key={index} className={paragraph.startsWith("2.") ? "pa-print-comment-subheading" : paragraph.startsWith("Komentář ke stavu") ? "pa-print-comment-heading" : ""}>{paragraph}</p>)}</div></div>
+              </section>}
               {extinguisherResults.length > 0 && <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
                 <table className="pa-print-meta pa-print-register"><thead><tr>
                   <td><b>Poř.</b></td><td><b>Umístění přístroje</b></td><td><b>Druh / velikost</b></td>
@@ -3243,7 +3242,7 @@ function App() {
               </div>}
 
               {hydrantResults.length > 0 && <div className="pa-print-section pa-print-appendix">
-                <h2>5. DOKLAD O KONTROLE POŽÁRNÍCH HYDRANTŮ</h2>
+                <h2>4. DOKLAD O KONTROLE POŽÁRNÍCH HYDRANTŮ</h2>
                 <table className="pa-print-meta pa-print-register"><thead><tr>
                   <td><b>Poř.</b></td><td><b>Číslo hydrantu</b></td><td><b>Umístění</b></td>
                   <td><b>Typ hydrantu</b></td><td><b>Poslední tlaková zkouška hadice</b></td>
