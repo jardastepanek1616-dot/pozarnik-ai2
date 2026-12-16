@@ -884,16 +884,25 @@ function App() {
     const hydrantComment = [
       "Komentář ke stavu požárních hydrantů",
       "2.1 Doporučení k vybavení hydrantů",
-      "Za účelem omezení případných škod způsobených vodou při zásahu doporučujeme zvážit výměnu stávajících proudnic za moderní proudnice s hliníkovými spojkami a kulovým uzávěrem. Toto řešení umožňuje rychlé uzavření proudu vody a jeho bezpečné nasměrování.",
+      "Za účelem minimalizace rozsahu případných škod způsobených vodou při zásahu se doporučuje posoudit vhodnost stávajících proudnic. Doporučujeme zvážit jejich výměnu za moderní proudnice s hliníkovými spojkami a kulovým uzávěrem. Toto řešení umožňuje rychlé uzavření proudu vody a jeho bezpečné nasměrování při zásahu.",
       "2.2 Přístupnost hydrantových zařízení",
-      "Z okolí hydrantových skříní je nutné odstranit rostliny, provázky, cedule a jiné předměty, které nesouvisejí s jejich provozem. Musí být zajištěn trvale volný přístup k hydrantové skříni.",
+      "U některých hydrantů se mohou vyskytovat rostliny, provázky, cedule nebo jiné předměty, které nesouvisejí s jejich provozem. Tyto předměty je nutné odstranit, aby byl zajištěn volný přístup k hydrantové skříni a nebyl komplikován případný zásah.",
       "2.3 Kontrola funkčnosti a údržba",
-      "Doporučujeme pravidelně ověřovat funkčnost a pohyblivost uzávěrů zařízení pro zásobování požární vodou.",
+      "Doporučuje se pravidelně ověřovat funkčnost a pohyblivost uzávěrů zařízení pro zásobování požární vodou.",
       "2.4 Právní a technické předpisy",
-      "Požární ochranu je nutné zajišťovat v souladu zejména se zákonem č. 133/1985 Sb., o požární ochraně (§ 5), vyhláškou č. 246/2001 Sb., o požární prevenci, a příslušnými technickými normami, včetně ČSN 75 5409."
+      "Při zajišťování požární ochrany je třeba respektovat zejména:",
+      "Zákon č. 133/1985 Sb., o požární ochraně, zejména § 5.",
+      "Vyhlášku č. 246/2001 Sb., o požární prevenci.",
+      "Příslušné technické požadavky a normy, včetně ČSN 75 5409."
     ].join("\n\n");
+    const hydrantsAllOk = results
+      .filter((item) => String(item.type || "").toLowerCase().includes("hydrant"))
+      .every((item) => String(item.result || "").toLocaleUpperCase("cs-CZ").includes("V POŘÁDKU"));
+    const hydrantConclusion = !hasHydrants ? "" : hydrantsAllOk
+      ? "Při provedené kontrole byly kontrolované požární hydranty vyhodnoceny jako provozuschopné. Zjištěné výsledky jsou uvedeny v dokladu o kontrole. Doporučuje se nadále zajišťovat jejich přístupnost a provádět pravidelné kontroly a údržbu ve stanovených termínech."
+      : "Při provedené kontrole byly u požárních hydrantů zjištěny nedostatky, které jsou uvedeny u jednotlivých zařízení v dokladu o kontrole. Zjištěné nedostatky je nutné odstranit a následně ověřit provozuschopnost dotčených zařízení.";
     const combinedComment = hasHydrants ? hydrantComment : "";
-    const combinedConclusion = "";
+    const combinedConclusion = hydrantConclusion;
     setObjects((current) => current.map((item) =>
       item.id === objectId
         ? (() => { const report = { id: session.id, completedAt, deviceCount: total, sessionId: session.id, reportNumber, results, comment: combinedComment, conclusion: combinedConclusion }; const history = Array.isArray(item.objectInspectionReports) ? item.objectInspectionReports : (item.lastObjectInspection ? [item.lastObjectInspection] : []); return { ...item, inspectionSession: null, lastObjectInspection: report, objectInspectionReports: [...history.filter((entry) => (entry.id || entry.sessionId) !== report.id), report] }; })()
@@ -3115,6 +3124,8 @@ function App() {
               .pa-print-comment-text p { margin:0 0 7px; }
               .pa-print-comment-text .pa-print-comment-heading { margin:0 0 10px; font-size:11px; font-weight:700; color:#172033; }
               .pa-print-comment-text .pa-print-comment-subheading { margin:8px 0 3px; font-size:10px; font-weight:700; color:#111827; }
+              .pa-print-conclusion { margin-top:14px !important; break-inside:avoid; page-break-inside:avoid; }
+              .pa-print-conclusion-text { color:#172033; font-size:9.5px; line-height:1.4; }
               .pa-print-stats { margin-top:10px; margin-bottom:8px; }
               .pa-print-summary { break-inside:avoid !important; page-break-inside:avoid !important; }
               .pa-print-summary > h2 { break-after:avoid !important; page-break-after:avoid !important; }
@@ -3224,6 +3235,7 @@ function App() {
 
               {report.comment && <section className="pa-print-comment-page" style={{ display:"block", pageBreakBefore:"always", breakBefore:"page" }}>
                 <div className="pa-print-section" style={{ marginTop:0 }}><h2>2. KOMENTÁŘ</h2><div className="pa-print-comment-text">{report.comment.split("\n\n").map((paragraph, index) => <p key={index} className={paragraph.startsWith("2.") ? "pa-print-comment-subheading" : paragraph.startsWith("Komentář ke stavu") ? "pa-print-comment-heading" : ""}>{paragraph}</p>)}</div></div>
+                {report.conclusion && <div className="pa-print-section pa-print-conclusion"><h2>3. ZÁVĚR</h2><div className="pa-print-conclusion-text">{report.conclusion}</div></div>}
               </section>}
               {extinguisherResults.length > 0 && <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
                 <table className="pa-print-meta pa-print-register"><thead><tr>
