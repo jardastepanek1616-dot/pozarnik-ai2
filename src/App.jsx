@@ -899,13 +899,13 @@ function App() {
     const extinguisherHeadingStart = hasHydrants ? 5 : 1;
     const extinguisherComment = [
       "Komentář ke stavu hasicích přístrojů",
-      `${2 + (extinguisherHeadingStart - 1)}.${extinguisherHeadingStart} Kontrola provozuschopnosti hasicích přístrojů`,
+      `${2}.${extinguisherHeadingStart} Kontrola provozuschopnosti hasicích přístrojů`,
       "Kontrola hasicích přístrojů se provádí v souladu s příslušnými právními předpisy, technickými požadavky a pokyny výrobce.",
-      `${2 + (extinguisherHeadingStart - 1)}.${extinguisherHeadingStart + 1} Technický stav a umístění`,
+      `${2}.${extinguisherHeadingStart + 1} Technický stav a umístění`,
       "Při kontrole se posuzuje zejména celkový technický stav hasicích přístrojů, jejich přístupnost, viditelnost, označení a stav jednotlivých součástí. Hasicí přístroje musí být umístěny na určených místech, snadno přístupné a připravené k použití.",
-      `${2 + (extinguisherHeadingStart - 1)}.${extinguisherHeadingStart + 2} Kontroly, údržba a periodické zkoušky`,
+      `${2}.${extinguisherHeadingStart + 2} Kontroly, údržba a periodické zkoušky`,
       "Provozovatel je povinen zajistit pravidelné kontroly, údržbu a periodické zkoušky ve stanovených lhůtách podle platných předpisů a dokumentace výrobce.",
-      `${2 + (extinguisherHeadingStart - 1)}.${extinguisherHeadingStart + 3} Právní předpisy`,
+      `${2}.${extinguisherHeadingStart + 3} Právní předpisy`,
       "Zejména zákon č. 133/1985 Sb., o požární ochraně, a vyhláška č. 246/2001 Sb., o požární prevenci."
     ].join("\n\n");
     const hydrantResultsForConclusion = results.filter((item) => String(item.type || "").toLowerCase().includes("hydrant"));
