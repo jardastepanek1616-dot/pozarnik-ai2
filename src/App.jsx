@@ -3161,7 +3161,7 @@ function App() {
               .pa-print-conclusion { margin-top:14px !important; break-inside:avoid; page-break-inside:avoid; }
               .pa-print-conclusion-text { color:#172033; font-size:9.5px; line-height:1.4; }
               .pa-print-stats { margin-top:10px; margin-bottom:8px; }
-              .pa-print-summary { break-inside:avoid !important; page-break-inside:avoid !important; }
+              .pa-print-summary { break-inside:avoid !important; page-break-inside:avoid !important; page-break-after:always !important; break-after:page !important; }
               .pa-print-summary > h2 { break-after:avoid !important; page-break-after:avoid !important; }
               .pa-print-summary .pa-print-stats, .pa-print-summary .pa-print-stat { break-inside:avoid !important; page-break-inside:avoid !important; }
               .pa-print-register td { padding:8px 7px; }
@@ -3234,6 +3234,24 @@ function App() {
                   </div>
                 </div>
                 <div className="pa-print-cover-footer">pozarnik.online</div>
+              </section>
+              <section className="pa-print-toc-page" style={{ pageBreakAfter:"always", breakAfter:"page", minHeight:"245mm" }}>
+                <div className="pa-print-eyebrow">PŘEHLED ZPRÁVY</div>
+                <h2 style={{ margin:"6px 0 12px", color:"#172033", fontSize:18 }}>OBSAH</h2>
+                <div style={{ height:0, borderTop:"2px solid #dc2626", marginBottom:14 }}></div>
+                {[
+                  ["1.", "Základní údaje"],
+                  ["1.1", "Osazení požárních hydrantů"],
+                  ["1.2", "Osazení hasicích přístrojů"],
+                  ["", "Souhrn výsledků"],
+                  ["2.", "Komentář"],
+                  ["3.", "Závěr"],
+                  ["4.", "Doklad o kontrole hasicích přístrojů"],
+                  ["5.", "Doklad o kontrole požárních hydrantů"],
+                  ["6.", "Detailní výsledky kontroly"]
+                ].map(([number, label], index) => <div key={index} style={{ display:"flex", gap:14, alignItems:"baseline", padding:"9px 7px", borderBottom:"1px solid #dce1e8", color:"#17243a", fontSize:10 }}>
+                  <strong style={{ minWidth:28, color:"#788395" }}>{number}</strong><span>{label}</span>
+                </div>)}
               </section>
               <section className="pa-print-page pa-print-basic-start">
               <div className="pa-print-top">
