@@ -3128,19 +3128,19 @@ function App() {
           <section className="print-report" style={{ display: "none", background: "#fff", color: "#172033", fontFamily: "Arial, Helvetica, sans-serif", fontSize: 11 }}>
             <style>{`
               .pa-print-report { color:#172033; font-family:Arial,Helvetica,sans-serif; }
-              .pa-print-cover { box-sizing:border-box; min-height:257mm; padding:24mm 8mm 12mm; background:#fff; color:#17243a; page-break-after:always; break-after:page; position:relative; }
-              .pa-print-cover-rule { width:18mm; height:1.5mm; border-radius:2px; background:#d62828; margin:0 0 9mm; }
-              .pa-print-cover-kicker { color:#d62828; font-size:8px; line-height:1.2; font-weight:800; letter-spacing:1.5px; margin-bottom:13mm; }
-              .pa-print-cover h1 { margin:0; max-width:165mm; color:#17243a; font-size:23px; line-height:1.22; font-weight:800; }
-              .pa-print-cover-subtitle { margin-top:5mm; color:#788395; font-size:10px; line-height:1.55; }
-              .pa-print-cover-divider { height:0; border:0; border-top:2px solid #d62828; margin:12mm 0 13mm; }
-              .pa-print-cover-info { display:grid; grid-template-columns:1.2fr 1fr; gap:0; background:#f4f6f9; border-radius:7px; padding:8mm 7mm; }
-              .pa-print-cover-info-block + .pa-print-cover-info-block { border-left:1px solid #dce1e8; padding-left:8mm; }
-              .pa-print-cover-label { display:block; margin-bottom:4mm; color:#788395; font-size:7px; font-weight:800; letter-spacing:.5px; }
-              .pa-print-cover-object strong { display:block; color:#17243a; font-size:16px; line-height:1.25; margin-bottom:2mm; }
-              .pa-print-cover-object span { display:block; color:#17243a; font-size:10px; line-height:1.4; }
+              .pa-print-cover { box-sizing:border-box; height:245mm; min-height:245mm; max-height:245mm; padding:18mm 8mm 12mm; overflow:hidden; background:#fff; color:#17243a; page-break-after:always !important; break-after:page !important; position:relative; page-break-inside:avoid; break-inside:avoid; }
+              .pa-print-cover-rule { width:18mm; height:1.5mm; border-radius:2px; background:#d62828; margin:0 0 8mm; }
+              .pa-print-cover-kicker { color:#d62828; font-size:8px; line-height:1.2; font-weight:800; letter-spacing:1.5px; margin-bottom:9mm; }
+              .pa-print-cover h1 { margin:0; max-width:165mm; color:#17243a; font-size:22px; line-height:1.22; font-weight:800; }
+              .pa-print-cover-subtitle { margin-top:4mm; color:#788395; font-size:9.5px; line-height:1.45; }
+              .pa-print-cover-divider { height:0; border:0; border-top:2px solid #d62828; margin:9mm 0 10mm; }
+              .pa-print-cover-info { display:grid; grid-template-columns:1.2fr 1fr; gap:0; background:#f4f6f9; border-radius:7px; padding:7mm; page-break-inside:avoid; break-inside:avoid; }
+              .pa-print-cover-info-block + .pa-print-cover-info-block { border-left:1px solid #dce1e8; padding-left:7mm; }
+              .pa-print-cover-label { display:block; margin-bottom:3mm; color:#788395; font-size:7px; font-weight:800; letter-spacing:.5px; }
+              .pa-print-cover-object strong { display:block; color:#17243a; font-size:15px; line-height:1.25; margin-bottom:2mm; }
+              .pa-print-cover-object span { display:block; color:#17243a; font-size:9.5px; line-height:1.35; }
               .pa-print-cover-date { color:#17243a; font-size:10px; line-height:1.4; font-weight:800; }
-              .pa-print-cover-footer { position:absolute; left:8mm; right:8mm; bottom:5mm; border-top:1px solid #dce1e8; padding-top:4mm; display:flex; justify-content:flex-end; color:#788395; font-size:7px; }
+              .pa-print-cover-footer { position:absolute; left:8mm; right:8mm; bottom:7mm; border-top:1px solid #dce1e8; padding-top:3mm; display:flex; justify-content:flex-end; color:#788395; font-size:7px; }
               .pa-print-top { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:0 0 17px; border-bottom:4px solid #dc2626; }
               .pa-print-basic-start { page-break-before:auto !important; break-before:auto !important; page-break-inside:auto !important; break-inside:auto !important; }
               .pa-print-basic-start .pa-print-top { page-break-before:auto !important; break-before:auto !important; page-break-after:avoid !important; break-after:avoid !important; }
@@ -3172,10 +3172,13 @@ function App() {
               .pa-print-meta { width:100%; border-collapse:collapse; font-size:10px; }
               .pa-print-meta td { padding:6px 8px; border:1px solid #dbe1e9; }
               .pa-print-meta td:first-child { width:25%; color:#64748b; background:#f7f8fa; font-weight:700; }
-              .pa-print-register { table-layout:fixed; width:100%; font-size:9px; }
-              .pa-print-register td { padding:6px 6px; vertical-align:top; overflow-wrap:anywhere; word-break:normal; line-height:1.35; }
-              .pa-print-register td:first-child { width:auto; }
-              .pa-print-appendix { page: appendix; margin-top:12px; page-break-before:auto; break-before:auto; }
+              .pa-print-register { table-layout:fixed; width:100%; font-size:7.2px; }
+              .pa-print-register td { padding:5px 4px; vertical-align:middle; overflow-wrap:break-word; word-break:normal; line-height:1.2; }
+              .pa-print-register td:last-child { white-space:nowrap; font-weight:700; font-size:7px; }
+              .pa-print-appendix { page: appendix; margin-top:8px; page-break-before:auto; break-before:auto; }
+              .pa-print-appendix:first-of-type { page-break-before:always !important; break-before:page !important; }
+              .pa-print-appendix h2 { font-size:11px; }
+              .pa-print-appendix + .pa-print-appendix { margin-top:10px; }
               @page appendix { size:A4 landscape; margin:12mm; }
               .pa-print-appendix h2 { margin:0 0 12px; line-height:1.3; }
               .pa-print-register thead { display:table-header-group; }
@@ -3187,8 +3190,11 @@ function App() {
                 .pa-print-appendix table { page-break-inside:avoid; break-inside:avoid-page; }
                 .pa-print-appendix h2 { page-break-after:avoid; break-after:avoid-page; margin-bottom:7px; }
                 .pa-print-appendix table { page-break-before:avoid; break-before:avoid-page; }
-                .pa-print-register { font-size:7.5px; }
+                .pa-print-register { font-size:7px !important; }
+                .pa-print-register td { padding:4px 3px !important; }
+                .pa-print-register td:last-child { white-space:nowrap !important; font-size:6.7px !important; }
                 .pa-print-register tr { page-break-inside:avoid; break-inside:avoid; }
+                .pa-print-cover { height:245mm !important; min-height:245mm !important; max-height:245mm !important; overflow:hidden !important; }
                 .pa-print-foot { margin-top:9px; }
               }
               .pa-print-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
@@ -3213,8 +3219,8 @@ function App() {
               <section className="pa-print-cover">
                 <div className="pa-print-cover-rule"></div>
                 <div className="pa-print-cover-kicker">ZPRÁVA O KONTROLE</div>
-                <h1>{reportTitle}</h1>
-                <div className="pa-print-cover-subtitle">zařízení pro zásobování požární vodou<br />a hasicích přístrojů</div>
+                <h1>O kontrole provozuschopnosti</h1>
+                <div className="pa-print-cover-subtitle">{reportScopeTitle}</div>
                 <div className="pa-print-cover-divider"></div>
                 <div className="pa-print-cover-info">
                   <div className="pa-print-cover-info-block pa-print-cover-object">
@@ -3299,7 +3305,7 @@ function App() {
               </div>}
 
               {hydrantResults.length > 0 && <div className="pa-print-section pa-print-appendix">
-                <h2>4. DOKLAD O KONTROLE POŽÁRNÍCH HYDRANTŮ</h2>
+                <h2>5. DOKLAD O KONTROLE POŽÁRNÍCH HYDRANTŮ</h2>
                 <table className="pa-print-meta pa-print-register"><thead><tr>
                   <td><b>Poř.</b></td><td><b>Číslo hydrantu</b></td><td><b>Umístění</b></td>
                   <td><b>Typ hydrantu</b></td><td><b>Poslední tlaková zkouška hadice</b></td>
