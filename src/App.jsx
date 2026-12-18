@@ -3128,6 +3128,19 @@ function App() {
           <section className="print-report" style={{ display: "none", background: "#fff", color: "#172033", fontFamily: "Arial, Helvetica, sans-serif", fontSize: 11 }}>
             <style>{`
               .pa-print-report { color:#172033; font-family:Arial,Helvetica,sans-serif; }
+              .pa-print-cover { box-sizing:border-box; min-height:257mm; padding:24mm 8mm 12mm; background:#fff; color:#17243a; page-break-after:always; break-after:page; position:relative; }
+              .pa-print-cover-rule { width:18mm; height:1.5mm; border-radius:2px; background:#d62828; margin:0 0 9mm; }
+              .pa-print-cover-kicker { color:#d62828; font-size:8px; line-height:1.2; font-weight:800; letter-spacing:1.5px; margin-bottom:13mm; }
+              .pa-print-cover h1 { margin:0; max-width:165mm; color:#17243a; font-size:23px; line-height:1.22; font-weight:800; }
+              .pa-print-cover-subtitle { margin-top:5mm; color:#788395; font-size:10px; line-height:1.55; }
+              .pa-print-cover-divider { height:0; border:0; border-top:2px solid #d62828; margin:12mm 0 13mm; }
+              .pa-print-cover-info { display:grid; grid-template-columns:1.2fr 1fr; gap:0; background:#f4f6f9; border-radius:7px; padding:8mm 7mm; }
+              .pa-print-cover-info-block + .pa-print-cover-info-block { border-left:1px solid #dce1e8; padding-left:8mm; }
+              .pa-print-cover-label { display:block; margin-bottom:4mm; color:#788395; font-size:7px; font-weight:800; letter-spacing:.5px; }
+              .pa-print-cover-object strong { display:block; color:#17243a; font-size:16px; line-height:1.25; margin-bottom:2mm; }
+              .pa-print-cover-object span { display:block; color:#17243a; font-size:10px; line-height:1.4; }
+              .pa-print-cover-date { color:#17243a; font-size:10px; line-height:1.4; font-weight:800; }
+              .pa-print-cover-footer { position:absolute; left:8mm; right:8mm; bottom:5mm; border-top:1px solid #dce1e8; padding-top:4mm; display:flex; justify-content:flex-end; color:#788395; font-size:7px; }
               .pa-print-top { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:0 0 17px; border-bottom:4px solid #dc2626; }
               .pa-print-basic-start { page-break-before:auto !important; break-before:auto !important; page-break-inside:auto !important; break-inside:auto !important; }
               .pa-print-basic-start .pa-print-top { page-break-before:auto !important; break-before:auto !important; page-break-after:avoid !important; break-after:avoid !important; }
@@ -3199,11 +3212,22 @@ function App() {
             <div className="pa-print-report">
               <section className="pa-print-cover">
                 <div className="pa-print-cover-rule"></div>
-                <div className="pa-print-cover-kicker">ZPRÁVA</div>
+                <div className="pa-print-cover-kicker">ZPRÁVA O KONTROLE</div>
                 <h1>{reportTitle}</h1>
-                <div className="pa-print-cover-object"><strong>{reportObject.name || "—"}</strong>{reportObject.address || ""}</div>
-                <div className="pa-print-cover-date">{dateLabel}</div>
-
+                <div className="pa-print-cover-subtitle">zařízení pro zásobování požární vodou<br />a hasicích přístrojů</div>
+                <div className="pa-print-cover-divider"></div>
+                <div className="pa-print-cover-info">
+                  <div className="pa-print-cover-info-block pa-print-cover-object">
+                    <span className="pa-print-cover-label">KONTROLOVANÝ OBJEKT</span>
+                    <strong>{reportObject.name || "—"}</strong>
+                    <span>{reportObject.address || ""}</span>
+                  </div>
+                  <div className="pa-print-cover-info-block">
+                    <span className="pa-print-cover-label">DATUM KONTROLY</span>
+                    <div className="pa-print-cover-date">{dateLabel}</div>
+                  </div>
+                </div>
+                <div className="pa-print-cover-footer">pozarnik.online</div>
               </section>
               <section className="pa-print-page pa-print-basic-start">
               <div className="pa-print-top">
