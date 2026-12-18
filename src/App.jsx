@@ -3197,6 +3197,16 @@ function App() {
                 .pa-print-cover { height:245mm !important; min-height:245mm !important; max-height:245mm !important; overflow:hidden !important; }
                 .pa-print-foot { margin-top:9px; }
               }
+              @media print {
+                .pa-print-toc-page { box-sizing:border-box !important; min-height:0 !important; height:auto !important; page-break-after:always !important; break-after:page !important; page-break-inside:avoid !important; break-inside:avoid !important; }
+                .pa-print-data-page { display:block !important; page-break-after:always !important; break-after:page !important; page-break-inside:auto !important; break-inside:auto !important; }
+                .pa-print-basic-start { margin:0 !important; padding:0 !important; page-break-before:avoid !important; break-before:avoid !important; }
+                .pa-print-comment-page { display:block !important; margin:0 !important; page-break-before:always !important; break-before:page !important; }
+                .pa-print-comment-page .pa-print-section { margin-top:0 !important; }
+                .pa-print-appendix-first { page-break-before:always !important; break-before:page !important; }
+                .pa-print-detail-results { page-break-before:always !important; break-before:page !important; }
+                .pa-print-signatures { page-break-inside:avoid !important; break-inside:avoid !important; }
+              }
               .pa-print-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
               .pa-print-stat { padding:10px; border:1px solid #dbe1e9; border-radius:7px; background:#fafbfc; }
               .pa-print-stat span { display:block; color:#64748b; font-size:9px; }
@@ -3307,7 +3317,7 @@ function App() {
                 <div className="pa-print-section" style={{ marginTop:0 }}><h2>2. KOMENTÁŘ</h2><div className="pa-print-comment-text">{report.comment.split("\n\n").map((paragraph, index) => <p key={index} className={paragraph.startsWith("2.") ? "pa-print-comment-subheading" : paragraph.startsWith("Komentář ke stavu") ? "pa-print-comment-heading" : ""}>{paragraph}</p>)}</div></div>
                 {report.conclusion && <div className="pa-print-section pa-print-conclusion"><h2>3. ZÁVĚR</h2><div className="pa-print-conclusion-text">{report.conclusion}</div></div>}
               </section>}
-              {extinguisherResults.length > 0 && <div className="pa-print-section pa-print-appendix"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
+              {extinguisherResults.length > 0 && <div className="pa-print-section pa-print-appendix pa-print-appendix-first"><h2>4. DOKLAD O KONTROLE HASICÍCH PŘÍSTROJŮ</h2>
                 <table className="pa-print-meta pa-print-register"><thead><tr>
                   <td><b>Poř.</b></td><td><b>Umístění přístroje</b></td><td><b>Druh / velikost</b></td>
                   <td><b>Výrobce a typové označení</b></td><td><b>Výrobní č.</b></td><td><b>Rok výroby</b></td>
